@@ -4,8 +4,9 @@ StagePass is an event ticketing / flash-sale platform whose core guarantee is **
 
 ## Read first
 
-The constitution lives in `specs/` and overrides everything else, including this file:
+The constitution overrides everything else, including this file:
 
+- [.specify/memory/constitution.md](.specify/memory/constitution.md) — core principles, quality gates, governance (Spec Kit reads this).
 - [specs/mission.md](specs/mission.md) — vision, roles, NFRs, guiding principles, non-goals.
 - [specs/tech-stack.md](specs/tech-stack.md) — technology choices, mandatory patterns, conventions.
 - [specs/roadmap.md](specs/roadmap.md) — phases, architecture migration, scope-cut order.
@@ -32,27 +33,28 @@ Rules:
 - `NNN` is a zero-padded, sequential feature number (`001-auth`, `007-seat-hold`).
 - Keep the phase order from the roadmap. Don't split services before Phase 3, and keep the UI minimal.
 
-### SDD commands
+### Spec Kit commands
 
-Run the workflow with these slash commands (definitions in `.claude/commands/sdd/`):
+The workflow runs on [GitHub Spec Kit](https://github.com/github/spec-kit). Its skills live in `.claude/skills/speckit-*/`, and its templates and scripts in `.specify/`.
 
 | Command | Does |
 | --- | --- |
-| `/sdd:specify <description>` | Creates `specs/NNN-slug/spec.md` (what & why, ACs); asks whether to create branch `feature/NNN`. |
-| `/sdd:clarify [NNN]` | Asks up to 5 questions to remove ambiguity; updates the spec. |
-| `/sdd:plan NNN [notes]` | Writes `plan.md`, updates the contracts, records ADRs. |
-| `/sdd:tasks NNN` | Writes `tasks.md`: small ordered tasks, each AC mapped to a test task. |
-| `/sdd:analyze NNN` | Read-only consistency report across spec, plan, tasks, contracts and constitution. |
-| `/sdd:implement NNN [Txxx]` | Implements **one** task, runs its tests, ticks it, then stops. |
+| `/speckit-specify <description>` | Creates `specs/NNN-feature-name/spec.md` (what & why, acceptance scenarios). |
+| `/speckit-clarify` | Asks targeted questions to remove ambiguity; updates the spec. |
+| `/speckit-plan [notes]` | Writes `plan.md` (+ research, data model, contracts) and runs the Constitution Check. |
+| `/speckit-checklist` | Optional: requirement-quality checklist for the spec. |
+| `/speckit-tasks` | Writes `tasks.md`: ordered tasks with test tasks. |
+| `/speckit-analyze` | Read-only consistency report across spec, plan, tasks and constitution. |
+| `/speckit-implement` | Executes the tasks. |
+| `/speckit-converge` | Compares the code with the spec and appends any remaining work as tasks. |
+| `/speckit-constitution` | Amends `.specify/memory/constitution.md` (only through the amendment process). |
 
-Paths:
-- **Templates:** `.claude/templates/`
-- **Contracts:** `packages/contracts/openapi.yaml` and `packages/contracts/asyncapi.yaml`
-- **ADRs:** `docs/adr/NNNN-title.md`
-
-Spec status: `Draft → Clarified → Planned → Tasked → In Progress → Done`.
-
-Numbering: feature `007` → story `US-07` → ACs `AC-07.1`, `AC-07.2`, …. Existing AC codes are never renumbered.
+StagePass rules on top of Spec Kit:
+- **Branches are manual.** The Spec Kit git extension is not installed. Create `feature/NNN` yourself (matching the spec number) before or right after `/speckit-specify`.
+- **AC codes.** Spec Kit's acceptance scenarios must carry codes: feature `007` → story `US-07` → ACs `AC-07.1`, `AC-07.2`, …. Existing codes are never renumbered.
+- **Paths.** Shared contracts live in `packages/contracts/openapi.yaml` and `packages/contracts/asyncapi.yaml`. When `/speckit-plan` writes `specs/NNN-*/contracts/`, the same changes must land in the shared files. ADRs go in `docs/adr/NNNN-title.md`.
+- **Implementation pace.** When running `/speckit-implement`, do one task (or one small group of related tasks) at a time and stop for review. Never commit or push unless asked.
+- **Upgrading Spec Kit.** Run `uv tool install --force specify-cli`, then `specify init --here --force --integration claude --script ps`. Check the diff of `.specify/memory/constitution.md` and the templates afterwards.
 
 ### Acceptance criteria format
 
