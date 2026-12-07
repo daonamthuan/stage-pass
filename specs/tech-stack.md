@@ -4,24 +4,47 @@
 
 ## 1. Stack by area
 
-| Area | Choice | Why |
-| --- | --- | --- |
-| **Monorepo** | pnpm workspaces + Turborepo | Fast installs, task caching, one repo for services, web app and shared contracts. |
-| **Backend** | NestJS (modules, DI, guards, interceptors, pipes) | Clear module boundaries for the modular monolith, which later become separate services. |
-| **Database / ORM** | PostgreSQL + Prisma; **one database per service** after the split | Strong transactional guarantees for seat booking; type-safe schema and migrations. |
-| **Cache / locks** | Redis via ioredis | Cache, distributed locks, rate limits, idempotency and queues in a single fast store (see §2). |
-| **Background jobs** | BullMQ | Expire seat holds, send emails, retry with backoff. |
-| **Message broker** | Kafka (Redpanda locally) | Durable, replayable event log for cross-service choreography. Redpanda is Kafka-compatible and light enough to run locally. |
-| **Frontend** | Next.js App Router + TanStack Query + shadcn/ui | SSR/ISR for the event catalogue, server-state caching, ready-made accessible components. |
-| **Realtime** | Socket.IO gateway in NestJS + Redis adapter | Live seat-map updates; the Redis adapter lets WebSockets scale across instances. |
-| **Contracts** | OpenAPI (REST), AsyncAPI (events), Zod / JSON Schema; `openapi-typescript` for types, Orval for the frontend client; Prism or Schemathesis for contract testing | Contract-first: one definition drives server types, client code and CI checks, so implementation cannot drift from the spec. |
-| **Testing** | Jest, Testcontainers, Supertest, k6 | Unit, integration against real Postgres/Redis/Kafka, HTTP e2e, and load tests that verify the NFRs. |
-| **Observability** | Pino (structured logs), OpenTelemetry → Jaeger (traces), Prometheus + Grafana (metrics, dashboards) | Follow one request across services (NFR-04) and find bottlenecks under load (NFR-02). |
-| **Local infra** | Docker Compose: Postgres, Redis, Redpanda, Mailpit, Jaeger, Prometheus, Grafana | The whole system runs locally with one command. |
-| **CI/CD** | GitHub Actions, images pushed to GHCR | Lint, typecheck, test and contract check on every PR; build and deploy on merge or tag. |
-| **Kubernetes** | Helm charts, validated locally on kind | Ready-made path to a managed K8s cluster when traffic outgrows a single host. |
-| **Hosting (initial)** | One VM (VPS/EC2) running Docker Compose, provisioned with Terraform | Low fixed cost and reproducible infrastructure while traffic is small. |
-| **Email (dev)** | Mailpit | Catches outgoing emails locally and in staging. Production uses a transactional email provider, chosen through an ADR. |
+The **Phase** column is the [roadmap](roadmap.md#2-phases) phase that first uses a choice. Principle V says a technology is adopted only in the phase that calls for it.
+
+- **Confirmed (§1.1):** used from Phase 0–1 and ready to build with.
+- **Planned (§1.2):** the intended direction. These count as listed for Principle V, but they are researched and confirmed before their phase starts:
+  - The `plan.md` of the first feature that uses a planned choice confirms it: version, setup and any open option (e.g. which Kafka client library).
+  - Then the row moves to §1.1.
+  - Replacing a planned choice with a different technology is a change and needs an ADR.
+
+### 1.1 Confirmed
+
+| Area | Choice | Phase | Why |
+| --- | --- | --- | --- |
+| **Monorepo** | pnpm workspaces + Turborepo | 0 | Fast installs, task caching, one repo for services, web app and shared contracts. |
+| **Backend** | NestJS (modules, DI, guards, interceptors, pipes) | 0 | Clear module boundaries for the modular monolith, which later become separate services. |
+| **Database / ORM** | PostgreSQL + Prisma; **one database per service** after the split (Phase 3) | 0 | Strong transactional guarantees for seat booking; type-safe schema and migrations. |
+| **Frontend** | Next.js App Router + Tailwind CSS | 0 (skeleton) | SSR/ISR for the event catalogue and utility-first styling. There is no component library; the few components the minimal UI needs are built in the app. |
+| **Contracts** | OpenAPI (REST), Zod / JSON Schema, `openapi-typescript` for types; Prism **or** Schemathesis for the CI contract check (chosen in the Phase 0 CI plan) | 0 | Contract-first: one definition drives server types and CI checks, so implementation cannot drift from the spec. |
+| **Code quality** | ESLint (flat config, typescript-eslint type-checked) + Prettier, per [coding standards](../docs/coding-standards.md#7-tooling) | 0 | Consistent style without review debates; type-aware rules catch async and state-machine bugs. |
+| **Testing** | Vitest, Testcontainers, Supertest | 0 | **Vitest** runs unit and integration tests: fast, native TypeScript/ESM, Jest-compatible API (NestJS needs `unplugin-swc` for decorator metadata). Integration tests use **Testcontainers** for real Postgres/Redis/Kafka and **Supertest** to call the NestJS HTTP layer in-process. |
+| **Logging** | Pino (structured JSON logs) | 0 | Searchable logs that carry the correlation ID (NFR-04). |
+| **Local infra** | Docker Compose, starting with Postgres | 0 | The whole system runs locally with one command. Each service in §1.2 is added to Compose in its phase. |
+| **CI** | GitHub Actions | 0 | Lint, format check, typecheck, test and contract check on every PR. |
+
+### 1.2 Planned — confirm before the phase starts
+
+| Area | Choice | Phase | Why |
+| --- | --- | --- | --- |
+| **Cache / locks** | Redis via ioredis | 2 | Cache, distributed locks, rate limits, idempotency and queues in a single fast store (see §2). |
+| **Background jobs** | BullMQ | 2 | Expire seat holds, send emails, retry with backoff. |
+| **Load testing** | k6 | 2 | Benchmarks the locking strategies and verifies the NFRs under load. |
+| **Message broker** | Kafka (Redpanda locally) | 3 | Durable, replayable event log for cross-service choreography. Redpanda is Kafka-compatible and light enough to run locally. |
+| **Event contracts** | AsyncAPI | 3 | Events are defined before they are implemented, like REST endpoints in OpenAPI. |
+| **Email (dev)** | Mailpit | 3 | Catches outgoing emails locally and in staging. Production uses a transactional email provider, chosen through an ADR. |
+| **Frontend data** | TanStack Query; Orval generates the API client and hooks from OpenAPI | 5 | Server-state caching; the client cannot drift from the contract. |
+| **Realtime** | Socket.IO gateway in NestJS + Redis adapter | 5 | Live seat-map updates; the Redis adapter lets WebSockets scale across instances. |
+| **E2E testing** | Playwright | 5 | End-to-end tests in real browsers (e.g. two browsers competing for one seat). |
+| **Tracing** | OpenTelemetry → Jaeger | 6 | Follow one request across services (NFR-04). |
+| **Metrics** | Prometheus + Grafana | 6 | Find bottlenecks under load (NFR-02); dashboards and alerts. |
+| **Kubernetes** | Helm charts, validated locally on kind | 6 | Ready-made path to a managed K8s cluster when traffic outgrows a single host. |
+| **Hosting (initial)** | One VM (VPS/EC2) running Docker Compose, provisioned with Terraform | 7 | Low fixed cost and reproducible infrastructure while traffic is small. |
+| **CD** | GitHub Actions, images pushed to GHCR | 7 | Build and deploy on merge (staging) or tag (prod). |
 
 ### Cost policy
 
@@ -31,6 +54,8 @@
   - backups, failover and upgrades take more operational effort than the managed service costs.
 
 ## 2. What Redis is used for
+
+Applies from Phase 2, when Redis is adopted. The realtime fan-out applies from Phase 5.
 
 | Use | Technique |
 | --- | --- |
@@ -43,6 +68,11 @@
 | Job queues | BullMQ. |
 
 ## 3. Mandatory architecture patterns
+
+Each pattern is mandatory from the phase that introduces it in the [roadmap](roadmap.md#2-phases):
+- the order state machine: Phase 1
+- the outbox and idempotent consumers: Phase 3
+- the saga, dead-letter topic and correlation ID: Phase 4
 
 | Pattern | Rule |
 | --- | --- |

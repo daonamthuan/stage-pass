@@ -9,6 +9,7 @@ Online ticketing platform for live events with reserved seating — fair, fast a
 - [Mission](specs/mission.md) — vision, roles, NFRs, guiding principles
 - [Tech stack](specs/tech-stack.md) — technology choices, mandatory patterns, conventions
 - [Roadmap](specs/roadmap.md) — phases and architecture migration
+- [Coding standards](docs/coding-standards.md) — naming, style, security and clean-code rules, plus the ESLint/Prettier setup
 
 ## How we work
 
