@@ -1,6 +1,6 @@
 # StagePass — Mission
 
-> Part of the StagePass constitution (`specs/mission.md`, `specs/tech-stack.md`, `specs/roadmap.md`).
+> Part of the StagePass constitution: [`.specify/memory/constitution.md`](../.specify/memory/constitution.md) (principles and governance) plus `specs/mission.md`, `specs/tech-stack.md` and `specs/roadmap.md`.
 > The constitution is the single source of truth. Every feature spec, plan and line of code must be consistent with it.
 
 ## 1. Vision
@@ -120,4 +120,4 @@ Design choices that affect these targets, such as the seat-locking strategy, are
 
 ## 8. Amending the constitution
 
-The constitution (`mission.md`, `tech-stack.md`, `roadmap.md`) changes only through a pull request that includes an ADR explaining the change and its consequences. Feature specs that conflict with the constitution must be rejected or must first trigger an amendment.
+The constitution (`.specify/memory/constitution.md`, `mission.md`, `tech-stack.md`, `roadmap.md`) changes only through a pull request that includes an ADR explaining the change and its consequences, and bumps the version in `.specify/memory/constitution.md`. Feature specs that conflict with the constitution must be rejected or must first trigger an amendment.
