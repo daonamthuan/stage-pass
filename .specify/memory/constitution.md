@@ -53,6 +53,7 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
 - **Branches:** `feature/NNN` (NNN = spec number), `fix/NNN`, `chore/<short-name>`. Branches are created manually; Spec Kit does not create them.
 - **`main`** is protected: changes go in through pull requests only, with linear history.
 - **Commits:** Conventional Commits, small and focused, referencing AC codes where relevant.
+- **Code style:** all code, including generated code, follows [docs/coding-standards.md](../../docs/coding-standards.md). ESLint and Prettier enforce it in CI. Their configs are created in Phase 0.
 - **Decisions:** architectural decisions are recorded as ADRs in `docs/adr/NNNN-title.md`.
 - **Definition of Ready:**
   - every AC has a code
@@ -61,7 +62,7 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
   - `plan.md` and `tasks.md` exist
 - **Definition of Done:**
   - every AC has a passing test
-  - CI is green: lint, typecheck, tests and the contract check
+  - CI is green: lint, format check, typecheck, tests and the contract check
   - docs and ADRs are updated
   - the PR has been self-reviewed and reviewed by CodeRabbit
   - `CHANGELOG.md` is updated via release-please

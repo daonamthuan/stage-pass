@@ -85,13 +85,14 @@ AC-07.3 Given I hold A1 and do not pay, When 10 minutes pass,
 ## Definition of Done
 
 - Every AC has a test, and all tests pass.
-- CI is green, including lint, typecheck, tests and the contract check.
+- CI is green, including lint, format check, typecheck, tests and the contract check.
 - Docs and ADRs are updated (an ADR is required for any architectural decision or constitution change).
 - The PR has been self-reviewed and reviewed by CodeRabbit.
 - `CHANGELOG.md` is updated (via Conventional Commits / release-please).
 
 ## Conventions
 
+- **Code style:** follow [docs/coding-standards.md](docs/coding-standards.md) for every line of code you write or generate. Its rule IDs (e.g. `TS-ASYNC-001`) can be cited in reviews. ESLint and Prettier configs arrive in Phase 0. Until then, apply the rules by hand.
 - **Branches:** `feature/NNN` (spec number), `fix/NNN`, `chore/<short-name>`.
 - **Commits:** Conventional Commits; reference AC codes where relevant, e.g. `feat(booking): release expired holds (AC-07.3)`.
 - **Commit size:** small and focused. No giant commits.

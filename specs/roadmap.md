@@ -42,7 +42,7 @@ flowchart LR
 Each phase ends with a demonstrable milestone and a release tag. A phase is done only when its milestone is met **and** every merged spec in it satisfies the Definition of Done.
 
 ### Phase 0 — Foundation · `v0.1.0`
-- **Features:** monorepo skeleton (`apps/api`, `apps/web`, `packages/contracts`), Docker Compose infra, CI (lint, typecheck, test, contract check), GitHub Projects board, templates. Requirements: user stories with ACs, NFRs, C4 diagrams, initial ERD, `openapi.yaml` for the core APIs, first ADRs, test plan. **Feature: authentication** (register, login, JWT, roles).
+- **Features:** monorepo skeleton (`apps/api`, `apps/web`, `packages/contracts`), Docker Compose infra, CI (lint, format check, typecheck, test, contract check), ESLint + Prettier configs, `.editorconfig` and `.gitattributes` as specified in [coding standards §7](../docs/coding-standards.md#7-tooling), GitHub Projects board, templates. Requirements: user stories with ACs, NFRs, C4 diagrams, initial ERD, `openapi.yaml` for the core APIs, first ADRs, test plan. **Feature: authentication** (register, login, JWT, roles).
 - **Architecture:** Stage A begins.
 - **Milestone:** CI is green, a user can log in, and every Phase 0 spec is merged.
 
