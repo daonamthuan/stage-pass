@@ -297,21 +297,23 @@ The screen-name comments came from a Japanese-language project and don't apply h
 - **Enforced by**: Review, `/speckit-analyze`
 - **Description**: See constitution Principle III, e.g. `it('AC-07.2: only one of 100 concurrent holds succeeds', …)`. `.only` is never committed (`jest/no-focused-tests`, `playwright/no-focused-test`).
 
-### [TS-TEST-002] Three test types
+### [TS-TEST-002] Four test types
 - **Severity**: REQUIRED
 - **Enforced by**: Jest `testRegex` per project, Playwright `testMatch`, Review
-- **Description**: StagePass has exactly three types of test. The file suffix decides which runner picks a test up, so unit tests stay fast and need no Docker.
+- **Description**: StagePass has exactly four types of test. The file suffix decides which runner picks a test up, so unit tests stay fast and need no Docker. The repository-check type was added by feature `001` ([ADR 0002](adr/0002-repository-check-test-type.md)).
 
 | Type | What it tests | Tools | File | From |
 | --- | --- | --- | --- | --- |
 | **Unit** | One backend class or function (service, guard, state machine), with its dependencies faked | Jest | `apps/api/src/**/*.spec.ts`, next to the source file | Phase 0 |
 | **Integration** | The API: HTTP request in, response and database state out | Jest + Supertest + Testcontainers (real Postgres/Redis/Kafka) | `apps/api/test/**/*.int-spec.ts` | Phase 0 |
 | **E2E** | A user flow through the frontend and the API together, in a real browser | Playwright | `apps/web/e2e/**/*.e2e.ts` | Phase 5 |
+| **Repository check** | The repository and its tooling: runs real commands (quality gates on fixtures, workspace and compose commands, a smoke request to the built web app) and checks repository files (workflow, templates, line endings) | Jest, child processes | `tests/repo/**/*.check.ts` | Phase 0 |
 
 Notes:
 - NestJS's generator names Supertest tests `*.e2e-spec.ts`. In StagePass they are **integration** tests: rename them to `*.int-spec.ts`.
 - Concurrency and saga ACs (e.g. 100 parallel holds) are integration tests, never unit tests with mocks (constitution Principle III).
-- Load tests (k6, from Phase 2) are benchmarks, not one of the three test types.
+- Repository checks never test product behaviour: an API behaviour belongs in a unit or integration test, a user flow in an E2E test. They run after the other tests (`pnpm test` runs `turbo run test`, then `pnpm run test:repo`), because some of them run Turborepo themselves. Their deliberate-violation fixtures live in `tests/repo/fixtures/` and are excluded from the real lint, format, typecheck and test runs.
+- Load tests (k6, from Phase 2) are benchmarks, not one of the four test types.
 
 ## 5. Security
 
@@ -408,6 +410,7 @@ export default {
 - `pnpm-lock.yaml`
 - `CHANGELOG.md` (owned by release-please)
 - generated contract types and clients, and the Prisma client
+- `tests/repo/fixtures/` (deliberate violations used by repository checks, see TS-TEST-002)
 - `.specify/` and `.claude/` (vendored by Spec Kit)
 
 ### ESLint
@@ -441,6 +444,7 @@ export default tseslint.config(
       '**/.turbo/**',
       '**/coverage/**',
       '**/generated/**',
+      'tests/repo/fixtures/**', // deliberate violations, see TS-TEST-002
       '.specify/**',
       '.claude/**',
     ],
@@ -536,8 +540,8 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }] },
   },
   {
-    // Unit and integration tests (Jest), see TS-TEST-002.
-    files: ['**/*.spec.ts', '**/*.int-spec.ts', '**/test/**/*.ts'],
+    // Unit, integration and repository-check tests (Jest), see TS-TEST-002.
+    files: ['**/*.spec.ts', '**/*.int-spec.ts', '**/*.check.ts', '**/test/**/*.ts', 'tests/repo/**/*.ts'],
     ...jest.configs['flat/recommended'],
     rules: {
       ...jest.configs['flat/recommended'].rules,
