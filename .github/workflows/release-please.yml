@@ -1,0 +1,29 @@
+name: release-please
+
+# Keeps a release PR open that bumps the version and updates CHANGELOG.md
+# from Conventional Commits. Merging that PR at the end of a phase creates
+# the phase tag (v0.1.0 for Phase 0, see specs/roadmap.md) and a GitHub release.
+
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create tags, releases and the release branch
+      issues: write # create and apply the "autorelease" labels
+      pull-requests: write # open and update the release PR
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
