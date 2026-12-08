@@ -295,20 +295,23 @@ The screen-name comments came from a Japanese-language project and don't apply h
 ### [TS-TEST-001] Test names carry AC codes
 - **Severity**: REQUIRED
 - **Enforced by**: Review, `/speckit-analyze`
-- **Description**: See constitution Principle III, e.g. `it('AC-07.2: only one of 100 concurrent holds succeeds', …)`. `.only` is never committed (`vitest/no-focused-tests`, `playwright/no-focused-test`).
+- **Description**: See constitution Principle III, e.g. `it('AC-07.2: only one of 100 concurrent holds succeeds', …)`. `.only` is never committed (`jest/no-focused-tests`, `playwright/no-focused-test`).
 
-### [TS-TEST-002] Test types and file layout
+### [TS-TEST-002] Three test types
 - **Severity**: REQUIRED
-- **Enforced by**: Vitest and Playwright `include` patterns, Review
-- **Description**: The file suffix decides which runner picks a test up. Unit tests stay fast and need no Docker.
+- **Enforced by**: Jest `testRegex` per project, Playwright `testMatch`, Review
+- **Description**: StagePass has exactly three types of test. The file suffix decides which runner picks a test up, so unit tests stay fast and need no Docker.
 
-| Type | Runner | File | Runs against |
-| --- | --- | --- | --- |
-| Unit | Vitest | `*.spec.ts`, next to the source file | Nothing external; dependencies are faked |
-| Integration | Vitest | `*.int.spec.ts`, next to the source or in `test/` | Real Postgres/Redis/Kafka via Testcontainers; HTTP via Supertest |
-| End-to-end | Playwright | `e2e/**/*.e2e.ts` | The running app in a real browser |
+| Type | What it tests | Tools | File | From |
+| --- | --- | --- | --- | --- |
+| **Unit** | One backend class or function (service, guard, state machine), with its dependencies faked | Jest | `apps/api/src/**/*.spec.ts`, next to the source file | Phase 0 |
+| **Integration** | The API: HTTP request in, response and database state out | Jest + Supertest + Testcontainers (real Postgres/Redis/Kafka) | `apps/api/test/**/*.int-spec.ts` | Phase 0 |
+| **E2E** | A user flow through the frontend and the API together, in a real browser | Playwright | `apps/web/e2e/**/*.e2e.ts` | Phase 5 |
 
-Concurrency and saga ACs are integration or e2e tests, never unit tests with mocks (constitution Principle III).
+Notes:
+- NestJS's generator names Supertest tests `*.e2e-spec.ts`. In StagePass they are **integration** tests: rename them to `*.int-spec.ts`.
+- Concurrency and saga ACs (e.g. 100 parallel holds) are integration tests, never unit tests with mocks (constitution Principle III).
+- Load tests (k6, from Phase 2) are benchmarks, not one of the three test types.
 
 ## 5. Security
 
@@ -409,20 +412,19 @@ export default {
 
 ### ESLint
 
-`eslint.config.mjs` (flat config, ESLint 9).
+`eslint.config.mjs` (flat config, ESLint 9 or later; checked on ESLint 10).
 
 DevDependencies:
 - `eslint`, `@eslint/js`, `typescript-eslint`
 - `eslint-config-prettier`, `eslint-plugin-simple-import-sort`
-- `@vitest/eslint-plugin`, `eslint-plugin-playwright`
+- `eslint-plugin-jest`
 - `globals`
 - for `apps/web`: `@next/eslint-plugin-next`, `eslint-plugin-react`, `eslint-plugin-react-hooks`
 
 ```js
 import js from '@eslint/js';
-import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
-import playwright from 'eslint-plugin-playwright';
+import jest from 'eslint-plugin-jest';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -534,27 +536,17 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }] },
   },
   {
-    // Unit and integration tests (Vitest), see TS-TEST-002.
-    files: ['**/*.spec.ts', '**/test/**/*.ts'],
-    plugins: { vitest },
+    // Unit and integration tests (Jest), see TS-TEST-002.
+    files: ['**/*.spec.ts', '**/*.int-spec.ts', '**/test/**/*.ts'],
+    ...jest.configs['flat/recommended'],
     rules: {
-      ...vitest.configs.recommended.rules,
-      'vitest/no-focused-tests': 'error',
-      'vitest/valid-title': 'error',
+      ...jest.configs['flat/recommended'].rules,
+      'jest/no-focused-tests': 'error',
+      'jest/valid-title': 'error',
       '@typescript-eslint/unbound-method': 'off',
-      'vitest/unbound-method': 'error',
+      'jest/unbound-method': 'error',
       '@typescript-eslint/no-unsafe-assignment': 'warn',
       '@typescript-eslint/no-unsafe-member-access': 'warn',
-      'max-lines-per-function': 'off',
-    },
-  },
-  {
-    // End-to-end tests (Playwright). `missing-playwright-await` catches un-awaited page actions.
-    files: ['e2e/**/*.e2e.ts'],
-    ...playwright.configs['flat/recommended'],
-    rules: {
-      ...playwright.configs['flat/recommended'].rules,
-      'playwright/no-focused-test': 'error',
       'max-lines-per-function': 'off',
     },
   },
@@ -580,8 +572,25 @@ export default tseslint.config(
 
 It also allows PascalCase for functions (React components).
 
+When Playwright arrives in Phase 5, `apps/web/eslint.config.mjs` also adds `eslint-plugin-playwright` for `e2e/**/*.e2e.ts`:
+
+```js
+{
+  files: ['e2e/**/*.e2e.ts'],
+  ...playwright.configs['flat/recommended'],
+  rules: {
+    ...playwright.configs['flat/recommended'].rules,
+    'playwright/no-focused-test': 'error', // no committed test.only
+    'max-lines-per-function': 'off',
+  },
+},
+```
+
+`playwright/missing-playwright-await` (in `recommended`) catches un-awaited page actions and assertions, a common cause of flaky e2e tests.
+
 ### Other Phase 0 files
 
+- `tsconfig` used for tests: list `"types": ["node", "jest"]`. TypeScript 6 no longer loads `@types/*` packages automatically. Without this, the Jest globals (`describe`, `it`, `expect`) are untyped and the type-checked lint rules fail on every test.
 - `.editorconfig`: UTF-8, LF, 2 spaces, final newline, trim trailing whitespace.
 - `.gitattributes`: `* text=auto eol=lf`, so Prettier's `endOfLine: 'lf'` doesn't fail on Windows checkouts.
 - `.vscode/extensions.json`: recommends `dbaeumer.vscode-eslint` and `esbenp.prettier-vscode`.
