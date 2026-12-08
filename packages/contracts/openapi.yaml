@@ -1,0 +1,118 @@
+openapi: 3.1.0
+info:
+  title: StagePass API
+  version: 0.1.0
+  description: >-
+    StagePass public REST API. Feature 001 (monorepo foundation) adds the health checks.
+    This file mirrors packages/contracts/openapi.yaml, which is the source of truth.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+tags:
+  - name: health
+    description: Liveness and readiness checks for operators and orchestrators.
+paths:
+  /health/live:
+    get:
+      operationId: getLiveness
+      summary: Liveness check
+      description: >-
+        Reports that the API process is running. Never contacts the database,
+        so it succeeds even when dependencies are down (AC-01.23).
+      tags: [health]
+      security: []
+      responses:
+        '200':
+          description: The process is running.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivenessResponse'
+  /health/ready:
+    get:
+      operationId: getReadiness
+      summary: Readiness check
+      description: >-
+        Reports whether the API can serve traffic, including database reachability
+        (AC-01.6, AC-01.7).
+      tags: [health]
+      security: []
+      responses:
+        '200':
+          description: Every dependency is reachable.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+              example:
+                status: ready
+                checks:
+                  database:
+                    status: up
+        '503':
+          description: At least one dependency is unreachable.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+              example:
+                status: not_ready
+                checks:
+                  database:
+                    status: down
+                    error: unreachable
+components:
+  headers:
+    XCorrelationId:
+      description: >-
+        Correlation ID for this request: the caller's X-Correlation-Id value, unchanged,
+        or a new UUID when the caller sent none (AC-01.8).
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  schemas:
+    LivenessResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: up
+    DependencyCheck:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [up, down]
+        error:
+          type: string
+          enum: [unreachable, timeout]
+          description: Present only when status is down.
+    ReadinessResponse:
+      type: object
+      additionalProperties: false
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        checks:
+          type: object
+          additionalProperties: false
+          required: [database]
+          properties:
+            database:
+              $ref: '#/components/schemas/DependencyCheck'
