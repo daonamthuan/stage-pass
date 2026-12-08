@@ -22,7 +22,7 @@ The **Phase** column is the [roadmap](roadmap.md#2-phases) phase that first uses
 | **Frontend** | Next.js App Router + Tailwind CSS | 0 (skeleton) | SSR/ISR for the event catalogue and utility-first styling. There is no component library; the few components the minimal UI needs are built in the app. |
 | **Contracts** | OpenAPI (REST), Zod / JSON Schema, `openapi-typescript` for types; Prism **or** Schemathesis for the CI contract check (chosen in the Phase 0 CI plan) | 0 | Contract-first: one definition drives server types and CI checks, so implementation cannot drift from the spec. |
 | **Code quality** | ESLint (flat config, typescript-eslint type-checked) + Prettier, per [coding standards](../docs/coding-standards.md#7-tooling) | 0 | Consistent style without review debates; type-aware rules catch async and state-machine bugs. |
-| **Testing** | Vitest, Testcontainers, Supertest | 0 | **Vitest** runs unit and integration tests: fast, native TypeScript/ESM, Jest-compatible API (NestJS needs `unplugin-swc` for decorator metadata). Integration tests use **Testcontainers** for real Postgres/Redis/Kafka and **Supertest** to call the NestJS HTTP layer in-process. |
+| **Testing** | Jest, Testcontainers, Supertest | 0 | **Jest** (NestJS's default runner) runs backend unit tests and API integration tests. Integration tests call the NestJS API over HTTP with **Supertest**, against real Postgres/Redis/Kafka started by **Testcontainers**. |
 | **Logging** | Pino (structured JSON logs) | 0 | Searchable logs that carry the correlation ID (NFR-04). |
 | **Local infra** | Docker Compose, starting with Postgres | 0 | The whole system runs locally with one command. Each service in §1.2 is added to Compose in its phase. |
 | **CI** | GitHub Actions | 0 | Lint, format check, typecheck, test and contract check on every PR. |
@@ -39,7 +39,7 @@ The **Phase** column is the [roadmap](roadmap.md#2-phases) phase that first uses
 | **Email (dev)** | Mailpit | 3 | Catches outgoing emails locally and in staging. Production uses a transactional email provider, chosen through an ADR. |
 | **Frontend data** | TanStack Query; Orval generates the API client and hooks from OpenAPI | 5 | Server-state caching; the client cannot drift from the contract. |
 | **Realtime** | Socket.IO gateway in NestJS + Redis adapter | 5 | Live seat-map updates; the Redis adapter lets WebSockets scale across instances. |
-| **E2E testing** | Playwright | 5 | End-to-end tests in real browsers (e.g. two browsers competing for one seat). |
+| **E2E testing** | Playwright | 5 | End-to-end tests: a real browser drives the frontend and the API together (e.g. two browsers competing for one seat). |
 | **Tracing** | OpenTelemetry → Jaeger | 6 | Follow one request across services (NFR-04). |
 | **Metrics** | Prometheus + Grafana | 6 | Find bottlenecks under load (NFR-02); dashboards and alerts. |
 | **Kubernetes** | Helm charts, validated locally on kind | 6 | Ready-made path to a managed K8s cluster when traffic outgrows a single host. |
