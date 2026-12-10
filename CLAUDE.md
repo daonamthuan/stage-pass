@@ -95,6 +95,6 @@ AC-07.3 Given I hold A1 and do not pay, When 10 minutes pass,
 - **Code style:** follow [docs/coding-standards.md](docs/coding-standards.md) for every line of code you write or generate. Its rule IDs (e.g. `TS-ASYNC-001`) can be cited in reviews. ESLint and Prettier configs arrive in Phase 0. Until then, apply the rules by hand.
 - **Branches:** `feature/NNN` (spec number), `fix/NNN`, `chore/<short-name>`.
 - **Commits:** Conventional Commits; reference AC codes where relevant, e.g. `feat(booking): release expired holds (AC-07.3)`.
-- **Commit size:** small and focused. No giant commits.
+- **Commit size:** one focused commit per part of the work (setup, each user story); amend follow-ups into their part's commit instead of stacking new ones. PRs are squash-merged ([ADR 0003](docs/adr/0003-commit-granularity.md)).
 - **Secrets:** never commit them. Commit only `.env.example` with placeholder values.
 - **Language:** all repository artifacts (code, specs, docs, commits) are written in English.
