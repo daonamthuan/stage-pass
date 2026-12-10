@@ -19,7 +19,7 @@ Pull requests are already squash-merged (for example #4), so `main` gets one com
 ## Consequences
 
 - A branch shows the shape of the feature at a glance, and each commit matches a section of `tasks.md`.
-- Amending a pushed commit means a force push. Use `git push --force-with-lease` so a push never overwrites work you haven't seen.
+- Amending a pushed commit means a force push. Name the remote commit you last reviewed in the lease, for example `git push --force-with-lease=feature/NNN:<reviewed-sha>`, so the push fails if the remote branch has moved since. A plain `--force-with-lease` only compares against the remote-tracking ref, which a background fetch can advance to a collaborator's commit you have not integrated; the lease would then pass and the push would overwrite it.
 - Commits on a branch are larger than before. The commit message lists what the part contains, and the pull request description lists notable decisions.
 - release-please reads the squash commit on `main`, so the changelog gets one entry per feature.
 
