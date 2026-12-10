@@ -41,7 +41,7 @@ All ACs belong to spec story code `US-01`.
 
   Also create `pnpm-workspace.yaml` (`apps/*`, `packages/*`, `tests/*`, and `engineStrict: true`; pnpm 12 ignores it in `.npmrc`, research R1), `.nvmrc` and `.node-version` (`26`).
 
-- [x] T002 [P] Create `.gitignore`. Cover `node_modules`, `dist`, `.next`, `.turbo`, `coverage`, `.env` (keep `.env.example`), and `packages/contracts/generated/`.
+- [x] T002 [P] Create `.gitignore`. Cover `node_modules`, `dist`, `.next`, `.turbo`, `coverage`, `.env` (keep `.env.example`), and `**/generated/` (the contract types and the Prisma client).
 - [x] T003 [P] Create `tsconfig.base.json` with strict compiler options shared by all packages (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `moduleResolution: bundler` or `nodenext` per package need, `skipLibCheck`).
 - [x] T004 [P] Create `.editorconfig` and `.gitattributes`, exactly as in coding standards §7 "Other Phase 0 files". Add `binary` lines for image and font types.
 - [x] T005 [P] Create `prettier.config.mjs` and `.prettierignore`, exactly as in coding standards §7 "Prettier" (including `tests/repo/fixtures/`).
@@ -140,43 +140,44 @@ All ACs belong to spec story code `US-01`.
 
 ### Tests for User Story 2 (write first; they must fail before T024–T029)
 
-- [ ] T019 [P] [US2] Write `apps/api/test/health.int-spec.ts`. Start a Testcontainers Postgres 18 per file and boot the Nest app against it with Supertest:
+- [x] T019 [P] [US2] Write `apps/api/test/health.int-spec.ts`. Start a Testcontainers Postgres 18 per file and boot the Nest app against it with Supertest:
   - `AC-01.6`: `GET /health/ready` returns 200 in under 1 s (SC-005) and the body matches data-model.md `ReadinessResponse.status` = `ready` and `ReadinessResponse.checks.database.status` = `up`
   - `AC-01.7`: after `container.stop()`, it returns 503 within 5 s, with `ReadinessResponse.status` = `not_ready`, `checks.database.status` = `down`, and `checks.database.error` from its enum
   - `AC-01.23`: with the container stopped, `GET /health/live` returns 200 in under 1 s (SC-005) and `LivenessResponse.status` = `up`
   - `AC-01.17`: the test uses its own container, and after teardown the container ID is no longer listed by the Docker client
-- [ ] T020 [P] [US2] Write `apps/api/test/correlation-id.int-spec.ts`, capturing log output through a test Pino destination:
-  - `AC-01.8`: a request with `X-Correlation-Id: demo-123` gets the same value back unchanged; a request without one gets a UUID v4 back (data-model.md `Correlation ID.Source`); exactly one request-completion log line carries `correlationId` equal to the response header; a value with spaces, quotes and a newline is echoed unchanged and stays inside one JSON log line (spec edge case)
-- [ ] T021 [P] [US2] Write `tests/repo/compose.check.ts` and `tests/repo/web-smoke.check.ts`:
+- [x] T020 [P] [US2] Write `apps/api/test/correlation-id.int-spec.ts`, capturing log output through a test Pino destination:
+  - `AC-01.8`: a request with `X-Correlation-Id: demo-123` gets the same value back unchanged; a request without one gets a UUID v4 back (data-model.md `Correlation ID.Source`); exactly one request-completion log line carries `correlationId` equal to the response header; a long value with spaces and quotes is echoed unchanged and stays inside one JSON log line; a header containing a line break, sent over a raw socket, gets 400 from the HTTP server and appears in no log line (spec edge case; Node's HTTP client and server both refuse line breaks in header values). The test overrides the `LOG_DESTINATION` provider (`apps/api/src/logging/log-destination.ts`) with an in-memory stream.
+- [x] T021 [P] [US2] Write `tests/repo/compose.check.ts` and `tests/repo/web-smoke.check.ts`:
   - `AC-01.5`: `docker compose -p sp-check-<random> up -d --wait` with `POSTGRES_PORT` set to a free port and the other values from the root `.env.example`; a `pg` client connects; teardown runs `down -v`
   - `AC-01.9`: requires the web build; start `next start` on a free port; `GET /` returns 200 and the body contains "StagePass" and "Coming soon."; the process is killed in teardown
 
 ### Implementation for User Story 2
 
-- [ ] T022 [P] [US2] Create `compose.yaml` with one `postgres` service (image `postgres:18-alpine`, a `pg_isready` healthcheck, a named volume, port `${POSTGRES_PORT:-5432}:5432`). Create two example files with placeholder values (FR-006, research R10):
+- [x] T022 [P] [US2] Create `compose.yaml` with one `postgres` service (image `postgres:18-alpine`, a `pg_isready` healthcheck, a named volume, port `${POSTGRES_PORT:-5432}:5432`). Create two example files with placeholder values (FR-006, research R10):
   - root `.env.example` with data-model.md `Local infrastructure configuration.POSTGRES_USER`, `Local infrastructure configuration.POSTGRES_PASSWORD`, `Local infrastructure configuration.POSTGRES_DB` and `Local infrastructure configuration.POSTGRES_PORT`; `compose.yaml` reads the same four variables
   - `apps/api/.env.example` with data-model.md `API configuration.DATABASE_URL`, `API configuration.API_PORT`, `API configuration.LOG_LEVEL` and `API configuration.NODE_ENV`, where `DATABASE_URL` follows the data-model.md cross-file rule
 
   Add the root scripts `infra:up` (`docker compose up -d --wait`) and `infra:down` (`docker compose down`).
 
-- [ ] T023 [P] [US2] Write unit tests `apps/api/src/config/env.schema.spec.ts`, named with `FR-007`: a valid env parses; a missing `DATABASE_URL` and an out-of-range `API_PORT` are both reported by name in one error.
-- [ ] T024 [US2] Implement `apps/api/src/config/env.schema.ts` and `apps/api/src/config/config.module.ts`:
+- [x] T023 [P] [US2] Write unit tests `apps/api/src/config/env.schema.spec.ts`, named with `FR-007`: a valid env parses; a missing `DATABASE_URL` and an out-of-range `API_PORT` are both reported by name in one error.
+- [x] T024 [US2] Implement `apps/api/src/config/env.schema.ts` and `apps/api/src/config/config.module.ts`:
   - a Zod 4 schema for data-model.md `API configuration.DATABASE_URL`, `API configuration.API_PORT`, `API configuration.LOG_LEVEL` and `API configuration.NODE_ENV`
   - a typed `AppConfig` provider
   - in `main.ts`, a validation failure logs one structured error listing every bad variable, then exits with code 1 (FR-007, SEC-INPUT-001)
-- [ ] T025 [US2] Write the unit test `apps/api/src/logging/correlation-id.spec.ts` (`AC-01.8`): `genReqId` returns the first header value unchanged, and a UUID when the header is absent. Then implement `apps/api/src/logging/correlation-id.ts` and `apps/api/src/logging/logging.module.ts`:
+- [x] T025 [US2] Write the unit test `apps/api/src/logging/correlation-id.spec.ts` (`AC-01.8`): `genReqId` returns the first header value unchanged, and a UUID when the header is absent. Then implement `apps/api/src/logging/correlation-id.ts` and `apps/api/src/logging/logging.module.ts`:
   - nestjs-pino plus pino-http
   - `genReqId` per data-model.md `Correlation ID.Source`, and it sets the `X-Correlation-Id` response header
-  - `customAttributeKeys.reqId = 'correlationId'`
+  - `customAttributeKeys.reqId = 'correlationId'` and `quietReqLogger: true`
   - `level` from config
   - `redact` for the authorization and cookie headers (SEC-LOG-001)
+  - logs written to the stream provided under the `LOG_DESTINATION` token (created in T020; default `process.stdout`), so T020 can capture them
   - Nest's logger replaced with Pino in `main.ts`
 - [ ] T026 [US2] Implement `apps/api/src/database/prisma.service.ts` and `apps/api/src/database/database.module.ts`: a PrismaClient using `@prisma/adapter-pg` with a pg pool and `connectionTimeoutMillis: 2000` (research R4), connected on module init and disconnected on shutdown. Startup must not fail if the DB is down, because liveness must still answer.
 - [ ] T027 [US2] Implement `apps/api/src/health/health.controller.ts` and `apps/api/src/health/health.module.ts`:
   - `GET /health/live` returns data-model.md `LivenessResponse.status` = `up` and never injects `PrismaService` (AC-01.23)
   - `GET /health/ready` returns data-model.md `ReadinessResponse.status`, `ReadinessResponse.checks` and `ReadinessResponse.checks.database.status`, using the tagged `` $queryRaw`SELECT 1` `` (SEC-DB-001) raced against a 3 s timeout. It returns 503 when not ready, with `ReadinessResponse.checks.database.error` set to `timeout` or `unreachable` and no driver text.
   - Response types come from `@stagepass/contracts` `components['schemas']` (FR-012).
-- [ ] T028 [US2] Wire `ConfigModule`, `LoggingModule`, `DatabaseModule` and `HealthModule` into `apps/api/src/app.module.ts`, add `enableShutdownHooks()` in `main.ts`, and make T019 and T020 pass.
+- [ ] T028 [US2] Wire `DatabaseModule` and `HealthModule` into `apps/api/src/app.module.ts` (`ConfigModule` and `LoggingModule` were wired in T024–T025; `enableShutdownHooks()` is in `main.ts` since T010), and make T019 and T020 pass.
 - [ ] T029 [P] [US2] Implement the web placeholder in `apps/web/app/page.tsx`: a heading "StagePass" and the text "Coming soon.", styled minimally with Tailwind. Make T021's AC-01.9 test pass.
 
 **Checkpoint**: AC-01.5 to AC-01.9 and AC-01.17 and AC-01.23 are green, and quickstart steps 3 and 4 work by hand.
