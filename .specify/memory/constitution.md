@@ -52,7 +52,7 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
 - **Flow:** `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement` → PR → review → merge.
 - **Branches:** `feature/NNN` (NNN = spec number), `fix/NNN`, `chore/<short-name>`. Branches are created manually; Spec Kit does not create them.
 - **`main`** is protected: changes go in through pull requests only, with linear history.
-- **Commits:** Conventional Commits, small and focused, referencing AC codes where relevant.
+- **Commits:** Conventional Commits referencing AC codes where relevant. A feature branch reads as a few focused commits, one per part of the work (setup, each user story); follow-ups are amended into their part's commit. Pull requests are squash-merged, so `main` gets one commit per feature.
 - **Code style:** all code, including generated code, follows [docs/coding-standards.md](../../docs/coding-standards.md). ESLint and Prettier enforce it in CI. Their configs are created in Phase 0.
 - **Decisions:** architectural decisions are recorded as ADRs in `docs/adr/NNNN-title.md`.
 - **Definition of Ready:**
@@ -77,4 +77,4 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
   - PATCH: wording or clarification only
 - Every plan's Constitution Check and every PR review verifies compliance. A deviation must be justified in the plan's Complexity Tracking table, or rejected.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
+**Version**: 1.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-10
