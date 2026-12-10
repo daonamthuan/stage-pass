@@ -1,0 +1,2 @@
+# Hooks run with sh, which cannot read CRLF line endings.
+* text eol=lf

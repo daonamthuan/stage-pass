@@ -69,6 +69,13 @@ AC-07.3 Given I hold A1 and do not pay, When 10 minutes pass,
         Then A1 returns to "available" and the order becomes "expired"
 ```
 
+## Code review
+
+- **Every code commit** is reviewed in the background by the `commit-reviewer` agent (Opus), through `.githooks/post-commit`. Enable it once per clone with `git config core.hooksPath .githooks`.
+- **Read the reports.** Before starting the next task, read new reports in `.reviews/` and tell the user the findings. A report still being written ends in `.partial`; `.failed.md` means the review did not run. Fix nothing without the user's OK.
+- **Deeper review of a phase:** `/review-phase <n>`, when the user asks.
+- **Pull requests** are reviewed by CodeRabbit (`.coderabbit.yaml`).
+
 ## Testing rule
 
 - Every acceptance criterion has at least one test, and the test name contains the AC code, e.g. `it('AC-07.2: only one of 100 concurrent holds succeeds', …)`.

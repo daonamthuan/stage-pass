@@ -1,0 +1,54 @@
+#!/bin/sh
+# Reviews the new commit with the commit-reviewer agent, in the background.
+# Report: .reviews/<sha>.md. Skip one commit with SKIP_REVIEW=1.
+# Enable once per clone: git config core.hooksPath .githooks
+
+[ "${SKIP_REVIEW:-}" = "1" ] && exit 0
+
+# Not during a rebase, and not for merge commits.
+git_dir=$(git rev-parse --git-dir) || exit 0
+[ -d "$git_dir/rebase-merge" ] && exit 0
+[ -d "$git_dir/rebase-apply" ] && exit 0
+git rev-parse --verify --quiet 'HEAD^2' >/dev/null && exit 0
+
+# Only commits that change something other than docs and lockfiles.
+git diff-tree --root --no-commit-id --name-only -r HEAD |
+  grep -qvE '(\.md|pnpm-lock\.yaml)$' || exit 0
+
+root=$(git rev-parse --show-toplevel) || exit 0
+sha=$(git rev-parse --short HEAD)
+cd "$root" || exit 0
+[ -f .claude/agents/commit-reviewer.md ] || exit 0
+
+mkdir -p .reviews
+echo '*' >.reviews/.gitignore
+
+if ! command -v claude >/dev/null 2>&1; then
+  echo "post-commit: 'claude' is not on PATH, commit $sha was not reviewed." >&2
+  exit 0
+fi
+
+git show --stat --patch --format='commit %H%nsubject: %s%n%n%b' HEAD -- . \
+  ':(exclude)pnpm-lock.yaml' \
+  ':(exclude,glob)**/.env' \
+  ':(exclude,glob)**/.env.local' >".reviews/$sha.diff"
+
+(
+  unset CLAUDECODE
+  report=".reviews/$sha.md"
+  if echo "Review commit $sha. The diff is in .reviews/$sha.diff." |
+    claude -p \
+      --agent commit-reviewer \
+      --model opus \
+      --tools 'Read,Grep,Glob' \
+      --disallowedTools 'Read(**/.env)' 'Read(**/.env.local)' \
+      --strict-mcp-config \
+      --no-session-persistence >"$report.partial" 2>&1; then
+    mv "$report.partial" "$report"
+    rm -f ".reviews/$sha.diff"
+  else
+    mv "$report.partial" ".reviews/$sha.failed.md"
+  fi
+) </dev/null >/dev/null 2>&1 &
+
+echo "post-commit: reviewing $sha in the background, report in .reviews/$sha.md"

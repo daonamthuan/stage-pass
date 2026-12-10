@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+
+reviews:
+  profile: assertive
+
+  auto_review:
+    enabled: true
+    # Review again on every push, and do not pause after a few commits.
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 0
+    drafts: true
+
+  path_filters:
+    - '!**/pnpm-lock.yaml'
+    - '!**/generated/**'
+    - '!**/dist/**'
+    - '!.specify/**'
+    - '!.claude/skills/speckit-*/**'
+
+  path_instructions:
+    - path: '**/*.{ts,tsx,mjs}'
+      instructions: |
+        Review against docs/coding-standards.md. When a rule is broken, start the comment
+        with its ID, for example "[TS-ASYNC-001]". Do not repeat what ESLint or Prettier report.
+        Do not ask for patterns that specs/roadmap.md schedules for a later phase.
+    - path: 'apps/api/**'
+      instructions: |
+        The core guarantee is that a seat is never sold twice and a customer is never charged
+        twice. Look for check-then-act without a transaction or lock, missing unique constraints,
+        non-idempotent retries and state changes outside explicit transitions.
+        Check input validation (Zod), server-side authorization, no secrets or personal data in
+        logs, and a correlation ID on every log line.
+    - path: 'apps/web/**'
+      instructions: |
+        Keep the UI minimal and focused on the purchase flow. No business rules in the client
+        that the API does not also enforce.
+    - path: '**/{test,tests}/**'
+      instructions: |
+        Test names carry their acceptance-criterion code (AC-NN.M). The assertions must fail if
+        the behaviour is missing. Integration and concurrency tests use real services through
+        Testcontainers, never a mocked database.
+    - path: '**/{schema.prisma,migrations/**}'
+      instructions: |
+        Check that constraints in the database protect the guarantees, and that Zod schemas and
+        the OpenAPI contract agree with column types, lengths and nullability.
+    - path: 'packages/contracts/**'
+      instructions: |
+        Contracts change before the implementation. Report breaking changes and endpoints or
+        events that the feature's spec does not describe.
+    - path: 'specs/**'
+      instructions: |
+        Acceptance criteria are Given/When/Then with a unique AC-NN.M code, never renumbered.
+        Report contradictions with .specify/memory/constitution.md.
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: 'Title follows Conventional Commits: type(scope): subject'
+
+  tools:
+    actionlint:
+      enabled: true
+    eslint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    markdownlint:
+      enabled: true
+    osvScanner:
+      enabled: true
+    prismaLint:
+      enabled: true
+    semgrep:
+      enabled: true
+    yamllint:
+      enabled: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - 'docs/coding-standards.md'
+      - '.specify/memory/constitution.md'
+      - 'specs/mission.md'
+      - 'specs/tech-stack.md'
+      - 'CLAUDE.md'
