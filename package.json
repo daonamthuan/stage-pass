@@ -1,0 +1,35 @@
+{
+  "name": "stagepass",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Event ticketing and flash-sale platform that never double-sells a seat.",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26 <27",
+    "pnpm": ">=12 <13"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "generate": "turbo run generate",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test && pnpm run test:repo",
+    "test:repo": "turbo run build && pnpm --filter @stagepass/repo-checks check",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-jest": "^29.17.2",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

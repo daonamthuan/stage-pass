@@ -5,11 +5,13 @@
 > **Status:** the ESLint and Prettier configs described in [§7 Tooling](#7-tooling) are created in **Phase 0** with the monorepo skeleton (see [roadmap](../specs/roadmap.md#phase-0--foundation--v010)). From then on they apply to all code, including generated code.
 
 Each rule has an ID, a severity and an **Enforced by** line:
+
 - an ESLint rule, which fails CI
 - Prettier, which also fails CI (`format:check`)
 - **Review**, checked in self-review and CodeRabbit review
 
 Severities:
+
 - **CRITICAL**: a security risk; it blocks merge
 - **REQUIRED**: must follow
 - **RECOMMENDED**: follow unless there is a stated reason not to
@@ -17,6 +19,7 @@ Severities:
 Rule IDs are stable. Removed IDs are not reused.
 
 ## Table of Contents
+
 - [1. Naming](#1-naming)
 - [2. Style and Types](#2-style-and-types)
 - [3. Comments](#3-comments)
@@ -30,6 +33,7 @@ Rule IDs are stable. Removed IDs are not reused.
 ## 1. Naming
 
 ### [TS-NAMING-001] Use camelCase for variables and functions
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/naming-convention`
   ```typescript
@@ -40,6 +44,7 @@ Rule IDs are stable. Removed IDs are not reused.
   ```
 
 ### [TS-NAMING-002] Use meaningful names
+
 - **Severity**: REQUIRED
 - **Enforced by**: Review
 - **Description**: Names describe what a thing is or does. Single letters are allowed only as short loop indexes or in tiny lambdas (`(a, b) => a - b`).
@@ -51,6 +56,7 @@ Rule IDs are stable. Removed IDs are not reused.
   ```
 
 ### [TS-NAMING-003] Avoid overly long names
+
 - **Severity**: RECOMMENDED
 - **Enforced by**: Review
   ```typescript
@@ -61,6 +67,7 @@ Rule IDs are stable. Removed IDs are not reused.
   ```
 
 ### [TS-NAMING-004] No leading underscores
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/naming-convention`
 - **Description**: Do not prefix names with `_`. Mark private members with `private` or `#`. **The one exception:** an intentionally unused parameter, e.g. `(_req, res) => …`.
@@ -72,9 +79,11 @@ Rule IDs are stable. Removed IDs are not reused.
   ```
 
 ### ~~[TS-NAMING-005]~~ Removed
+
 Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
 
 ### [TS-NAMING-006] No unclear abbreviations
+
 - **Severity**: REQUIRED
 - **Enforced by**: Review
 - **Description**: Avoid abbreviations that are not widely understood. Common ones like `id`, `url`, `dto`, `db` and `ttl` are fine.
@@ -86,6 +95,7 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
   ```
 
 ### [TS-NAMING-007] Module-level constants use UPPER_SNAKE_CASE
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/naming-convention` (allows it), Review (requires it)
 - **Description**: Fixed configuration values declared at module level use UPPER_SNAKE_CASE. Local `const` bindings inside functions stay camelCase.
@@ -99,6 +109,7 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
   ```
 
 ### [TS-NAMING-008] Booleans use a verb prefix
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/naming-convention`
 - **Description**: Boolean variables and properties start with `is`, `has`, `should`, `can`, `did` or `will`.
@@ -109,11 +120,13 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
   ```
 
 ### [TS-NAMING-009] Use `const` / `let`, never `var`
+
 - **Severity**: REQUIRED
 - **Enforced by**: `no-var`, `prefer-const`
 - **Description**: Use `const` by default. Use `let` only when the binding is reassigned.
 
 ### [TS-NAMING-010] Avoid reserved words and shadowing globals
+
 - **Severity**: REQUIRED
 - **Enforced by**: TypeScript compiler, Review
   ```typescript
@@ -124,23 +137,30 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
   ```
 
 ### [TS-NAMING-011] Types use PascalCase
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/naming-convention`
 - **Description**: Classes, interfaces, type aliases, enums and React components use PascalCase. Enum members use PascalCase or UPPER_SNAKE_CASE.
   ```typescript
   class SeatHoldService {}
   interface OrderCreatedEvent {}
-  enum OrderStatus { Pending, Held, Paid }
+  enum OrderStatus {
+    Pending,
+    Held,
+    Paid,
+  }
   ```
 
 ## 2. Style and Types
 
 ### [TS-STYLE-001] Formatting is Prettier's job
+
 - **Severity**: REQUIRED
 - **Enforced by**: Prettier
 - **Description**: Single quotes, semicolons, trailing commas, 2-space indentation and a print width of 100 (see [§7](#prettier)). Don't argue about formatting in review; run `pnpm format`.
 
 ### [TS-STYLE-002] Explicit types on exported functions
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/explicit-module-boundary-types`
 - **Description**: Exported functions and public methods declare parameter and return types. Inside a function, inferred types are fine.
@@ -152,6 +172,7 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
   ```
 
 ### [TS-STYLE-003] async/await over callbacks and `.then` chains
+
 - **Severity**: REQUIRED
 - **Enforced by**: Review, `@typescript-eslint/promise-function-async`
   ```typescript
@@ -163,6 +184,7 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
   ```
 
 ### [TS-STYLE-004] Validate at the boundary, trust types inside
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/no-unnecessary-condition`, Review
 - **Description**: External data (HTTP bodies, Kafka messages, env vars) is parsed with Zod or a NestJS validation pipe where it enters the system. Inside, the types are trusted. Use `?.` and `??` where a value really is optional, not "just in case".
@@ -174,6 +196,7 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
   ```
 
 ### [TS-STYLE-005] Use interfaces for object shapes
+
 - **Severity**: RECOMMENDED
 - **Enforced by**: `@typescript-eslint/consistent-type-definitions`
 - **Description**: Use `interface` for object shapes. Use `type` for unions, intersections and mapped types.
@@ -187,6 +210,7 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
   ```
 
 ### [TS-STYLE-006] Type-only imports
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/consistent-type-imports`
   ```typescript
@@ -194,15 +218,17 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
   ```
 
 ### [TS-STYLE-007] Sorted imports and exports
+
 - **Severity**: REQUIRED
 - **Enforced by**: `simple-import-sort/imports`, `simple-import-sort/exports` (auto-fixable)
 
 ## 3. Comments
 
 ### [TS-DOC-001] JSDoc for exported functions and complex logic
+
 - **Severity**: REQUIRED for exported utilities and non-obvious logic
 - **Enforced by**: Review
-- **Description**: Explain *why*, not *what*. Don't repeat the types in JSDoc; TypeScript already has them.
+- **Description**: Explain _why_, not _what_. Don't repeat the types in JSDoc; TypeScript already has them.
   ```typescript
   /**
    * Holds every seat or none. A Lua script makes the multi-key SET NX atomic,
@@ -212,11 +238,13 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
   ```
 
 ### ~~[TS-DOC-002]~~ Removed
+
 The screen-name comments came from a Japanese-language project and don't apply here. The OpenAPI `operationId` and the spec AC codes already link code to requirements.
 
 ## 4. Usage and Correctness
 
 ### [TS-LINT-001] No `console`, use the logger
+
 - **Severity**: REQUIRED
 - **Enforced by**: `no-console` (off in `scripts/**`)
 - **Description**: Log through Pino so every line is structured and carries the correlation ID (NFR-04).
@@ -228,14 +256,17 @@ The screen-name comments came from a Japanese-language project and don't apply h
   ```
 
 ### [TS-LINT-002] Semicolons
+
 - **Severity**: REQUIRED
 - **Enforced by**: Prettier (`semi: true`)
 
 ### [TS-LINT-003] No `debugger`
+
 - **Severity**: REQUIRED
 - **Enforced by**: `no-debugger`
 
 ### [TS-LINT-004] No `any`
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/no-explicit-any`, `@typescript-eslint/no-unsafe-*`
 - **Description**: Use a real type. If a value really is unknown, type it as `unknown` and narrow it (Zod, type guards).
@@ -249,10 +280,12 @@ The screen-name comments came from a Japanese-language project and don't apply h
   ```
 
 ### [TS-LINT-005] Strict equality
+
 - **Severity**: REQUIRED
 - **Enforced by**: `eqeqeq` (`smart`: `== null` is allowed)
 
 ### [TS-LINT-006] Import only what you need
+
 - **Severity**: RECOMMENDED
 - **Enforced by**: Review
   ```typescript
@@ -263,10 +296,12 @@ The screen-name comments came from a Japanese-language project and don't apply h
   ```
 
 ### [TS-LINT-007] Always use braces
+
 - **Severity**: REQUIRED
 - **Enforced by**: `curly`
 
 ### [TS-ASYNC-001] No floating promises
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/no-floating-promises`, `no-misused-promises`, `await-thenable`, `return-await`
 - **Description**: Every promise is awaited, returned, or explicitly handed off with `void` and a comment explaining why. A dropped promise in a saga step or the outbox relay silently loses an event.
@@ -278,6 +313,7 @@ The screen-name comments came from a Japanese-language project and don't apply h
   ```
 
 ### [TS-STATE-001] Exhaustive switches over states
+
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/switch-exhaustiveness-check`
 - **Description**: A `switch` over an order, seat or payment status handles every member. A catch-all `default` is not allowed to hide a missing case (constitution Principle VI).
@@ -293,23 +329,26 @@ The screen-name comments came from a Japanese-language project and don't apply h
   ```
 
 ### [TS-TEST-001] Test names carry AC codes
+
 - **Severity**: REQUIRED
 - **Enforced by**: Review, `/speckit-analyze`
 - **Description**: See constitution Principle III, e.g. `it('AC-07.2: only one of 100 concurrent holds succeeds', …)`. `.only` is never committed (`jest/no-focused-tests`, `playwright/no-focused-test`).
 
 ### [TS-TEST-002] Four test types
+
 - **Severity**: REQUIRED
 - **Enforced by**: Jest `testRegex` per project, Playwright `testMatch`, Review
 - **Description**: StagePass has exactly four types of test. The file suffix decides which runner picks a test up, so unit tests stay fast and need no Docker. The repository-check type was added by feature `001` ([ADR 0002](adr/0002-repository-check-test-type.md)).
 
-| Type | What it tests | Tools | File | From |
-| --- | --- | --- | --- | --- |
-| **Unit** | One backend class or function (service, guard, state machine), with its dependencies faked | Jest | `apps/api/src/**/*.spec.ts`, next to the source file | Phase 0 |
-| **Integration** | The API: HTTP request in, response and database state out | Jest + Supertest + Testcontainers (real Postgres/Redis/Kafka) | `apps/api/test/**/*.int-spec.ts` | Phase 0 |
-| **E2E** | A user flow through the frontend and the API together, in a real browser | Playwright | `apps/web/e2e/**/*.e2e.ts` | Phase 5 |
-| **Repository check** | The repository and its tooling: runs real commands (quality gates on fixtures, workspace and compose commands, a smoke request to the built web app) and checks repository files (workflow, templates, line endings) | Jest, child processes | `tests/repo/**/*.check.ts` | Phase 0 |
+| Type                 | What it tests                                                                                                                                                                                                        | Tools                                                         | File                                                 | From    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------- | ------- |
+| **Unit**             | One backend class or function (service, guard, state machine), with its dependencies faked                                                                                                                           | Jest                                                          | `apps/api/src/**/*.spec.ts`, next to the source file | Phase 0 |
+| **Integration**      | The API: HTTP request in, response and database state out                                                                                                                                                            | Jest + Supertest + Testcontainers (real Postgres/Redis/Kafka) | `apps/api/test/**/*.int-spec.ts`                     | Phase 0 |
+| **E2E**              | A user flow through the frontend and the API together, in a real browser                                                                                                                                             | Playwright                                                    | `apps/web/e2e/**/*.e2e.ts`                           | Phase 5 |
+| **Repository check** | The repository and its tooling: runs real commands (quality gates on fixtures, workspace and compose commands, a smoke request to the built web app) and checks repository files (workflow, templates, line endings) | Jest, child processes                                         | `tests/repo/**/*.check.ts`                           | Phase 0 |
 
 Notes:
+
 - NestJS's generator names Supertest tests `*.e2e-spec.ts`. In StagePass they are **integration** tests: rename them to `*.int-spec.ts`.
 - Concurrency and saga ACs (e.g. 100 parallel holds) are integration tests, never unit tests with mocks (constitution Principle III).
 - Repository checks never test product behaviour: an API behaviour belongs in a unit or integration test, a user flow in an E2E test. They run after the other tests (`pnpm test` runs `turbo run test`, then `pnpm run test:repo`), because some of them run Turborepo themselves. Their deliberate-violation fixtures live in `tests/repo/fixtures/` and are excluded from the real lint, format, typecheck and test runs.
@@ -318,6 +357,7 @@ Notes:
 ## 5. Security
 
 ### [SEC-DB-001] Parameterized queries only
+
 - **Severity**: CRITICAL
 - **Enforced by**: `no-restricted-syntax` (bans `$queryRawUnsafe` and `$executeRawUnsafe`)
 - **Description**: Use Prisma's query API or its tagged `$queryRaw` template, which parameterizes values. Never build SQL by string concatenation.
@@ -329,21 +369,25 @@ Notes:
   ```
 
 ### [SEC-API-001] Rate limiting
+
 - **Severity**: REQUIRED on public endpoints
 - **Enforced by**: Review
 - **Description**: Public endpoints are rate-limited per user and per IP through Redis (see [tech-stack §2](../specs/tech-stack.md#2-what-redis-is-used-for)).
 
 ### [SEC-LOG-001] Structured logging, no secrets or PII
+
 - **Severity**: REQUIRED
 - **Enforced by**: Review
 - **Description**: Log with Pino as JSON. Never log passwords, tokens, payment data or full personal data. Configure Pino `redact` for known sensitive paths.
 
 ### [SEC-XSS-001] No raw HTML
+
 - **Severity**: CRITICAL
 - **Enforced by**: `react/no-danger`
 - **Description**: React escapes output by default. Don't use `dangerouslySetInnerHTML`. If rich text is ever needed, sanitize it, and record that in the feature's `plan.md`.
 
 ### [SEC-FILE-001] No user input in file paths or redirect URLs
+
 - **Severity**: CRITICAL
 - **Enforced by**: Review
 - **Description**: Map user input to known values (IDs, allow-lists) instead of using it as a path or URL (path traversal, open redirect).
@@ -355,33 +399,37 @@ Notes:
   ```
 
 ### [SEC-DATA-001] Hash passwords, protect sensitive data
+
 - **Severity**: CRITICAL
 - **Enforced by**: Review
 - **Description**: Passwords are hashed with a slow, salted algorithm. The auth feature's `plan.md` chooses which one. Other sensitive data is encrypted at rest or not stored. Card data is never stored; the payment provider holds it.
 
 ### [SEC-INPUT-001] Validate all external input
+
 - **Severity**: CRITICAL
 - **Enforced by**: Review
 - **Description**: HTTP bodies, query params, headers, Kafka messages and env vars are validated against a schema (Zod or DTO + `ValidationPipe` with `whitelist: true`) before use.
 
 ### [SEC-EVAL-001] No dynamic code execution
+
 - **Severity**: CRITICAL
 - **Enforced by**: `no-eval`, `no-implied-eval`, `no-new-func`
 
 ### [SEC-SECRET-001] No secrets in code
+
 - **Severity**: CRITICAL
 - **Enforced by**: Review (see the constitution's Security and Configuration section)
 
 ## 6. Clean Code and Architecture
 
-- **[CLEAN-DRY] Don't Repeat Yourself.** Extract duplicated logic into a shared function or module. *Enforced by: Review.*
-- **[CLEAN-KISS] Keep It Simple.** Prefer the simplest code that meets the ACs (constitution Principle IX). *Enforced by: Review.*
-- **[CLEAN-YAGNI] You Aren't Gonna Need It.** No unused parameters, dead code or speculative fields. *Enforced by: `@typescript-eslint/no-unused-vars`, Review.*
-- **[CLEAN-SRP] Single Responsibility.** REQUIRED. A function does one thing; a name with "And" (`validateAndSave`) is a hint to split it. Keep business logic out of controllers and React components. *Enforced by: Review.*
-- **[CLEAN-FUNC-SIZE] Function size and complexity.** REQUIRED. Break long or hard-to-scan functions into named steps; about 20 lines is the target. *Enforced by: `max-lines-per-function` (warn above 50), `complexity` (warn above 10).*
-- **[CLEAN-PARAMS] Parameter object.** REQUIRED. A function or method with more than 3 parameters takes one object instead: `fn(a, b, c, d)` becomes `fn({ a, b, c, d })`. Constructors are exempt because NestJS injects dependencies through them. *Enforced by: `no-restricted-syntax`.*
-- **[CLEAN-NESTING] Early return.** RECOMMENDED. Use guard clauses instead of nesting more than 3 levels deep. *Enforced by: `max-depth` (warn above 3).*
-- **[CLEAN-IMMUTABLE] Don't mutate parameters.** REQUIRED. *Enforced by: `no-param-reassign` (`props: true`).*
+- **[CLEAN-DRY] Don't Repeat Yourself.** Extract duplicated logic into a shared function or module. _Enforced by: Review._
+- **[CLEAN-KISS] Keep It Simple.** Prefer the simplest code that meets the ACs (constitution Principle IX). _Enforced by: Review._
+- **[CLEAN-YAGNI] You Aren't Gonna Need It.** No unused parameters, dead code or speculative fields. _Enforced by: `@typescript-eslint/no-unused-vars`, Review._
+- **[CLEAN-SRP] Single Responsibility.** REQUIRED. A function does one thing; a name with "And" (`validateAndSave`) is a hint to split it. Keep business logic out of controllers and React components. _Enforced by: Review._
+- **[CLEAN-FUNC-SIZE] Function size and complexity.** REQUIRED. Break long or hard-to-scan functions into named steps; about 20 lines is the target. _Enforced by: `max-lines-per-function` (warn above 50), `complexity` (warn above 10)._
+- **[CLEAN-PARAMS] Parameter object.** REQUIRED. A function or method with more than 3 parameters takes one object instead: `fn(a, b, c, d)` becomes `fn({ a, b, c, d })`. Constructors are exempt because NestJS injects dependencies through them. _Enforced by: `no-restricted-syntax`._
+- **[CLEAN-NESTING] Early return.** RECOMMENDED. Use guard clauses instead of nesting more than 3 levels deep. _Enforced by: `max-depth` (warn above 3)._
+- **[CLEAN-IMMUTABLE] Don't mutate parameters.** REQUIRED. _Enforced by: `no-param-reassign` (`props: true`)._
 
 ## 7. Tooling
 
@@ -406,6 +454,7 @@ export default {
 ```
 
 `.prettierignore` covers:
+
 - `node_modules`, `dist`, `.next`, `.turbo`, `coverage`
 - `pnpm-lock.yaml`
 - `CHANGELOG.md` (owned by release-please)
@@ -418,6 +467,7 @@ export default {
 `eslint.config.mjs` (flat config, ESLint 9 or later; checked on ESLint 10).
 
 DevDependencies:
+
 - `eslint`, `@eslint/js`, `typescript-eslint`
 - `eslint-config-prettier`, `eslint-plugin-simple-import-sort`
 - `eslint-plugin-jest`
@@ -541,7 +591,13 @@ export default tseslint.config(
   },
   {
     // Unit, integration and repository-check tests (Jest), see TS-TEST-002.
-    files: ['**/*.spec.ts', '**/*.int-spec.ts', '**/*.check.ts', '**/test/**/*.ts', 'tests/repo/**/*.ts'],
+    files: [
+      '**/*.spec.ts',
+      '**/*.int-spec.ts',
+      '**/*.check.ts',
+      '**/test/**/*.ts',
+      'tests/repo/**/*.ts',
+    ],
     ...jest.configs['flat/recommended'],
     rules: {
       ...jest.configs['flat/recommended'].rules,
@@ -569,6 +625,7 @@ export default tseslint.config(
 ```
 
 `apps/web/eslint.config.mjs` extends the root config. It adds:
+
 - `@next/eslint-plugin-next` (`core-web-vitals`)
 - `eslint-plugin-react-hooks` (`recommended`)
 - `react/no-danger: 'error'`

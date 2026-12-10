@@ -1,0 +1,30 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/*
+
+# Fail `pnpm install` on the wrong Node or pnpm major (FR-004).
+# pnpm 12 ignores `engine-strict` in .npmrc, so it lives here (research R1).
+engineStrict: true
+
+# Install scripts are denied unless listed as true.
+# Allowed: Prisma (the project's ORM) downloads the engines that migrations use.
+# Denied, not needed: ssh2 and cpu-features are optional native speed-ups for Docker
+# over SSH (Testcontainers), protobufjs only prints a notice, and @parcel/watcher
+# ships prebuilt binaries.
+allowBuilds:
+  '@parcel/watcher': false
+  '@prisma/engines': true
+  cpu-features: false
+  prisma: true
+  protobufjs: false
+  ssh2: false
+
+peerDependencyRules:
+  allowedVersions:
+    # openapi-typescript 7.13 declares typescript ^5 but generates correctly with 6.0
+    # (feature 001, T009). Remove once a release lists typescript 6.
+    openapi-typescript>typescript: '6'
+    # eslint-plugin-react 7.37 declares eslint up to ^9.7; we only use react/no-danger,
+    # verified to report on eslint 10 (feature 001, T013). Remove once a release lists eslint 10.
+    eslint-plugin-react>eslint: '10'

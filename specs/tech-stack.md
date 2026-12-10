@@ -14,37 +14,37 @@ The **Phase** column is the [roadmap](roadmap.md#2-phases) phase that first uses
 
 ### 1.1 Confirmed
 
-| Area | Choice | Phase | Why |
-| --- | --- | --- | --- |
-| **Monorepo** | pnpm workspaces + Turborepo | 0 | Fast installs, task caching, one repo for services, web app and shared contracts. |
-| **Backend** | NestJS (modules, DI, guards, interceptors, pipes) | 0 | Clear module boundaries for the modular monolith, which later become separate services. |
-| **Database / ORM** | PostgreSQL + Prisma; **one database per service** after the split (Phase 3) | 0 | Strong transactional guarantees for seat booking; type-safe schema and migrations. |
-| **Frontend** | Next.js App Router + Tailwind CSS | 0 (skeleton) | SSR/ISR for the event catalogue and utility-first styling. There is no component library; the few components the minimal UI needs are built in the app. |
-| **Contracts** | OpenAPI (REST), Zod / JSON Schema, `openapi-typescript` for types; Prism **or** Schemathesis for the CI contract check (chosen in the Phase 0 CI plan) | 0 | Contract-first: one definition drives server types and CI checks, so implementation cannot drift from the spec. |
-| **Code quality** | ESLint (flat config, typescript-eslint type-checked) + Prettier, per [coding standards](../docs/coding-standards.md#7-tooling) | 0 | Consistent style without review debates; type-aware rules catch async and state-machine bugs. |
-| **Testing** | Jest, Testcontainers, Supertest | 0 | **Jest** (NestJS's default runner) runs backend unit tests and API integration tests. Integration tests call the NestJS API over HTTP with **Supertest**, against real Postgres/Redis/Kafka started by **Testcontainers**. |
-| **Logging** | Pino (structured JSON logs) | 0 | Searchable logs that carry the correlation ID (NFR-04). |
-| **Local infra** | Docker Compose, starting with Postgres | 0 | The whole system runs locally with one command. Each service in §1.2 is added to Compose in its phase. |
-| **CI** | GitHub Actions | 0 | Lint, format check, typecheck, test and contract check on every PR. |
+| Area               | Choice                                                                                                                                                 | Phase        | Why                                                                                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Monorepo**       | pnpm workspaces + Turborepo                                                                                                                            | 0            | Fast installs, task caching, one repo for services, web app and shared contracts.                                                                                                                                          |
+| **Backend**        | NestJS (modules, DI, guards, interceptors, pipes)                                                                                                      | 0            | Clear module boundaries for the modular monolith, which later become separate services.                                                                                                                                    |
+| **Database / ORM** | PostgreSQL + Prisma; **one database per service** after the split (Phase 3)                                                                            | 0            | Strong transactional guarantees for seat booking; type-safe schema and migrations.                                                                                                                                         |
+| **Frontend**       | Next.js App Router + Tailwind CSS                                                                                                                      | 0 (skeleton) | SSR/ISR for the event catalogue and utility-first styling. There is no component library; the few components the minimal UI needs are built in the app.                                                                    |
+| **Contracts**      | OpenAPI (REST), Zod / JSON Schema, `openapi-typescript` for types; Prism **or** Schemathesis for the CI contract check (chosen in the Phase 0 CI plan) | 0            | Contract-first: one definition drives server types and CI checks, so implementation cannot drift from the spec.                                                                                                            |
+| **Code quality**   | ESLint (flat config, typescript-eslint type-checked) + Prettier, per [coding standards](../docs/coding-standards.md#7-tooling)                         | 0            | Consistent style without review debates; type-aware rules catch async and state-machine bugs.                                                                                                                              |
+| **Testing**        | Jest, Testcontainers, Supertest                                                                                                                        | 0            | **Jest** (NestJS's default runner) runs backend unit tests and API integration tests. Integration tests call the NestJS API over HTTP with **Supertest**, against real Postgres/Redis/Kafka started by **Testcontainers**. |
+| **Logging**        | Pino (structured JSON logs)                                                                                                                            | 0            | Searchable logs that carry the correlation ID (NFR-04).                                                                                                                                                                    |
+| **Local infra**    | Docker Compose, starting with Postgres                                                                                                                 | 0            | The whole system runs locally with one command. Each service in §1.2 is added to Compose in its phase.                                                                                                                     |
+| **CI**             | GitHub Actions                                                                                                                                         | 0            | Lint, format check, typecheck, test and contract check on every PR.                                                                                                                                                        |
 
 ### 1.2 Planned — confirm before the phase starts
 
-| Area | Choice | Phase | Why |
-| --- | --- | --- | --- |
-| **Cache / locks** | Redis via ioredis | 2 | Cache, distributed locks, rate limits, idempotency and queues in a single fast store (see §2). |
-| **Background jobs** | BullMQ | 2 | Expire seat holds, send emails, retry with backoff. |
-| **Load testing** | k6 | 2 | Benchmarks the locking strategies and verifies the NFRs under load. |
-| **Message broker** | Kafka (Redpanda locally) | 3 | Durable, replayable event log for cross-service choreography. Redpanda is Kafka-compatible and light enough to run locally. |
-| **Event contracts** | AsyncAPI | 3 | Events are defined before they are implemented, like REST endpoints in OpenAPI. |
-| **Email (dev)** | Mailpit | 3 | Catches outgoing emails locally and in staging. Production uses a transactional email provider, chosen through an ADR. |
-| **Frontend data** | TanStack Query; Orval generates the API client and hooks from OpenAPI | 5 | Server-state caching; the client cannot drift from the contract. |
-| **Realtime** | Socket.IO gateway in NestJS + Redis adapter | 5 | Live seat-map updates; the Redis adapter lets WebSockets scale across instances. |
-| **E2E testing** | Playwright | 5 | End-to-end tests: a real browser drives the frontend and the API together (e.g. two browsers competing for one seat). |
-| **Tracing** | OpenTelemetry → Jaeger | 6 | Follow one request across services (NFR-04). |
-| **Metrics** | Prometheus + Grafana | 6 | Find bottlenecks under load (NFR-02); dashboards and alerts. |
-| **Kubernetes** | Helm charts, validated locally on kind | 6 | Ready-made path to a managed K8s cluster when traffic outgrows a single host. |
-| **Hosting (initial)** | One VM (VPS/EC2) running Docker Compose, provisioned with Terraform | 7 | Low fixed cost and reproducible infrastructure while traffic is small. |
-| **CD** | GitHub Actions, images pushed to GHCR | 7 | Build and deploy on merge (staging) or tag (prod). |
+| Area                  | Choice                                                                | Phase | Why                                                                                                                         |
+| --------------------- | --------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Cache / locks**     | Redis via ioredis                                                     | 2     | Cache, distributed locks, rate limits, idempotency and queues in a single fast store (see §2).                              |
+| **Background jobs**   | BullMQ                                                                | 2     | Expire seat holds, send emails, retry with backoff.                                                                         |
+| **Load testing**      | k6                                                                    | 2     | Benchmarks the locking strategies and verifies the NFRs under load.                                                         |
+| **Message broker**    | Kafka (Redpanda locally)                                              | 3     | Durable, replayable event log for cross-service choreography. Redpanda is Kafka-compatible and light enough to run locally. |
+| **Event contracts**   | AsyncAPI                                                              | 3     | Events are defined before they are implemented, like REST endpoints in OpenAPI.                                             |
+| **Email (dev)**       | Mailpit                                                               | 3     | Catches outgoing emails locally and in staging. Production uses a transactional email provider, chosen through an ADR.      |
+| **Frontend data**     | TanStack Query; Orval generates the API client and hooks from OpenAPI | 5     | Server-state caching; the client cannot drift from the contract.                                                            |
+| **Realtime**          | Socket.IO gateway in NestJS + Redis adapter                           | 5     | Live seat-map updates; the Redis adapter lets WebSockets scale across instances.                                            |
+| **E2E testing**       | Playwright                                                            | 5     | End-to-end tests: a real browser drives the frontend and the API together (e.g. two browsers competing for one seat).       |
+| **Tracing**           | OpenTelemetry → Jaeger                                                | 6     | Follow one request across services (NFR-04).                                                                                |
+| **Metrics**           | Prometheus + Grafana                                                  | 6     | Find bottlenecks under load (NFR-02); dashboards and alerts.                                                                |
+| **Kubernetes**        | Helm charts, validated locally on kind                                | 6     | Ready-made path to a managed K8s cluster when traffic outgrows a single host.                                               |
+| **Hosting (initial)** | One VM (VPS/EC2) running Docker Compose, provisioned with Terraform   | 7     | Low fixed cost and reproducible infrastructure while traffic is small.                                                      |
+| **CD**                | GitHub Actions, images pushed to GHCR                                 | 7     | Build and deploy on merge (staging) or tag (prod).                                                                          |
 
 ### Cost policy
 
@@ -57,37 +57,39 @@ The **Phase** column is the [roadmap](roadmap.md#2-phases) phase that first uses
 
 Applies from Phase 2, when Redis is adopted. The realtime fan-out applies from Phase 5.
 
-| Use | Technique |
-| --- | --- |
-| Event and catalogue reads | Cache-aside with explicit invalidation on writes; protection against cache stampede. |
-| Seat hold | `SET key value NX PX <ttl>` for each seat; multi-seat holds made atomic with a Lua script. |
-| Rate limiting | Per-user / per-IP counters at the gateway. |
-| Idempotency | `Idempotency-Key` header → stored response; replays return the same result. |
-| Virtual waiting room | Sorted set ordered by arrival time; users are admitted in batches. |
-| Realtime fan-out | Socket.IO Redis adapter (pub/sub). |
-| Job queues | BullMQ. |
+| Use                       | Technique                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| Event and catalogue reads | Cache-aside with explicit invalidation on writes; protection against cache stampede.       |
+| Seat hold                 | `SET key value NX PX <ttl>` for each seat; multi-seat holds made atomic with a Lua script. |
+| Rate limiting             | Per-user / per-IP counters at the gateway.                                                 |
+| Idempotency               | `Idempotency-Key` header → stored response; replays return the same result.                |
+| Virtual waiting room      | Sorted set ordered by arrival time; users are admitted in batches.                         |
+| Realtime fan-out          | Socket.IO Redis adapter (pub/sub).                                                         |
+| Job queues                | BullMQ.                                                                                    |
 
 ## 3. Mandatory architecture patterns
 
 Each pattern is mandatory from the phase that introduces it in the [roadmap](roadmap.md#2-phases):
+
 - the order state machine: Phase 1
 - the outbox and idempotent consumers: Phase 3
 - the saga, dead-letter topic and correlation ID: Phase 4
 
-| Pattern | Rule |
-| --- | --- |
-| **Transactional outbox** | A state change and its event are written in the same DB transaction (`outbox` table). A relay publishes outbox rows to Kafka. Never write to the DB and Kafka separately. |
-| **Choreography saga** | `OrderCreated` → `PaymentSucceeded` / `PaymentFailed` → confirm tickets **or** release seats (compensation). There is no central orchestrator. |
-| **Idempotent consumer** | Every consumer records handled event IDs in `processed_events` and skips duplicates. |
-| **Dead-letter topic + retry** | Failed messages are retried with exponential backoff, then moved to a dead-letter topic for inspection or replay. |
-| **Correlation ID** | Created at the gateway (or taken from `X-Correlation-Id`), then propagated through HTTP headers, Kafka headers, logs and traces. |
-| **Order state machine** | `pending → held → paid → confirmed`, with terminal `expired` / `cancelled` (see [mission.md](mission.md#order-lifecycle)). Transitions are explicit and tested. |
+| Pattern                       | Rule                                                                                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Transactional outbox**      | A state change and its event are written in the same DB transaction (`outbox` table). A relay publishes outbox rows to Kafka. Never write to the DB and Kafka separately. |
+| **Choreography saga**         | `OrderCreated` → `PaymentSucceeded` / `PaymentFailed` → confirm tickets **or** release seats (compensation). There is no central orchestrator.                            |
+| **Idempotent consumer**       | Every consumer records handled event IDs in `processed_events` and skips duplicates.                                                                                      |
+| **Dead-letter topic + retry** | Failed messages are retried with exponential backoff, then moved to a dead-letter topic for inspection or replay.                                                         |
+| **Correlation ID**            | Created at the gateway (or taken from `X-Correlation-Id`), then propagated through HTTP headers, Kafka headers, logs and traces.                                          |
+| **Order state machine**       | `pending → held → paid → confirmed`, with terminal `expired` / `cancelled` (see [mission.md](mission.md#order-lifecycle)). Transitions are explicit and tested.           |
 
 Data models (tables, columns, indexes) are **not** fixed here. Each feature's `plan.md` designs them.
 
 ## 4. Engineering conventions
 
 ### Git and GitHub
+
 - **Branches:** `feature/NNN`, where `NNN` is the feature spec number. For example, `feature/007` ↔ `specs/007-seat-hold/`. Use `fix/NNN` for fixes against a spec and `chore/<short-name>` for work that isn't tied to a spec.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/), e.g. `feat(booking): hold seats with Redis lock (AC-07.2)`.
 - **`main` is protected:** changes go in through a PR only, with green CI required.
@@ -95,12 +97,14 @@ Data models (tables, columns, indexes) are **not** fixed here. Each feature's `p
 - **Releases:** release-please tags `v0.x.0` at the end of each phase and `v1.0.0` at the final release. `CHANGELOG.md` is generated from the commits.
 
 ### Environments
-| Environment | Runs on | Deployed when |
-| --- | --- | --- |
-| `local` | Docker Compose | Developer runs it |
-| `staging` | VPS (Docker Compose) | Every merge to `main` |
-| `prod` | VPS (Docker Compose) | A release tag is pushed |
+
+| Environment | Runs on              | Deployed when           |
+| ----------- | -------------------- | ----------------------- |
+| `local`     | Docker Compose       | Developer runs it       |
+| `staging`   | VPS (Docker Compose) | Every merge to `main`   |
+| `prod`      | VPS (Docker Compose) | A release tag is pushed |
 
 ### Secrets and configuration
+
 - Commit only `.env.example`, with placeholder values.
 - Real secrets live in GitHub Secrets (CI) and on the host (VPS). They are never committed.

@@ -27,7 +27,7 @@ All acceptance criteria belong to story **US-01** and are numbered `AC-01.N` acr
 - Q: Should docs-only pull requests run every gate or skip unaffected jobs? → A: Always run every gate on every pull request; unchanged packages reuse cached results.
 - Q: Should there be one environment file or one per workspace? → A: One per process that reads configuration: the root `.env` for local infrastructure (Compose) and `apps/api/.env` for the API, each with a committed `.env.example` next to it. The web app gets one only when it needs its first setting.
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 — Get a working workspace from a fresh clone (Priority: P1)
 
@@ -127,17 +127,19 @@ As a contributor, I want issue and pull request templates that ask for the infor
 - Two CI runs execute at once: each uses its own disposable database, so they cannot interfere.
 - A file was committed with CRLF line endings before the attributes file existed: renormalisation is documented and applied once in this feature.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
 **Workspace**
+
 - **FR-001**: The repository MUST be one workspace containing at least three packages: the API app, the web app and the shared contracts package, laid out as `apps/api`, `apps/web` and `packages/contracts`.
 - **FR-002**: The workspace MUST expose root-level commands for install, build, test, lint, format, format check, typecheck and contract check that run across every package.
 - **FR-003**: Root commands MUST reuse results for packages whose inputs have not changed.
 - **FR-004**: The workspace MUST pin the required runtime and package-manager versions and fail installation with a clear message when they don't match.
 
 **Local environment and API skeleton**
+
 - **FR-005**: The repository MUST provide a one-command local infrastructure definition that starts the database used by the API (and nothing that the roadmap introduces in later phases).
 - **FR-006**: Each process that reads configuration MUST have its own example environment file next to it (the repository root for local infrastructure, `apps/api` for the API), with placeholder values for every required setting. The two files MUST agree on the database connection values. Real environment files and real secrets MUST NOT be committed.
 - **FR-007**: The API MUST validate its configuration at start-up and refuse to start, naming each missing or invalid setting.
@@ -146,22 +148,26 @@ As a contributor, I want issue and pull request templates that ask for the infor
 - **FR-010**: The web app MUST render a minimal placeholder page; no further UI is in scope. AC-01.9 is verified by an HTTP smoke test that starts the built web app, requests the home page, and asserts a success status and the placeholder text; no component-testing or browser-testing tool is added in this feature.
 
 **Contracts**
+
 - **FR-011**: The contracts package MUST hold the API contract file (`packages/contracts/openapi.yaml`), and both health checks MUST be defined in it before it is implemented (Principle II).
 - **FR-012**: API types used by the server MUST be generated from the contract, not hand-written.
 - **FR-013**: An automated contract check MUST verify that the running API's responses match the contract.
 
 **Quality gates**
+
 - **FR-014**: The pipeline MUST run lint, format check, typecheck, tests and the contract check on every pull request and every push to `main`, whatever files changed; jobs MUST NOT be skipped by path filters.
 - **FR-015**: Each gate MUST be a separately reported job so a failure names the gate that failed.
 - **FR-016**: `main` MUST require all gates to pass before a merge is allowed.
 - **FR-017**: Tests that need a database MUST run against a real, disposable instance started by the test run itself.
 
 **Style and repository hygiene**
+
 - **FR-018**: The repository MUST include the formatter, linter, editor and Git attribute configurations defined in the coding standards §7, applied to all packages.
 - **FR-019**: The repository MUST include issue templates (user story, bug) and a pull request template as described in AC-01.21 and AC-01.22.
 - **FR-020**: The README MUST document prerequisites, the install, start, test and check commands, which environment file holds which settings, and how to change the database port in both files.
 
 **Verification of pipeline and repository ACs**
+
 - **FR-021**: Each pipeline and repository AC that can run on a machine (AC-01.10–01.15, AC-01.18–01.22) MUST have an automated test whose name contains the AC code (AC-01.17 is covered by an API integration test). Gate ACs (AC-01.11–01.15) are tested by running the gate's command against fixture files that contain one deliberate violation each and asserting that the command fails and names the file or problem; the fixtures are excluded from the real gates.
 - **FR-022**: Behaviour that exists only on GitHub — merge blocking (AC-01.16) and each gate appearing as its own job on the pull request (FR-015) — MUST be verified manually once, with the evidence (links to the runs or pull requests) recorded in `specs/001-monorepo-foundation/verification.md`.
 
@@ -170,7 +176,7 @@ As a contributor, I want issue and pull request templates that ask for the infor
 - **Health status**: The result of a health check. Liveness reports only that the process is up. Readiness reports an overall status (ready / not ready) and the status of each dependency (currently only the database).
 - **Correlation ID**: An identifier attached to one request and to every log line written while handling it; supplied by the caller or generated by the API.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

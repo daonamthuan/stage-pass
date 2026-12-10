@@ -7,15 +7,15 @@
 
 StagePass is built in stages. Each stage is working and tested before the next one begins.
 
-| Stage | Architecture | Key change |
-| --- | --- | --- |
-| **A. Modular monolith** | One NestJS app, one Postgres | Modules: auth, events, seats, booking. Double-selling is prevented with **DB locks**. |
-| **B. Monolith + Redis** | NestJS + Postgres + Redis + BullMQ | Seat holds use a **Redis lock**; caching, rate limiting, idempotency; hold expiry via jobs. |
-| **C. Services + Kafka** | api-gateway, event-service, booking-service, payment-service, notification-service | Services are split, each with its own DB. Events flow booking → Kafka through the **outbox**. |
-| **D. Reliable saga** | Same services | Payment saga with compensation, dead-letter topic + retry, end-to-end correlation ID. |
-| **E. Realtime frontend** | + Next.js web app, Socket.IO gateway with Redis adapter | Live seat map, checkout countdown, client generated from OpenAPI. |
-| **F. Production-grade ops** | + waiting room, OpenTelemetry, Prometheus/Grafana, Helm on kind | Traffic shaping, full observability, K8s deployment. |
-| **G. Public release** | VPS with Docker Compose (Terraform), CI/CD | Public demo, `v1.0.0`. |
+| Stage                       | Architecture                                                                       | Key change                                                                                    |
+| --------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **A. Modular monolith**     | One NestJS app, one Postgres                                                       | Modules: auth, events, seats, booking. Double-selling is prevented with **DB locks**.         |
+| **B. Monolith + Redis**     | NestJS + Postgres + Redis + BullMQ                                                 | Seat holds use a **Redis lock**; caching, rate limiting, idempotency; hold expiry via jobs.   |
+| **C. Services + Kafka**     | api-gateway, event-service, booking-service, payment-service, notification-service | Services are split, each with its own DB. Events flow booking → Kafka through the **outbox**. |
+| **D. Reliable saga**        | Same services                                                                      | Payment saga with compensation, dead-letter topic + retry, end-to-end correlation ID.         |
+| **E. Realtime frontend**    | + Next.js web app, Socket.IO gateway with Redis adapter                            | Live seat map, checkout countdown, client generated from OpenAPI.                             |
+| **F. Production-grade ops** | + waiting room, OpenTelemetry, Prometheus/Grafana, Helm on kind                    | Traffic shaping, full observability, K8s deployment.                                          |
+| **G. Public release**       | VPS with Docker Compose (Terraform), CI/CD                                         | Public demo, `v1.0.0`.                                                                        |
 
 ### Target architecture (stage D onward)
 
@@ -42,48 +42,56 @@ flowchart LR
 Each phase ends with a demonstrable milestone and a release tag. A phase is done only when its milestone is met **and** every merged spec in it satisfies the Definition of Done.
 
 ### Phase 0 — Foundation · `v0.1.0`
+
 - **Features:** monorepo skeleton (`apps/api`, `apps/web`, `packages/contracts`), Docker Compose infra, CI (lint, format check, typecheck, test, contract check), ESLint + Prettier configs, `.editorconfig` and `.gitattributes` as specified in [coding standards §7](../docs/coding-standards.md#7-tooling), GitHub Projects board, templates. Requirements: user stories with ACs, NFRs, C4 diagrams, initial ERD, `openapi.yaml` for the core APIs, first ADRs, test plan. **Feature: authentication** (register, login, JWT, roles).
 - **Architecture:** Stage A begins.
 - **Milestone:** CI is green, a user can log in, and every Phase 0 spec is merged.
 
 ### Phase 1 — Booking on a monolith · `v0.2.0`
+
 - **Features:** events, seats, booking modules; seat hold with **pessimistic DB lock** (`SELECT … FOR UPDATE`) and an **optimistic-lock** variant; order state machine.
 - **Architecture:** Stage A.
 - **Milestone:** a test fires 100 parallel booking requests for one seat; exactly 1 succeeds.
 
 ### Phase 2 — Redis & benchmarks · `v0.3.0`
+
 - **Features:** cache-aside for the event catalogue, **Redis seat hold** (`SET NX PX` + Lua), automatic release on hold expiry (BullMQ), rate limiting, idempotency keys. k6 benchmark comparing the 3 locking approaches. ADR on the chosen locking strategy.
 - **Architecture:** Stage B.
 - **Milestone:** the benchmark table is published, comparing DB lock, optimistic lock and Redis lock.
 
 ### Phase 3 — Service split & events · `v0.4.0`
+
 - **Features:** `asyncapi.yaml`, saga diagram, split into services, outbox table and relay worker, idempotent consumers, notification email.
 - **Optional (first to cut):** gRPC for internal gateway → service calls.
 - **Architecture:** Stage C.
 - **Milestone:** `OrderCreated` travels from booking-service to notification-service and an email arrives in Mailpit.
 
 ### Phase 4 — Payment saga · `v0.5.0`
+
 - **Features:** payment-service with simulated latency and failure rate; `PaymentSucceeded` / `PaymentFailed` handling; compensation that releases seats; dead-letter topic with backoff retry; correlation ID across HTTP, Kafka and logs.
 - **Architecture:** Stage D.
 - **Milestone:** stop payment-service during traffic, start it again, and no order is lost (NFR-03).
 
 ### Phase 5 — Realtime frontend · `v0.6.0`
+
 - **Features:** event list (SSR/ISR), real-time seat map, checkout with hold countdown. The API client is generated from OpenAPI (Orval). UI kept minimal.
 - **Architecture:** Stage E.
 - **Milestone:** a live demo of two browsers competing for the same seat; one wins, and the other sees it taken instantly.
 
 ### Phase 6 — Scale, observability & K8s · `v0.7.0`
+
 - **Features:** virtual waiting room (Redis sorted set), OpenTelemetry tracing into Jaeger, Prometheus metrics and Grafana dashboards, k6 run at 5,000 virtual users, Helm charts on kind, runbook, a simulated incident with a written postmortem.
 - **Architecture:** Stage F.
 - **Milestone:** NFR-01 to NFR-04 are all verified with recorded evidence.
 
 ### Phase 7 — Release · `v1.0.0`
+
 - **Features:** deploy to a VPS (Terraform + Docker Compose), staging/prod CI/CD pipelines.
 - **Portfolio deliverables:**
   - README with architecture diagram, ADR index and benchmark table
   - demo video of about 2 minutes
   - public live demo link
-  - blog post: *"3 ways to prevent double-selling tickets — and the numbers"*
+  - blog post: _"3 ways to prevent double-selling tickets — and the numbers"_
 - **Architecture:** Stage G.
 - **Milestone:** the public demo link works and `v1.0.0` is tagged.
 
