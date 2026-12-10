@@ -27,6 +27,7 @@ Issue (user story)
 ```
 
 Rules:
+
 - **Never write production code for a feature whose spec is not merged.** If asked to, offer to write or update the spec first.
 - **Behaviour change = spec change first.** Update `spec.md` (and the contracts) before changing code.
 - **Contracts first:** add or change endpoints in OpenAPI and events in AsyncAPI before implementing them. Generate types and clients; don't hand-write them.
@@ -37,19 +38,20 @@ Rules:
 
 The workflow runs on [GitHub Spec Kit](https://github.com/github/spec-kit). Its skills live in `.claude/skills/speckit-*/`, and its templates and scripts in `.specify/`.
 
-| Command | Does |
-| --- | --- |
-| `/speckit-specify <description>` | Creates `specs/NNN-feature-name/spec.md` (what & why, acceptance scenarios). |
-| `/speckit-clarify` | Asks targeted questions to remove ambiguity; updates the spec. |
-| `/speckit-plan [notes]` | Writes `plan.md` (+ research, data model, contracts) and runs the Constitution Check. |
-| `/speckit-checklist` | Optional: requirement-quality checklist for the spec. |
-| `/speckit-tasks` | Writes `tasks.md`: ordered tasks with test tasks. |
-| `/speckit-analyze` | Read-only consistency report across spec, plan, tasks and constitution. |
-| `/speckit-implement` | Executes the tasks. |
-| `/speckit-converge` | Compares the code with the spec and appends any remaining work as tasks. |
-| `/speckit-constitution` | Amends `.specify/memory/constitution.md` (only through the amendment process). |
+| Command                          | Does                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------- |
+| `/speckit-specify <description>` | Creates `specs/NNN-feature-name/spec.md` (what & why, acceptance scenarios).          |
+| `/speckit-clarify`               | Asks targeted questions to remove ambiguity; updates the spec.                        |
+| `/speckit-plan [notes]`          | Writes `plan.md` (+ research, data model, contracts) and runs the Constitution Check. |
+| `/speckit-checklist`             | Optional: requirement-quality checklist for the spec.                                 |
+| `/speckit-tasks`                 | Writes `tasks.md`: ordered tasks with test tasks.                                     |
+| `/speckit-analyze`               | Read-only consistency report across spec, plan, tasks and constitution.               |
+| `/speckit-implement`             | Executes the tasks.                                                                   |
+| `/speckit-converge`              | Compares the code with the spec and appends any remaining work as tasks.              |
+| `/speckit-constitution`          | Amends `.specify/memory/constitution.md` (only through the amendment process).        |
 
 StagePass rules on top of Spec Kit:
+
 - **Branches are manual.** The Spec Kit git extension is not installed. Create `feature/NNN` yourself (matching the spec number) before or right after `/speckit-specify`.
 - **AC codes.** Spec Kit's acceptance scenarios must carry codes: feature `007` → story `US-07` → ACs `AC-07.1`, `AC-07.2`, …. Existing codes are never renumbered.
 - **Paths.** Shared contracts live in `packages/contracts/openapi.yaml` and `packages/contracts/asyncapi.yaml`. When `/speckit-plan` writes `specs/NNN-*/contracts/`, the same changes must land in the shared files. ADRs go in `docs/adr/NNNN-title.md`.

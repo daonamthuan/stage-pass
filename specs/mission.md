@@ -18,11 +18,11 @@ High-demand on-sales are where most ticketing platforms fail their users:
 
 ### Our value
 
-| For | StagePass offers |
-| --- | --- |
-| **Fans** | A live seat map, a guaranteed hold on the chosen seats while they pay, a clear countdown, a fair queue when demand spikes, and instant confirmation. |
-| **Organizers** | Simple event, venue and pricing setup, plus confidence that every ticket sold is valid and the platform stays up on launch day. |
-| **Operators** | A system that is observable, recovers on its own from failures, and scales for traffic peaks. |
+| For            | StagePass offers                                                                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fans**       | A live seat map, a guaranteed hold on the chosen seats while they pay, a clear countdown, a fair queue when demand spikes, and instant confirmation. |
+| **Organizers** | Simple event, venue and pricing setup, plus confidence that every ticket sold is valid and the platform stays up on launch day.                      |
+| **Operators**  | A system that is observable, recovers on its own from failures, and scales for traffic peaks.                                                        |
 
 ### Product guarantees
 
@@ -33,11 +33,11 @@ High-demand on-sales are where most ticketing platforms fail their users:
 
 ## 2. Users and roles
 
-| Role          | Description                                                                 |
-| ------------- | --------------------------------------------------------------------------- |
-| **Customer**  | Browses events, picks seats, holds them, pays, and receives tickets.        |
-| **Organizer** | Creates and manages events, venues, seat maps and ticket types.             |
-| **Admin**     | Operates the platform: manages users and organizers, monitors orders.       |
+| Role          | Description                                                           |
+| ------------- | --------------------------------------------------------------------- |
+| **Customer**  | Browses events, picks seats, holds them, pays, and receives tickets.  |
+| **Organizer** | Creates and manages events, venues, seat maps and ticket types.       |
+| **Admin**     | Operates the platform: manages users and organizers, monitors orders. |
 
 ## 3. Core capabilities
 
@@ -72,11 +72,11 @@ Terminal states: `confirmed`, `expired`, `cancelled`. Every move into `expired` 
 
 ## 4. Non-functional requirements
 
-| ID         | Requirement                                                          | How it is verified                                                       |
-| ---------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| **NFR-01** | **0 double-sold seats** in every load scenario.                      | k6 contention scenarios plus a DB consistency check after every run.     |
-| **NFR-02** | Booking API **p95 < 300 ms** at **2,000 concurrent** virtual users.  | k6 load test in staging; results recorded in a load-test report.                  |
-| **NFR-03** | **No lost events** when any service restarts.                        | Restart / kill tests during traffic; reconcile orders against events.    |
+| ID         | Requirement                                                                  | How it is verified                                                      |
+| ---------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **NFR-01** | **0 double-sold seats** in every load scenario.                              | k6 contention scenarios plus a DB consistency check after every run.    |
+| **NFR-02** | Booking API **p95 < 300 ms** at **2,000 concurrent** virtual users.          | k6 load test in staging; results recorded in a load-test report.        |
+| **NFR-03** | **No lost events** when any service restarts.                                | Restart / kill tests during traffic; reconcile orders against events.   |
 | **NFR-04** | Every request carries a **correlation ID** and is traceable across services. | Distributed traces in Jaeger; correlation ID present in every log line. |
 
 NFR-01 is non-negotiable. A faster system that sells a seat twice is a failed system.
@@ -85,22 +85,22 @@ NFR-01 is non-negotiable. A faster system that sells a seat twice is a failed sy
 
 StagePass is ready for real on-sales when it meets these targets. Each one is measured in staging with production-like load before a release, and monitored in production afterwards.
 
-| Area | Target |
-| --- | --- |
-| **Ticket integrity** | 0 double-sold seats and 0 duplicate charges across all orders (NFR-01). |
+| Area                 | Target                                                                                                                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ticket integrity** | 0 double-sold seats and 0 duplicate charges across all orders (NFR-01).                                                                                                                      |
 | **On-sale capacity** | Serves a peak of 5,000 concurrent buyers on one on-sale, with booking p95 < 300 ms at 2,000 concurrent buyers (NFR-02). Excess traffic goes to the waiting room instead of producing errors. |
-| **Availability** | ≥ 99.9% availability of the purchase flow during an on-sale window. |
-| **Order completion** | 100% of orders reach a final state (confirmed, expired or cancelled) within 15 minutes of creation. No order is lost after a component failure (NFR-03). |
-| **Recovery** | Any single service can restart during an on-sale without manual data fixes. Recovery time is under 5 minutes. |
-| **Operability** | Any customer complaint can be traced end-to-end from its correlation ID (NFR-04). Dashboards and alerts cover the purchase flow. |
-| **Delivery quality** | Every acceptance criterion (`AC-NN.M`) can be followed from its spec, to its test, to the code that satisfies it. |
+| **Availability**     | ≥ 99.9% availability of the purchase flow during an on-sale window.                                                                                                                          |
+| **Order completion** | 100% of orders reach a final state (confirmed, expired or cancelled) within 15 minutes of creation. No order is lost after a component failure (NFR-03).                                     |
+| **Recovery**         | Any single service can restart during an on-sale without manual data fixes. Recovery time is under 5 minutes.                                                                                |
+| **Operability**      | Any customer complaint can be traced end-to-end from its correlation ID (NFR-04). Dashboards and alerts cover the purchase flow.                                                             |
+| **Delivery quality** | Every acceptance criterion (`AC-NN.M`) can be followed from its spec, to its test, to the code that satisfies it.                                                                            |
 
 Design choices that affect these targets, such as the seat-locking strategy, are decided with measured data and recorded in an ADR.
 
 ## 6. Guiding principles
 
 1. **The spec is the source of truth.** No code is written for a feature whose spec is not merged. To change behaviour, change the spec first.
-2. **Contract-first.** REST endpoints are defined in OpenAPI and events in AsyncAPI *before* implementation. Types and clients are generated from the contracts, and CI checks that the code still matches them.
+2. **Contract-first.** REST endpoints are defined in OpenAPI and events in AsyncAPI _before_ implementation. Types and clients are generated from the contracts, and CI checks that the code still matches them.
 3. **Every acceptance criterion is tested.** ACs are written as Given/When/Then and carry a code `AC-NN.M`. Each AC has at least one test whose name includes that code, and the test must pass before merge. Test-first is recommended for concurrency and saga behaviour.
 4. **Correctness over performance.** Optimise only after correctness is proven and measured.
 5. **Modular monolith first.** Start as one NestJS application with clear module boundaries. Split into services only when the roadmap says so.

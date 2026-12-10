@@ -1,0 +1,13 @@
+// StagePass database schema. No models yet: later features add them (data-model.md).
+// The connection URL is set in prisma.config.ts.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

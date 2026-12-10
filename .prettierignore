@@ -1,0 +1,23 @@
+# Dependencies, build output and caches
+node_modules
+dist
+.next
+.turbo
+coverage
+next-env.d.ts
+
+# Lockfile
+pnpm-lock.yaml
+
+# Owned by release-please
+CHANGELOG.md
+
+# Generated contract types and clients, and the Prisma client
+**/generated
+
+# Deliberate violations used by repository checks (TS-TEST-002)
+tests/repo/fixtures
+
+# Vendored by Spec Kit
+.specify
+.claude

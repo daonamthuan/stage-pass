@@ -1,6 +1,5 @@
 ---
-
-description: "Task list for feature 001 — Monorepo Foundation"
+description: 'Task list for feature 001 — Monorepo Foundation'
 ---
 
 # Tasks: Monorepo Foundation
@@ -12,6 +11,7 @@ description: "Task list for feature 001 — Monorepo Foundation"
 **Tests**: Required. Constitution Principle III says every AC needs a passing test whose name starts with its code. The [plan's AC → test map](plan.md#ac--test-map) is the source for every test task below. Test types follow [TS-TEST-002](../../docs/coding-standards.md#ts-test-002-four-test-types). Integration tests for the health checks and the correlation ID are written first (test-first).
 
 **Organization**: Tasks are grouped by user story. Spec stories map to labels as follows:
+
 - US1: workspace
 - US2: local run
 - US3: quality gates
@@ -34,18 +34,19 @@ All ACs belong to spec story code `US-01`.
 
 **Purpose**: Root workspace and shared tooling configs that every package and gate uses.
 
-- [ ] T001 Create root `package.json` with:
+- [x] T001 Create root `package.json` with:
   - name `stagepass`, `private: true`, `"type": "module"`
-  - `packageManager` pnpm 10 and `engines` (node `>=24 <25`, pnpm `>=10 <11`), per research R1
-  - devDependencies: turbo 2, typescript 6, prettier, eslint, `@eslint/js`, typescript-eslint, eslint-config-prettier, eslint-plugin-simple-import-sort, eslint-plugin-jest, globals
+  - `packageManager` pnpm 12 and `engines` (node `>=26 <27`, pnpm `>=12 <13`), per research R1
+  - devDependencies: turbo 2, typescript 6.0 (not 7, see research R1), prettier, eslint, `@eslint/js`, typescript-eslint, eslint-config-prettier, eslint-plugin-simple-import-sort, eslint-plugin-jest, globals
 
-  Also create `pnpm-workspace.yaml` (`apps/*`, `packages/*`, `tests/*`), `.npmrc` (`engine-strict=true`), `.nvmrc` and `.node-version` (`24`).
-- [ ] T002 [P] Create `.gitignore`. Cover `node_modules`, `dist`, `.next`, `.turbo`, `coverage`, `.env` (keep `.env.example`), and `packages/contracts/generated/`.
-- [ ] T003 [P] Create `tsconfig.base.json` with strict compiler options shared by all packages (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `moduleResolution: bundler` or `nodenext` per package need, `skipLibCheck`).
-- [ ] T004 [P] Create `.editorconfig` and `.gitattributes`, exactly as in coding standards §7 "Other Phase 0 files". Add `binary` lines for image and font types.
-- [ ] T005 [P] Create `prettier.config.mjs` and `.prettierignore`, exactly as in coding standards §7 "Prettier" (including `tests/repo/fixtures/`).
-- [ ] T006 [P] Create the root `eslint.config.mjs`, exactly as in coding standards §7 "ESLint" (including the `tests/repo/fixtures/**` ignore and the `*.check.ts` test files block).
-- [ ] T007 Create `turbo.json` with tasks:
+  Also create `pnpm-workspace.yaml` (`apps/*`, `packages/*`, `tests/*`, and `engineStrict: true`; pnpm 12 ignores it in `.npmrc`, research R1), `.nvmrc` and `.node-version` (`26`).
+
+- [x] T002 [P] Create `.gitignore`. Cover `node_modules`, `dist`, `.next`, `.turbo`, `coverage`, `.env` (keep `.env.example`), and `packages/contracts/generated/`.
+- [x] T003 [P] Create `tsconfig.base.json` with strict compiler options shared by all packages (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `moduleResolution: bundler` or `nodenext` per package need, `skipLibCheck`).
+- [x] T004 [P] Create `.editorconfig` and `.gitattributes`, exactly as in coding standards §7 "Other Phase 0 files". Add `binary` lines for image and font types.
+- [x] T005 [P] Create `prettier.config.mjs` and `.prettierignore`, exactly as in coding standards §7 "Prettier" (including `tests/repo/fixtures/`).
+- [x] T006 [P] Create the root `eslint.config.mjs`, exactly as in coding standards §7 "ESLint" (including the `tests/repo/fixtures/**` ignore and the `*.check.ts` test files block).
+- [x] T007 Create `turbo.json` with tasks:
   - `generate`, with outputs `generated/**`
   - `build`, depends on `^build` and `generate`, with outputs `dist/**` and `.next/**` (excluding `.next/cache/**`)
   - `typecheck`, depends on `^generate` and `generate`
@@ -54,11 +55,12 @@ All ACs belong to spec story code `US-01`.
   Give each task explicit `inputs` so unchanged packages are cache hits (research R2). Add root scripts:
   - `build`, `generate`, `typecheck`: `turbo run <task>`
   - `test`: `turbo run test && pnpm run test:repo`
-  - `test:repo`: `turbo run build && pnpm --filter @stagepass/repo-checks test` (the build comes from the cache when nothing changed, and guarantees the built output some checks need; research R8)
+  - `test:repo`: `turbo run build && pnpm --filter @stagepass/repo-checks check` (the build comes from the cache when nothing changed, and guarantees the built output some checks need; research R8)
   - `lint`, `lint:fix`, `format`, `format:check`: as in coding standards §7
   - `contract:check`: added in T034
   - `infra:up`, `infra:down`: added in T022
-- [ ] T008 Run `pnpm install` to create `pnpm-lock.yaml`, then `git add --renormalize .` once so committed files use LF (spec edge case, research R12). Confirm `pnpm format:check` and `pnpm lint` pass on the existing repository files, and fix any existing Markdown formatting.
+
+- [x] T008 Run `pnpm install` to create `pnpm-lock.yaml`, then `git add --renormalize .` once so committed files use LF (spec edge case, research R12). Confirm `pnpm format:check` and `pnpm lint` pass on the existing repository files, and fix any existing Markdown formatting.
 
 **Checkpoint**: The root tooling installs and lint and format run on the existing files.
 
@@ -70,37 +72,39 @@ All ACs belong to spec story code `US-01`.
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T009 Create the `@stagepass/contracts` package in `packages/contracts/`:
+- [x] T009 Create the `@stagepass/contracts` package in `packages/contracts/`:
   - `package.json` with a `generate` script that runs `openapi-typescript openapi.yaml -o generated/openapi.d.ts` (openapi-typescript 7)
   - a `build` that compiles `src/index.ts`, which re-exports the `paths` and `components` types
   - `tsconfig.json`
 
   `openapi.yaml` already exists and must stay identical to `specs/001-monorepo-foundation/contracts/openapi.yaml`.
-- [ ] T010 Scaffold the `@stagepass/api` package in `apps/api/` (NestJS 11, Express adapter):
+
+- [x] T010 Scaffold the `@stagepass/api` package in `apps/api/` (NestJS 12, Express adapter):
   - `package.json` with scripts `build`, `start` (`node --env-file-if-exists=.env dist/main.js`; `pnpm --filter` runs it inside `apps/api`, and variables already set in the environment win, so CI needs no file; research R10), `typecheck`, and `test` (unit, then integration)
   - `tsconfig.json`, plus `tsconfig.build.json` that excludes tests
   - `src/main.ts`, and `src/app.module.ts` with no feature modules yet
   - a dependency on `@stagepass/contracts` (`workspace:*`)
-- [ ] T011 Configure Jest 30 with `ts-jest` in `apps/api/`:
+- [x] T011 Configure Jest 30 with `ts-jest` in `apps/api/`:
   - `jest.config.ts` with two projects: `unit` (`src/**/*.spec.ts`) and `integration` (`test/**/*.int-spec.ts`, with a longer timeout)
-  - `tsconfig.spec.json` with `"types": ["node", "jest"]` (coding standards §7)
-  - devDependencies Supertest 7, `@testcontainers/postgresql` 11
-- [ ] T012 Create the Prisma setup in `apps/api/prisma/schema.prisma` and `apps/api/prisma.config.ts`: Prisma 7, a PostgreSQL datasource reading `DATABASE_URL`, a client generator, and **no models** (data-model.md). Add the `prisma generate` step to the api `generate` script, and add `@prisma/adapter-pg` and `pg`. Verify whether Prisma 7 loads `apps/api/.env` by itself; if not, run Prisma commands that need the database through `node --env-file-if-exists=.env` (no `dotenv`, research R10). `prisma generate` must work without any `.env`, because CI has none.
-- [ ] T013 [P] Scaffold the `@stagepass/web` package in `apps/web/`:
+  - `"types": ["node", "jest"]` in `apps/api/tsconfig.json`, which includes `src`, `test` and `jest.config.ts` (coding standards §7). ESLint's `projectService` only finds files through `tsconfig.json`, so tests can't live in a separate `tsconfig.spec.json`. `tsconfig.build.json` keeps `"types": ["node"]`, so Jest globals in production code fail the build.
+  - devDependencies Supertest 7, `@testcontainers/postgresql` 12
+- [x] T012 Create the Prisma setup in `apps/api/prisma/schema.prisma` and `apps/api/prisma.config.ts`: Prisma 7, a PostgreSQL datasource reading `DATABASE_URL`, a client generator, and **no models** (data-model.md). Add the `prisma generate` step to the api `generate` script, and add `@prisma/adapter-pg` and `pg`. Verify whether Prisma 7 loads `apps/api/.env` by itself; if not, run Prisma commands that need the database through `node --env-file-if-exists=.env` (no `dotenv`, research R10). `prisma generate` must work without any `.env`, because CI has none.
+- [x] T013 [P] Scaffold the `@stagepass/web` package in `apps/web/`:
   - Next.js 16 App Router, React 19, Tailwind CSS 4
   - `package.json` with scripts `build`, `start` (`next start -p 3001`; a fixed port, because `${VAR}` expansion doesn't work in package scripts on Windows; research R10), `typecheck`
   - `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`
   - `app/layout.tsx` and `app/globals.css`
   - `apps/web/eslint.config.mjs`, which extends the root config with `@next/eslint-plugin-next` (`core-web-vitals`), `eslint-plugin-react-hooks` (`recommended`), `react/no-danger: 'error'`, browser globals, and PascalCase allowed for functions (coding standards §7)
-- [ ] T014 [P] Scaffold the `@stagepass/repo-checks` package in `tests/repo/`:
-  - `package.json` with `test`: `jest`
+- [x] T014 [P] Scaffold the `@stagepass/repo-checks` package in `tests/repo/`:
+  - `package.json` with a `check` script that runs Jest. It is deliberately not named `test`: `turbo run test` would then run the checks inside Turbo, which research R8 rules out (found in T015).
   - `jest.config.ts` with `testMatch` `**/*.check.ts`, `fixtures/` ignored, and a long timeout
   - `tsconfig.json` with `"types": ["node", "jest"]`, excluding `fixtures/`
   - a helper `tests/repo/support/run.ts` that runs a command from the repo root and returns `{ exitCode, stdout, stderr, durationMs }`
   - a helper `tests/repo/support/free-port.ts`
 
   Checks may assume every package is built, because `test:repo` builds first (T007).
-- [ ] T015 From the repository root (`package.json`), run `pnpm install`, `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm format:check`, and fix whatever fails so the empty skeleton is green.
+
+- [x] T015 From the repository root (`package.json`), run `pnpm install`, `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm format:check`, and fix whatever fails so the empty skeleton is green.
 
 **Checkpoint**: The four packages install, generate, build and typecheck, and lint and format are clean.
 
@@ -154,6 +158,7 @@ All ACs belong to spec story code `US-01`.
   - `apps/api/.env.example` with data-model.md `API configuration.DATABASE_URL`, `API configuration.API_PORT`, `API configuration.LOG_LEVEL` and `API configuration.NODE_ENV`, where `DATABASE_URL` follows the data-model.md cross-file rule
 
   Add the root scripts `infra:up` (`docker compose up -d --wait`) and `infra:down` (`docker compose down`).
+
 - [ ] T023 [P] [US2] Write unit tests `apps/api/src/config/env.schema.spec.ts`, named with `FR-007`: a valid env parses; a missing `DATABASE_URL` and an out-of-range `API_PORT` are both reported by name in one error.
 - [ ] T024 [US2] Implement `apps/api/src/config/env.schema.ts` and `apps/api/src/config/config.module.ts`:
   - a Zod 4 schema for data-model.md `API configuration.DATABASE_URL`, `API configuration.API_PORT`, `API configuration.LOG_LEVEL` and `API configuration.NODE_ENV`
@@ -194,6 +199,7 @@ All ACs belong to spec story code `US-01`.
   - `contract/drifted-openapi.yaml`: a copy of the contract where `ReadinessResponse` lacks a property the API returns, with `additionalProperties: false`
 
   Confirm the real `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm test` still ignore this folder.
+
 - [ ] T031 [US3] Write `tests/repo/gates.check.ts`:
   - `AC-01.11`: ESLint with `--no-ignore` on the lint fixture exits non-zero, and the output names the file and rule
   - `AC-01.12`: `prettier --check --ignore-path=` on the format fixture exits non-zero and names the file
@@ -215,11 +221,12 @@ All ACs belong to spec story code `US-01`.
 - [ ] T035 [US3] Create `.github/workflows/ci.yml` (research R11):
   - triggers `pull_request` and `push` to `main`, with no path filters
   - `concurrency` per ref
-  - five jobs `lint`, `format`, `typecheck`, `test`, `contract`; each does checkout → `pnpm/action-setup` → `actions/setup-node` with Node 24 and the pnpm cache → `actions/cache` for `.turbo` → `pnpm install --frozen-lockfile` → its command
+  - five jobs `lint`, `format`, `typecheck`, `test`, `contract`; each does checkout → `pnpm/action-setup` → `actions/setup-node` with Node 26 and the pnpm cache → `actions/cache` for `.turbo` → `pnpm install --frozen-lockfile` → its command
   - `test` runs `pnpm test` (Docker is available on `ubuntu-latest`)
   - `contract` starts a `postgres:18-alpine` service, sets `DATABASE_URL`, `API_PORT` and `LOG_LEVEL` as job-level `env` pointing at that service (no `.env` file in CI), runs `pnpm build`, starts the API in the background, waits for `/health/live`, then runs `pnpm contract:check`
 
   Make T033 pass.
+
 - [ ] T036 [US3] Create `specs/001-monorepo-foundation/verification.md` with sections to fill in by hand (FR-022): a clean PR showing five green checks (AC-01.10, FR-015); one throwaway PR per gate showing only that gate red and the merge blocked (AC-01.16); the branch-protection settings on `main` (five required checks, linear history); CodeRabbit installed on the repository and its review of this PR (constitution Definition of Done); and the measured times for SC-001 and SC-003 (filled by T044). Leave link placeholders. The owner fills them after pushing.
 
 **Checkpoint**: AC-01.10 to AC-01.15 are green locally. AC-01.16 waits for the owner's manual evidence after push.
@@ -272,7 +279,7 @@ All ACs belong to spec story code `US-01`.
 ## Phase 8: Polish & Cross-Cutting Concerns
 
 - [ ] T042 Update `README.md` (FR-020):
-  - prerequisites (Node 24, pnpm 10 via Corepack, Docker)
+  - prerequisites (Node 26, pnpm 12 via Corepack, Docker)
   - install, `infra:up`/`infra:down`, start API and web, `test`, `lint`, `format:check`, `typecheck`, `contract:check`
   - which environment file holds which settings (root `.env` for Compose, `apps/api/.env` for the API), and copying both examples
   - how to change the database port: `POSTGRES_PORT` in the root `.env` and the port in `DATABASE_URL` in `apps/api/.env`
@@ -347,18 +354,18 @@ Task: "T023 Write apps/api/src/config/env.schema.spec.ts (FR-007)"
 
 - AC coverage, with every AC in at least one test task:
 
-  | AC | Task |
-  | --- | --- |
-  | AC-01.1 to AC-01.4 | T016 |
-  | AC-01.5, AC-01.9 | T021 |
-  | AC-01.6, AC-01.7, AC-01.17, AC-01.23 | T019 |
-  | AC-01.8 | T020, T025 |
-  | AC-01.10 | T033 (plus manual evidence in T036 and T045) |
-  | AC-01.11 to AC-01.14 | T031 |
-  | AC-01.15 | T032 |
-  | AC-01.16 | manual, T036 and T045 (FR-022) |
-  | AC-01.18 to AC-01.20 | T037 |
-  | AC-01.21, AC-01.22 | T039 |
+  | AC                                   | Task                                         |
+  | ------------------------------------ | -------------------------------------------- |
+  | AC-01.1 to AC-01.4                   | T016                                         |
+  | AC-01.5, AC-01.9                     | T021                                         |
+  | AC-01.6, AC-01.7, AC-01.17, AC-01.23 | T019                                         |
+  | AC-01.8                              | T020, T025                                   |
+  | AC-01.10                             | T033 (plus manual evidence in T036 and T045) |
+  | AC-01.11 to AC-01.14                 | T031                                         |
+  | AC-01.15                             | T032                                         |
+  | AC-01.16                             | manual, T036 and T045 (FR-022)               |
+  | AC-01.18 to AC-01.20                 | T037                                         |
+  | AC-01.21, AC-01.22                   | T039                                         |
 
 - data-model.md constrained fields cited:
   - `LivenessResponse.status`: T019, T027

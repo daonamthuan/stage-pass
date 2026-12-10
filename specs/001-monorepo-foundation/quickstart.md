@@ -7,7 +7,7 @@ Use this guide to check, by hand, that the feature works end to end. The automat
 ## Prerequisites
 
 - Git
-- Node.js 24 LTS and pnpm 10 (Corepack: `corepack enable`)
+- Node.js 26 LTS and pnpm 12 (Corepack: `corepack enable`)
 - Docker with Compose v2, running
 
 ## 1. Install and build (AC-01.1, AC-01.2)
@@ -20,7 +20,7 @@ pnpm build
 
 Expected: install finishes with no errors and `git status` shows no change to `pnpm-lock.yaml`. Build reports success for `@stagepass/contracts`, `@stagepass/api` and `@stagepass/web`.
 
-Version check: running `pnpm install` with Node 22 stops with an error that names the required Node version.
+Version check: running `pnpm install` with Node 24 stops with an error that names the required Node version.
 
 ## 2. Cache reuse (AC-01.4)
 
@@ -50,6 +50,7 @@ curl.exe -i -H "X-Correlation-Id: demo-123" http://localhost:3000/health/live
 ```
 
 Expected:
+
 - Liveness: `200` with `{"status":"up"}`.
 - Readiness: `200` with `{"status":"ready","checks":{"database":{"status":"up"}}}`.
 - The third call returns the header `X-Correlation-Id: demo-123`, and the API terminal shows one JSON log line with `"correlationId":"demo-123"`.
