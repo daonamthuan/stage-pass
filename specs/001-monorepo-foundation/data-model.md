@@ -29,23 +29,23 @@ Body of `GET /health/ready` (contract: `ReadinessResponse`).
 
 ## Correlation ID
 
-| Aspect           | Rule                                                                                                              |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Source           | First value of the `X-Correlation-Id` request header, used unchanged (Clarification Q2); otherwise a new UUID v4. |
-| Scope            | One HTTP request.                                                                                                 |
-| Where it appears | `X-Correlation-Id` response header; `correlationId` field on every log line written while handling the request.   |
-| Contract         | Declared as a response header on every operation, so the contract check verifies it.                              |
+| Aspect           | Rule                                                                                                                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source           | First value of the `X-Correlation-Id` request header, used unchanged (Clarification Q2); otherwise a new UUID v4. An empty header counts as absent (the contract requires at least one character). |
+| Scope            | One HTTP request.                                                                                                                                                                                  |
+| Where it appears | `X-Correlation-Id` response header; `correlationId` field on every log line written while handling the request.                                                                                    |
+| Contract         | Declared as a response header on every operation, so the contract check verifies it.                                                                                                               |
 
 ## API configuration (validated at start-up)
 
 Read from `apps/api/.env` (example: `apps/api/.env.example`) or from variables already set in the environment, then parsed by a Zod schema (research R3, R10). Start-up fails, naming each bad variable, if any rule is broken (FR-007).
 
-| Variable       | Type    | Rule                                                               | Example in `apps/api/.env.example`                          |
-| -------------- | ------- | ------------------------------------------------------------------ | ----------------------------------------------------------- |
-| `DATABASE_URL` | string  | required; must be a `postgresql://` URL                            | `postgresql://stagepass:change-me@localhost:5432/stagepass` |
-| `API_PORT`     | integer | 1–65535; default `3000`                                            | `3000`                                                      |
-| `LOG_LEVEL`    | enum    | `fatal`, `error`, `warn`, `info`, `debug`, `trace`; default `info` | `info`                                                      |
-| `NODE_ENV`     | enum    | `development`, `test`, `production`; default `development`         | `development`                                               |
+| Variable       | Type    | Rule                                                                                                    | Example in `apps/api/.env.example`                          |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `DATABASE_URL` | string  | required; must be a `postgresql://` URL (the `postgres://` alias is rejected, so there is one spelling) | `postgresql://stagepass:change-me@localhost:5432/stagepass` |
+| `API_PORT`     | integer | 1–65535; default `3000`                                                                                 | `3000`                                                      |
+| `LOG_LEVEL`    | enum    | `fatal`, `error`, `warn`, `info`, `debug`, `trace`; default `info`                                      | `info`                                                      |
+| `NODE_ENV`     | enum    | `development`, `test`, `production`; default `development`                                              | `development`                                               |
 
 ## Local infrastructure configuration
 

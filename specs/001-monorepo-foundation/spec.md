@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-08
 
-**Status**: Draft
+**Status**: Approved (merged in #4); implementation in progress
 
 **Input**: User description: "let starts the next task" — the next roadmap item is Phase 0 — Foundation ([roadmap](../roadmap.md#phase-0--foundation--v010)): monorepo skeleton, local infrastructure, CI quality gates, code-style tooling and repository templates. Authentication (also Phase 0) is a separate feature (`002`).
 
@@ -123,7 +123,7 @@ As a contributor, I want issue and pull request templates that ask for the infor
 - The database port is already in use on the contributor's machine: the port is configurable through the root environment file, and the README says how, including the matching change to the database URL in the API's environment file.
 - The API's `.env` file is missing: the API refuses to start and names the missing variables, instead of starting with silent defaults.
 - A pull request only changes documentation: every gate still runs (no path-based skipping), reuses cached results for the unchanged packages, and passes, so the required checks always report and the merge is not blocked.
-- A caller sends an unusual `X-Correlation-Id` (very long, or containing spaces, quotes or line breaks): the API reuses it unchanged and echoes it back; because logs are structured, the value stays inside its own log field and cannot create a separate log line.
+- A caller sends an unusual `X-Correlation-Id` (very long, or containing spaces or quotes): the API reuses it unchanged and echoes it back; because logs are structured, the value stays inside its own log field and cannot create a separate log line. A value containing a line break is not valid HTTP: the server rejects the request with 400 before the API handles it, so nothing about it is logged.
 - Two CI runs execute at once: each uses its own disposable database, so they cannot interfere.
 - A file was committed with CRLF line endings before the attributes file existed: renormalisation is documented and applied once in this feature.
 
