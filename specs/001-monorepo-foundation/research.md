@@ -8,6 +8,15 @@ Every tool below is already listed in [tech-stack §1.1](../tech-stack.md#11-con
 
 - **Decision**: Node.js **26 LTS**, pnpm **12**. Pin with `"packageManager": "pnpm@12.x.y"` and `"engines": { "node": ">=26 <27", "pnpm": ">=12 <13" }` in the root `package.json`, plus `engineStrict: true` in `pnpm-workspace.yaml`. pnpm 12 ignores `engine-strict` in `.npmrc` (tested 2026-12-08: it only warns), so there is no `.npmrc`. Add `.nvmrc` / `.node-version` containing `26`. TypeScript stays on **6.0**: typescript-eslint supports TypeScript only below 6.1, so TypeScript 7 waits for an update there.
 - **Rationale**: Node 26 became the active LTS line in October 2026 and is supported the longest of the LTS lines (updated at implementation start, 2026-12-08; the first draft said Node 24, pnpm 10 and NestJS 11). `engine-strict` makes `pnpm install` stop with a message that names the required version (spec edge case), instead of installing a half-working workspace.
+- **Observed (T018)**: on Node 22.22.2, `pnpm install --frozen-lockfile` exits 1 before touching the workspace, with:
+
+  ```text
+  Error: ERR_PNPM_UNSUPPORTED_ENGINE
+    × Unsupported engine for <repo>: wanted: {"node":">=26 <27"} (current: {"node":"22.22.2","pnpm":"12.26.0"})
+  ```
+
+  The README quotes this message and says to switch to Node 26 (`nvm use 26`, or the version manager's equivalent).
+
 - **Alternatives**: Volta (an extra tool, not listed); relying on `packageManager` alone (Corepack switches versions silently rather than failing, and doesn't check Node).
 
 ## R2. Workspace layout and task runner (FR-001–FR-003, AC-01.1–01.4)

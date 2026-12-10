@@ -118,15 +118,15 @@ All ACs belong to spec story code `US-01`.
 
 ### Tests for User Story 1
 
-- [ ] T016 [US1] Write `tests/repo/workspace.check.ts`, with each test name starting with its AC code:
+- [x] T016 [US1] Write `tests/repo/workspace.check.ts`, with each test name starting with its AC code:
   - `AC-01.1`: `pnpm install --frozen-lockfile` exits 0 and `git status --porcelain pnpm-lock.yaml` is empty
   - `AC-01.2`: `turbo run build` exits 0, and `packages/contracts` build output, `apps/api/dist/main.js` and `apps/web/.next/BUILD_ID` exist
-  - `AC-01.3`: run `turbo run test --filter=!@stagepass/repo-checks` (the root `test` has just run it, so every task is a cache hit and nothing re-runs); the output has a result line prefixed with each package whose `package.json` defines a `test` script, and that list includes `@stagepass/api`
+  - `AC-01.3`: run `turbo run test` (the root `test` has just run it, so every task is a cache hit and nothing re-runs; `@stagepass/repo-checks` has no `test` script since T015, so no filter is needed); the output has a result line prefixed with each package whose `package.json` defines a `test` script, that list includes `@stagepass/api`, and no line belongs to `@stagepass/repo-checks`
   - `AC-01.4`: run `turbo run build --filter=@stagepass/contracts --force`, then the same command without `--force`; the second reports a cache hit for every task (`FULL TURBO`). Log both durations; SC-003's ratio is measured in T044, not asserted here, to avoid timing flakiness
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] Tune the `turbo.json` `inputs` and `outputs` until AC-01.4 passes reliably, and confirm `engine-strict` blocks the wrong Node major. Record the observed error message for the README (FR-004, spec edge case).
+- [x] T018 [US1] Tune the `turbo.json` `inputs` and `outputs` until AC-01.4 passes reliably, and confirm `engine-strict` blocks the wrong Node major. Record the observed error message for the README (FR-004, spec edge case).
 
 **Checkpoint**: `pnpm test:repo -- workspace` passes: AC-01.1 to AC-01.4 are green.
 
