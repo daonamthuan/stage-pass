@@ -74,8 +74,9 @@ components:
   headers:
     XCorrelationId:
       description: >-
-        Correlation ID for this request: the caller's X-Correlation-Id value, unchanged,
-        or a new UUID when the caller sent none (AC-01.8).
+        Correlation ID for this request: the caller's X-Correlation-Id value, unchanged
+        (the first one when the header is sent more than once), or a new UUID when the
+        caller sent none (AC-01.8).
       required: true
       schema:
         type: string
