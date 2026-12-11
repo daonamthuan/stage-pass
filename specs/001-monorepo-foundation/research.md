@@ -21,7 +21,7 @@ Every tool below is already listed in [tech-stack §1.1](../tech-stack.md#11-con
 
 ## R2. Workspace layout and task runner (FR-001–FR-003, AC-01.1–01.4)
 
-- **Decision**: pnpm workspaces (`apps/*`, `packages/*`, `tests/*`) with Turborepo **2**. `turbo.json` defines `build`, `test`, `typecheck`, `lint` and `generate` tasks with explicit `inputs`/`outputs` so unchanged packages are cache hits (AC-01.4). `build` and `typecheck` depend on `^generate` so contract types exist before any consumer compiles.
+- **Decision**: pnpm workspaces (`apps/*`, `packages/*`, `tests/*`) with Turborepo **2**. `turbo.json` defines `build`, `test`, `typecheck`, `lint` and `generate` tasks with explicit `inputs`/`outputs` so unchanged packages are cache hits (AC-01.4). `build` depends on `^generate` so contract types exist before any consumer compiles. `typecheck` and `test` depend on `^build` and their own `generate`, because `@stagepass/contracts` exports its types from `dist/` and the API's code imports its generated Prisma client (found in T035 by running the gates on a checkout with no generated files, as CI has). `pnpm lint` runs ESLint directly, so the CI `lint` job runs `pnpm generate` and the contracts build first.
 - **Package names**: `@stagepass/api`, `@stagepass/web`, `@stagepass/contracts`, `@stagepass/repo-checks`.
 - **Root scripts**: `build`, `test`, `typecheck`, `generate` run through `turbo run`. `lint`, `lint:fix`, `format`, `format:check` run ESLint and Prettier once at the root, as [coding standards §7](../../docs/coding-standards.md#other-phase-0-files) prescribes. `contract:check` runs the contract check (R6). `test` = `turbo run test && pnpm run test:repo` (see R8 for why repository checks run outside Turbo).
 - **Rationale**: Matches tech-stack; one root ESLint/Prettier run keeps the shared config authoritative.
@@ -93,7 +93,7 @@ Every tool below is already listed in [tech-stack §1.1](../tech-stack.md#11-con
 
 ## R12. Line endings and editor config (AC-01.18)
 
-- **Decision**: `.gitattributes` `* text=auto eol=lf` (plus `*.png binary`-style lines for binaries), `.editorconfig` as in coding standards §7, `.vscode/extensions.json`. After adding `.gitattributes`, run `git add --renormalize .` once (spec edge case). The AC-01.18 check asserts that `git ls-files --eol` reports no `i/crlf` file.
+- **Decision**: `.gitattributes` `* text=auto eol=lf` (plus `*.png binary`-style lines for binaries), `.editorconfig` as in coding standards §7, `.vscode/extensions.json`. After adding `.gitattributes`, run `git add --renormalize .` once (spec edge case). The AC-01.18 check asserts that `git ls-files --eol` reports no `i/crlf` or `i/mixed` file.
 
 ## R13. Repository templates (FR-019)
 

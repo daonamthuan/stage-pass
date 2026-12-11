@@ -1,0 +1,33 @@
+name: Bug
+description: Something does not behave as its spec says.
+labels: ['bug']
+body:
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the correlation ID (X-Correlation-Id response header) if you have one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: Quote the acceptance criterion (AC-NN.M) or requirement it breaks, if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.1.0 or a commit SHA

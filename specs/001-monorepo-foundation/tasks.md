@@ -49,8 +49,8 @@ All ACs belong to spec story code `US-01`.
 - [x] T007 Create `turbo.json` with tasks:
   - `generate`, with outputs `generated/**`
   - `build`, depends on `^build` and `generate`, with outputs `dist/**` and `.next/**` (excluding `.next/cache/**`)
-  - `typecheck`, depends on `^generate` and `generate`
-  - `test`, depends on `^build`, with outputs `coverage/**`
+  - `typecheck`, depends on `^build` and `generate` (contract types are exported from `dist/`; changed in T035)
+  - `test`, depends on `^build` and `generate`, with outputs `coverage/**`
 
   Give each task explicit `inputs` so unchanged packages are cache hits (research R2). Add root scripts:
   - `build`, `generate`, `typecheck`: `turbo run <task>`
@@ -119,7 +119,7 @@ All ACs belong to spec story code `US-01`.
 ### Tests for User Story 1
 
 - [x] T016 [US1] Write `tests/repo/workspace.check.ts`, with each test name starting with its AC code:
-  - `AC-01.1`: `pnpm install --frozen-lockfile` exits 0 and `git status --porcelain pnpm-lock.yaml` is empty
+  - `AC-01.1`: `pnpm install --frozen-lockfile` exits 0 and `pnpm-lock.yaml` is byte-for-byte the same before and after (not compared with git, which also sees uncommitted dependency changes; fixed in T043)
   - `AC-01.2`: `turbo run build` exits 0, and `packages/contracts` build output, `apps/api/dist/main.js` and `apps/web/.next/BUILD_ID` exist
   - `AC-01.3`: run `turbo run test` (the root `test` has just run it, so every task is a cache hit and nothing re-runs; `@stagepass/repo-checks` has no `test` script since T015, so no filter is needed); the output has a result line prefixed with each package whose `package.json` defines a `test` script, that list includes `@stagepass/api`, and no line belongs to `@stagepass/repo-checks`
   - `AC-01.4`: run `turbo run build --filter=@stagepass/contracts --force`, then the same command without `--force`; the second reports a cache hit for every task (`FULL TURBO`). Log both durations; SC-003's ratio is measured in T044, not asserted here, to avoid timing flakiness
@@ -172,13 +172,13 @@ All ACs belong to spec story code `US-01`.
   - `redact` for the authorization and cookie headers (SEC-LOG-001)
   - logs written to the stream provided under the `LOG_DESTINATION` token (created in T020; default `process.stdout`), so T020 can capture them
   - Nest's logger replaced with Pino in `main.ts`
-- [ ] T026 [US2] Implement `apps/api/src/database/prisma.service.ts` and `apps/api/src/database/database.module.ts`: a PrismaClient using `@prisma/adapter-pg` with a pg pool and `connectionTimeoutMillis: 2000` (research R4), connected on module init and disconnected on shutdown. Startup must not fail if the DB is down, because liveness must still answer.
-- [ ] T027 [US2] Implement `apps/api/src/health/health.controller.ts` and `apps/api/src/health/health.module.ts`:
+- [x] T026 [US2] Implement `apps/api/src/database/prisma.service.ts` and `apps/api/src/database/database.module.ts`: a PrismaClient using `@prisma/adapter-pg` with a pg pool and `connectionTimeoutMillis: 2000` (research R4), connected on module init and disconnected on shutdown. Startup must not fail if the DB is down, because liveness must still answer.
+- [x] T027 [US2] Implement `apps/api/src/health/health.controller.ts` and `apps/api/src/health/health.module.ts`:
   - `GET /health/live` returns data-model.md `LivenessResponse.status` = `up` and never injects `PrismaService` (AC-01.23)
   - `GET /health/ready` returns data-model.md `ReadinessResponse.status`, `ReadinessResponse.checks` and `ReadinessResponse.checks.database.status`, using the tagged `` $queryRaw`SELECT 1` `` (SEC-DB-001) raced against a 3 s timeout. It returns 503 when not ready, with `ReadinessResponse.checks.database.error` set to `timeout` or `unreachable` and no driver text.
   - Response types come from `@stagepass/contracts` `components['schemas']` (FR-012).
-- [ ] T028 [US2] Wire `DatabaseModule` and `HealthModule` into `apps/api/src/app.module.ts` (`ConfigModule` and `LoggingModule` were wired in T024–T025; `enableShutdownHooks()` is in `main.ts` since T010), and make T019 and T020 pass.
-- [ ] T029 [P] [US2] Implement the web placeholder in `apps/web/app/page.tsx`: a heading "StagePass" and the text "Coming soon.", styled minimally with Tailwind. Make T021's AC-01.9 test pass.
+- [x] T028 [US2] Wire `DatabaseModule` and `HealthModule` into `apps/api/src/app.module.ts` (`ConfigModule` and `LoggingModule` were wired in T024–T025; `enableShutdownHooks()` is in `main.ts` since T010), and make T019 and T020 pass.
+- [x] T029 [P] [US2] Implement the web placeholder in `apps/web/app/page.tsx`: a heading "StagePass" and the text "Coming soon.", styled minimally with Tailwind. Make T021's AC-01.9 test pass.
 
 **Checkpoint**: AC-01.5 to AC-01.9 and AC-01.17 and AC-01.23 are green, and quickstart steps 3 and 4 work by hand.
 
@@ -188,11 +188,11 @@ All ACs belong to spec story code `US-01`.
 
 **Goal**: Five separately reported CI gates on every PR and push to `main`, each proven to fail on a matching violation.
 
-**Independent Test**: The gate repository checks pass locally. On GitHub, one throwaway PR per gate fails only that gate and can't be merged.
+**Independent Test**: The gate repository checks pass locally. On GitHub, one throwaway PR per gate fails that gate (and any gate listed with it in `verification.md`) and can't be merged.
 
 ### Tests for User Story 3
 
-- [ ] T030 [P] [US3] Create the fixtures in `tests/repo/fixtures/`, one deliberate violation each:
+- [x] T030 [P] [US3] Create the fixtures in `tests/repo/fixtures/`, one deliberate violation each:
   - `lint/violation.ts` (e.g. `no-console` and `@typescript-eslint/no-floating-promises`)
   - `format/unformatted.ts`
   - `types/tsconfig.json` and `types/type-error.ts`
@@ -201,15 +201,15 @@ All ACs belong to spec story code `US-01`.
 
   Confirm the real `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm test` still ignore this folder.
 
-- [ ] T031 [US3] Write `tests/repo/gates.check.ts`:
+- [x] T031 [US3] Write `tests/repo/gates.check.ts`:
   - `AC-01.11`: ESLint with `--no-ignore` on the lint fixture exits non-zero, and the output names the file and rule
   - `AC-01.12`: `prettier --check --ignore-path=` on the format fixture exits non-zero and names the file
   - `AC-01.13`: `tsc --noEmit -p fixtures/types` exits non-zero
   - `AC-01.14`: Jest with the failing-test fixture config exits non-zero
-- [ ] T032 [US3] Write `tests/repo/contract.check.ts`: start Testcontainers Postgres and the built API on a free port, then:
+- [x] T032 [US3] Write `tests/repo/contract.check.ts`: start Testcontainers Postgres and the built API on a free port, then:
   - `AC-01.15`: `scripts/contract-check.mjs` with the drifted fixture contract exits non-zero and reports the mismatch
   - a control test: the same script with `packages/contracts/openapi.yaml` exits 0
-- [ ] T033 [P] [US3] Write `tests/repo/workflow.check.ts` (`AC-01.10`). Parse `.github/workflows/ci.yml` and assert:
+- [x] T033 [P] [US3] Write `tests/repo/workflow.check.ts` (`AC-01.10`). Parse `.github/workflows/ci.yml` and assert:
   - the triggers `pull_request` and `push.branches: [main]`, with no `paths` or `paths-ignore` anywhere (FR-014)
   - exactly the jobs `lint`, `format`, `typecheck`, `test` and `contract` (FR-015)
   - each job runs `pnpm install --frozen-lockfile` and its root command
@@ -218,8 +218,8 @@ All ACs belong to spec story code `US-01`.
 
 ### Implementation for User Story 3
 
-- [ ] T034 [US3] Implement `scripts/contract-check.mjs` and the root script `contract:check` (research R6, ADR 0001). It runs the Schemathesis 4 Docker image with `--network host` against `--url` (default `http://localhost:3000`), with the contract path as an argument (default `packages/contracts/openapi.yaml`), the four checks from ADR 0001, and `not_a_server_error` excluded. Exit code and output pass through. It prints a clear message if Docker isn't available. Make T032 pass.
-- [ ] T035 [US3] Create `.github/workflows/ci.yml` (research R11):
+- [x] T034 [US3] Implement `scripts/contract-check.mjs` and the root script `contract:check` (research R6, ADR 0001). It runs the Schemathesis 4 Docker image with `--network host` against `--url` (default `http://localhost:3000`), with the contract path as an argument (default `packages/contracts/openapi.yaml`), the four checks from ADR 0001, and `not_a_server_error` excluded. Exit code and output pass through. It prints a clear message if Docker isn't available. Make T032 pass.
+- [x] T035 [US3] Create `.github/workflows/ci.yml` (research R11):
   - triggers `pull_request` and `push` to `main`, with no path filters
   - `concurrency` per ref
   - five jobs `lint`, `format`, `typecheck`, `test`, `contract`; each does checkout → `pnpm/action-setup` → `actions/setup-node` with Node 26 and the pnpm cache → `actions/cache` for `.turbo` → `pnpm install --frozen-lockfile` → its command
@@ -228,7 +228,7 @@ All ACs belong to spec story code `US-01`.
 
   Make T033 pass.
 
-- [ ] T036 [US3] Create `specs/001-monorepo-foundation/verification.md` with sections to fill in by hand (FR-022): a clean PR showing five green checks (AC-01.10, FR-015); one throwaway PR per gate showing only that gate red and the merge blocked (AC-01.16); the branch-protection settings on `main` (five required checks, linear history); CodeRabbit installed on the repository and its review of this PR (constitution Definition of Done); and the measured times for SC-001 and SC-003 (filled by T044). Leave link placeholders. The owner fills them after pushing.
+- [x] T036 [US3] Create `specs/001-monorepo-foundation/verification.md` with sections to fill in by hand (FR-022): a clean PR showing five green checks (AC-01.10, FR-015); one throwaway PR per gate showing that gate red (plus any gate that also catches the break, listed per row) and the merge blocked (AC-01.16); the branch-protection settings on `main` (five required checks, linear history); CodeRabbit installed on the repository and its review of this PR (constitution Definition of Done); and the measured times for SC-001 and SC-003 (filled by T044). Leave link placeholders. The owner fills them after pushing.
 
 **Checkpoint**: AC-01.10 to AC-01.15 are green locally. AC-01.16 waits for the owner's manual evidence after push.
 
@@ -242,7 +242,7 @@ All ACs belong to spec story code `US-01`.
 
 ### Tests for User Story 4
 
-- [ ] T037 [US4] Write `tests/repo/files.check.ts`:
+- [x] T037 [US4] Write `tests/repo/files.check.ts`:
   - `AC-01.18`: `.gitattributes` contains `* text=auto eol=lf`, and `git ls-files --eol` lists no `i/crlf` entry
   - `AC-01.19`: `prettier --check .` exits 0, and `.prettierignore` covers `node_modules`, `dist`, `.next`, `.turbo`, `coverage`, `pnpm-lock.yaml`, `CHANGELOG.md`, `generated`, `tests/repo/fixtures`, `.specify` and `.claude`
   - `AC-01.20`: `eslint --print-config apps/api/src/main.ts` includes `@typescript-eslint/no-floating-promises` and `simple-import-sort/imports`; `eslint --print-config apps/web/app/page.tsx` includes those rules plus `@next/next/no-html-link-for-pages`, `react-hooks/rules-of-hooks` and `react/no-danger`
@@ -250,7 +250,7 @@ All ACs belong to spec story code `US-01`.
 
 ### Implementation for User Story 4
 
-- [ ] T038 [P] [US4] Create `.vscode/extensions.json`, which recommends `dbaeumer.vscode-eslint` and `esbenp.prettier-vscode` (coding standards §7). Fix any gap T037 finds in the configs from T004–T006 and T013.
+- [x] T038 [P] [US4] Create `.vscode/extensions.json`, which recommends `dbaeumer.vscode-eslint` and `esbenp.prettier-vscode` (coding standards §7). Fix any gap T037 finds in the configs from T004–T006 and T013.
 
 **Checkpoint**: AC-01.18 to AC-01.20 are green.
 
@@ -264,14 +264,14 @@ All ACs belong to spec story code `US-01`.
 
 ### Tests for User Story 5
 
-- [ ] T039 [US5] Write `tests/repo/templates.check.ts`:
+- [x] T039 [US5] Write `tests/repo/templates.check.ts`:
   - `AC-01.21`: parse `.github/ISSUE_TEMPLATE/user-story.yml` and assert required fields for the story ("As a … I want … so that …"), acceptance criteria (with `AC-NN.M` guidance) and the spec link
   - `AC-01.22`: `.github/pull_request_template.md` contains a spec-link section, an AC-codes section, and every Definition of Done item from `.specify/memory/constitution.md`, read from that file at test time so the two can't drift
 
 ### Implementation for User Story 5
 
-- [ ] T040 [P] [US5] Create `.github/ISSUE_TEMPLATE/user-story.yml`, `.github/ISSUE_TEMPLATE/bug.yml` and `.github/ISSUE_TEMPLATE/config.yml` (blank issues disabled), per research R13.
-- [ ] T041 [P] [US5] Create `.github/pull_request_template.md` with a spec link, AC codes covered, and the constitution's Definition of Done as a checklist.
+- [x] T040 [P] [US5] Create `.github/ISSUE_TEMPLATE/user-story.yml`, `.github/ISSUE_TEMPLATE/bug.yml` and `.github/ISSUE_TEMPLATE/config.yml` (blank issues disabled), per research R13.
+- [x] T041 [P] [US5] Create `.github/pull_request_template.md` with a spec link, AC codes covered, and the constitution's Definition of Done as a checklist.
 
 **Checkpoint**: AC-01.21 and AC-01.22 are green.
 
@@ -279,14 +279,14 @@ All ACs belong to spec story code `US-01`.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T042 Update `README.md` (FR-020):
-  - prerequisites (Node 26, pnpm 12 via Corepack, Docker)
+- [x] T042 Update `README.md` (FR-020):
+  - prerequisites (Node 26, pnpm 12 via `npm install -g pnpm@12`, since Node 26 no longer bundles Corepack; Docker)
   - install, `infra:up`/`infra:down`, start API and web, `test`, `lint`, `format:check`, `typecheck`, `contract:check`
   - which environment file holds which settings (root `.env` for Compose, `apps/api/.env` for the API), and copying both examples
   - how to change the database port: `POSTGRES_PORT` in the root `.env` and the port in `DATABASE_URL` in `apps/api/.env`
   - the engine-mismatch error from T018
   - links to the constitution, coding standards and ADRs
-- [ ] T043 From the repository root (`package.json`), run the full local gate set: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (includes all repository checks) and `pnpm contract:check`, with the API running. All must pass. Confirm every AC code from AC-01.1 to AC-01.23, except AC-01.16, appears in at least one passing test name, by grepping the test files and the Jest output.
+- [x] T043 From the repository root (`package.json`), run the full local gate set: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (includes all repository checks) and `pnpm contract:check`, with the API running. All must pass. Confirm every AC code from AC-01.1 to AC-01.23, except AC-01.16, appears in at least one passing test name, by grepping the test files and the Jest output.
 - [ ] T044 Walk through [quickstart.md](quickstart.md) steps 1–5 and 7 on a clean clone, and fix any step that doesn't match. Time the clone-to-green path against SC-001 (under 15 minutes). Time a cold `pnpm build --force` and a cached `pnpm build`, and check the cached run takes under 25% of the cold one (SC-003). On Windows, commit a file with CRLF endings in a scratch clone and confirm `git ls-files --eol` shows `i/lf` (AC-01.18 scenario). Record all results in `specs/001-monorepo-foundation/verification.md`.
 - [ ] T045 Before review: the owner installs CodeRabbit on the repository and confirms `chore/release-please` is merged. After the owner pushes and opens the PR: check that SC-002 (pipeline under 10 minutes) and AC-01.16 are met, and fill in the evidence links in `specs/001-monorepo-foundation/verification.md` (FR-022). This is the owner's action; Claude prepares the throwaway-PR branches only if asked.
 

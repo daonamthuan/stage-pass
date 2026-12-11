@@ -7,7 +7,7 @@ Use this guide to check, by hand, that the feature works end to end. The automat
 ## Prerequisites
 
 - Git
-- Node.js 26 LTS and pnpm 12 (Corepack: `corepack enable`)
+- Node.js 26 LTS and pnpm 12 (`npm install -g pnpm@12`; Node 26 no longer bundles Corepack)
 - Docker with Compose v2, running
 
 ## 1. Install and build (AC-01.1, AC-01.2)
@@ -20,7 +20,7 @@ pnpm build
 
 Expected: install finishes with no errors and `git status` shows no change to `pnpm-lock.yaml`. Build reports success for `@stagepass/contracts`, `@stagepass/api` and `@stagepass/web`.
 
-Version check: running `pnpm install` with Node 24 stops with an error that names the required Node version.
+Version check: running `pnpm install` with another Node major (for example 22) stops with `ERR_PNPM_UNSUPPORTED_ENGINE`, naming the required version (`>=26 <27`).
 
 ## 2. Cache reuse (AC-01.4)
 

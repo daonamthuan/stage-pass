@@ -75,7 +75,7 @@ As a reviewer, I want every pull request to run lint, format check, typecheck, t
 
 **Why this priority**: The constitution's Definition of Done requires green CI; without it no later feature can be called done.
 
-**Independent Test**: Open pull requests that each break exactly one gate and confirm that gate (and only that gate) fails; open a clean pull request and confirm all gates pass.
+**Independent Test**: Open pull requests that each break one gate and confirm that gate fails and the merge is blocked (a second gate may also catch the same break, because the gates check each other; `verification.md` lists which); open a clean pull request and confirm all gates pass.
 
 **Acceptance Scenarios**:
 
