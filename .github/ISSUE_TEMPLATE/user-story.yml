@@ -1,0 +1,45 @@
+name: User story
+description: A feature request written as a user story with coded acceptance criteria (SDD workflow).
+title: 'US-NN: '
+labels: ['user story']
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        A user story starts the Spec-Driven Development flow (CLAUDE.md): issue → spec → plan →
+        tasks → code. Write what and why, not how.
+  - type: textarea
+    id: story
+    attributes:
+      label: Story
+      description: Who wants what, and why.
+      placeholder: As a customer, I want to hold a seat for 10 minutes so that I have time to pay.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: >-
+        Given/When/Then, each with a code AC-NN.M (feature 007 → AC-07.1, AC-07.2, …). Every AC
+        gets a test whose name contains its code. Existing codes are never renumbered.
+      placeholder: |
+        AC-07.1 Given seat A1 is available, When I select A1,
+                Then A1 becomes "held" and I see a 10:00 countdown
+        AC-07.2 Given 100 users select A1 within the same second,
+                Then exactly 1 holds it and 99 receive 409 SEAT_UNAVAILABLE
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: Spec
+      description: Path or link to the feature spec, once it exists (write "to be written" before that).
+      placeholder: specs/NNN-feature-name/spec.md
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Context, out-of-scope items, open questions.
