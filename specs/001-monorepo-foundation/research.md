@@ -50,6 +50,7 @@ Every tool below is already listed in [tech-stack §1.1](../tech-stack.md#11-con
 ## R6. Contract check tool (FR-013, AC-01.15) — decision required by tech-stack §1.1
 
 - **Decision**: **Schemathesis 4**, run from its official Docker image (`schemathesis/schemathesis`) against the running API, with these checks: `status_code_conformance`, `content_type_conformance`, `response_schema_conformance`, `response_headers_conformance`. `not_a_server_error` is excluded because the readiness check returns 503 by design. Response schemas set `additionalProperties: false` so an undocumented field fails the check (the AC-01.15 example). Recorded in [ADR 0001](../../docs/adr/0001-contract-check-with-schemathesis.md).
+- **Reaching the API from the container (T034)**: `scripts/contract-check.mjs` pins the image (`schemathesis/schemathesis:4.35.3`, by tag and digest) and mounts only the contract file, read-only, so the container never sees `.env` files or other secrets. On Linux (CI) it runs with `--network host`, so `http://localhost:3000` reaches the API. Docker Desktop (Windows, macOS) runs containers in a VM where `--network host` does not reach the host, so there the script leaves out `--network host` and rewrites a `localhost` / `127.0.0.1` URL to `host.docker.internal`. Contributors on those systems run `pnpm contract:check` unchanged.
 - **Rationale**: Schemathesis generates requests for every operation in the contract and checks every response by itself; Prism only validates traffic that some other test sends through its proxy, so an endpoint nobody calls would never be checked. The Docker image means CI needs no Python toolchain.
 - **Alternatives**: Prism validation proxy (coverage depends on other tests' traffic); Dredd (unmaintained).
 
@@ -87,7 +88,7 @@ Every tool below is already listed in [tech-stack §1.1](../tech-stack.md#11-con
 
 - **Decision**: one GitHub Actions workflow, `.github/workflows/ci.yml`, triggered on `pull_request` and on `push` to `main`, with **no `paths` filters** (Clarification Q5). Five jobs, each a required status check: `lint`, `format`, `typecheck`, `test`, `contract`. Each job does checkout → `pnpm/action-setup` → `actions/setup-node` (pnpm cache) → `pnpm install --frozen-lockfile` → its command. Turborepo's local cache is persisted with `actions/cache` keyed on the commit, with a fallback to the branch, so docs-only runs are fast (SC-002).
   - `test` runs `pnpm test`; GitHub-hosted Ubuntu runners have Docker, so Testcontainers and the compose check work as-is.
-  - `contract` starts a Postgres service container, sets the API variables as job-level `env` (no `.env` file in CI), builds and starts the API, waits for liveness, then runs the Schemathesis image with `--network host`.
+  - `contract` starts a Postgres service container, sets the API variables as job-level `env` (no `.env` file in CI), builds and starts the API, waits for liveness, then runs `pnpm contract:check`, which uses the Schemathesis image with `--network host` on the Linux runner (R6 covers Docker Desktop).
 - **Merge blocking (AC-01.16)**: branch protection on `main` requires the five checks and linear history. It is configured by the repository owner and evidenced manually in `verification.md` (FR-022).
 
 ## R12. Line endings and editor config (AC-01.18)

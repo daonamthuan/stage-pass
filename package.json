@@ -19,6 +19,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "contract:check": "node scripts/contract-check.mjs",
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down"
   },

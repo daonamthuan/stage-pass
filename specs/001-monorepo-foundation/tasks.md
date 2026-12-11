@@ -377,3 +377,9 @@ Task: "T023 Write apps/api/src/config/env.schema.spec.ts (FR-007)"
 - [P] means different files and no dependency on an incomplete task.
 - T017 was removed after `/speckit-analyze` (a runtime test can't check a type-only export). IDs are not renumbered, so the gap is intentional.
 - `API configuration.*` fields are also cited by T022, which writes their example values.
+
+---
+
+## Phase 9: Convergence
+
+- [x] T046 Record in research R6 (and R11) that `scripts/contract-check.mjs` uses `--network host` only on Linux and targets `host.docker.internal` on Docker Desktop (Windows, macOS), or remove that behaviour, per plan: contract check tool / ADR 0001 (unrequested)
