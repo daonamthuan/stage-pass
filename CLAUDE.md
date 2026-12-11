@@ -92,6 +92,7 @@ AC-07.3 Given I hold A1 and do not pay, When 10 minutes pass,
 
 ## Conventions
 
+- **Architecture:** always build code cleanly and modularly, with proper architecture and separation of concerns. Never just bolt on a feature because it was asked for. If there is no easy way to build it naturally, and a refactor would make the whole thing clean, stop before you start the work and say so.
 - **Code style:** follow [docs/coding-standards.md](docs/coding-standards.md) for every line of code you write or generate. Its rule IDs (e.g. `TS-ASYNC-001`) can be cited in reviews. ESLint and Prettier configs arrive in Phase 0. Until then, apply the rules by hand.
 - **Branches:** `feature/NNN` (spec number), `fix/NNN`, `chore/<short-name>`.
 - **Commits:** Conventional Commits; reference AC codes where relevant, e.g. `feat(booking): release expired holds (AC-07.3)`.
