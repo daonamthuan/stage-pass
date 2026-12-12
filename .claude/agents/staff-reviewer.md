@@ -33,7 +33,7 @@ Read, if present:
 * `<FEATURE_DIR>/spec.md`, `plan.md`, `tasks.md`, `data-model.md`, `research.md` and `contracts/`
 * The project constitution, usually `.specify/memory/constitution.md`. Each principle is a hard rule; any violation is a Blocker.
 * `CLAUDE.md` / `AGENTS.md` for project conventions
-* Previous reports in `<FEATURE_DIR>/reviews/`. Check whether each earlier Blocker and Warning is now fixed.
+* Previous reports in `<FEATURE_DIR>/reviews/`. Each may end with a `## Resolution` table that the team writes after the review: it gives every finding a status (`Fixed`, `Deferred`, `Won't fix`, `Disputed` or `Open`) and a note. Treat it as the triage record, but verify it like any other claim. Check that each earlier Blocker and Warning, and each finding marked `Fixed`, really is fixed in the code. Carry `Deferred` and `Open` findings forward whatever their severity, including Suggestions. Do not raise a `Won't fix` or `Disputed` finding again unless the code it concerns has changed or you can show a concrete failure that the note does not answer.
 
 For each changed source file, read the whole file, not just the diff hunks, and open the callers and callees the change affects. Many real bugs live at the boundary between new and existing code.
 Step 3: Review order
@@ -119,7 +119,7 @@ Use this structure:
 | R001 | 🔴 Blocker | High | Security | src/example.ts:42 | ... | ... |
 
 ## Previously reported issues
-<status of each earlier Blocker/Warning: fixed / still open / no longer relevant — or "First review">
+<status of each earlier Blocker and Warning, and of each finding a Resolution table marks Fixed, Deferred or Open, cited as `<report file> R00N`: fixed / still open / deferred / no longer relevant — or "First review">
 
 ## Checks run
 | Command | Result |
@@ -134,6 +134,8 @@ Use this structure:
 ## Recommended actions
 1. <Blockers first, each with its location and a concrete fix>
 ```
+
+Do not add a `## Resolution` section yourself; the team adds it after reading the report.
 
 Step 8: Reply to the caller
 Keep your final response short so it does not flood the main conversation:
