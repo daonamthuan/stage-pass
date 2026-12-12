@@ -54,7 +54,7 @@ StagePass rules on top of Spec Kit:
 
 - **Branches are manual.** The Spec Kit git extension is not installed. Create `feature/NNN` yourself (matching the spec number) before or right after `/speckit-specify`.
 - **AC codes.** Spec Kit's acceptance scenarios must carry codes: feature `007` → story `US-07` → ACs `AC-07.1`, `AC-07.2`, …. Existing codes are never renumbered.
-- **Paths.** Shared contracts live in `packages/contracts/openapi.yaml` and `packages/contracts/asyncapi.yaml`. When `/speckit-plan` writes `specs/NNN-*/contracts/`, the same changes must land in the shared files. ADRs go in `docs/adr/NNNN-title.md`.
+- **Paths.** Shared contracts live in `packages/contracts/openapi.yaml` and `packages/contracts/asyncapi.yaml`. When `/speckit-plan` writes `specs/NNN-*/contracts/`, that copy is the reviewed proposal and merges with the docs PR. The same changes land in the shared files in the implementation PR, as its first task and before any code: CI checks the running API against the shared files, so they must never list endpoints that don't exist yet. ADRs go in `docs/adr/NNNN-title.md`.
 - **Implementation pace.** When running `/speckit-implement`, do one task (or one small group of related tasks) at a time and stop for review. Never commit or push unless asked.
 - **Upgrading Spec Kit.** Run `uv tool install --force specify-cli`, then `specify init --here --force --integration claude --script ps`. Check the diff of `.specify/memory/constitution.md` and the templates afterwards.
 
