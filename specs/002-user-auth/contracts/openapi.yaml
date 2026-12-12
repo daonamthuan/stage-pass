@@ -1,0 +1,545 @@
+openapi: 3.1.0
+info:
+  title: StagePass API
+  version: 0.1.0
+  description: >-
+    StagePass public REST API. Feature 001 (monorepo foundation) adds the health checks;
+    feature 002 (user authentication) adds accounts, sessions, roles and the error format.
+    Every operation requires a bearer access token unless it declares `security: []`.
+    packages/contracts/openapi.yaml is the source of truth for the running API. A feature's
+    specs/NNN-*/contracts/openapi.yaml is its reviewed proposal, copied there when
+    implementation starts.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+security:
+  - bearerAuth: []
+tags:
+  - name: health
+    description: Liveness and readiness checks for operators and orchestrators.
+  - name: auth
+    description: Registration, login, session refresh and logout (feature 002).
+  - name: users
+    description: The caller's own account and admin role management (feature 002).
+paths:
+  /health/live:
+    get:
+      operationId: getLiveness
+      summary: Liveness check
+      description: >-
+        Reports that the API process is running. Never contacts the database,
+        so it succeeds even when dependencies are down (AC-01.23).
+      tags: [health]
+      security: []
+      responses:
+        '200':
+          description: The process is running.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivenessResponse'
+  /health/ready:
+    get:
+      operationId: getReadiness
+      summary: Readiness check
+      description: >-
+        Reports whether the API can serve traffic, including database reachability
+        (AC-01.6, AC-01.7).
+      tags: [health]
+      security: []
+      responses:
+        '200':
+          description: Every dependency is reachable.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+              example:
+                status: ready
+                checks:
+                  database:
+                    status: up
+        '503':
+          description: At least one dependency is unreachable.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+              example:
+                status: not_ready
+                checks:
+                  database:
+                    status: down
+                    error: unreachable
+  /auth/register:
+    post:
+      operationId: register
+      summary: Register a customer account
+      description: >-
+        Creates an account with the customer role. Issues no tokens and starts no session;
+        the user logs in separately (AC-02.1 to AC-02.5).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: The account was created.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+  /auth/login:
+    post:
+      operationId: login
+      summary: Log in and start a session
+      description: >-
+        Verifies the email and password, starts a session and returns a 15-minute access token
+        and a refresh token. An unknown email and a wrong password get the same 401 response
+        (AC-02.6, AC-02.7).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: Exchange a refresh token for new tokens
+      description: >-
+        Single use: returns a new access token (with the account's current role) and a new
+        refresh token, and invalidates the one presented. Presenting a used refresh token
+        revokes its whole session (AC-02.20 to AC-02.22, AC-02.25).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: New tokens for the same session.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: End the session of a refresh token
+      description: >-
+        Revokes the session the refresh token belongs to. Idempotent and reveals nothing:
+        an unknown, used or already revoked token also gets 204 (AC-02.23, AC-02.24).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '204':
+          description: The session is ended (or there was none to end).
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+  /users/me:
+    get:
+      operationId: getCurrentUser
+      summary: The caller's own account
+      description: Returns the account identified by the access token (AC-02.8).
+      tags: [users]
+      responses:
+        '200':
+          description: The caller's account.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+  /users/{userId}/role:
+    put:
+      operationId: changeUserRole
+      summary: Change a user's role (admin only)
+      description: >-
+        Sets the account's role. Refused when it would leave the platform with no admin.
+        Takes effect the next time the user obtains an access token (AC-02.14 to AC-02.17).
+      tags: [users]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleChangeRequest'
+      responses:
+        '200':
+          description: The updated account.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        Access token from login or refresh, valid for 15 minutes (research R2).
+  responses:
+    ValidationFailed:
+      description: >-
+        The request is malformed or breaks a rule. `errors` names each invalid field.
+        Code: VALIDATION_FAILED.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: >-
+        Missing, malformed, tampered or expired access token (UNAUTHORIZED); wrong login
+        credentials (INVALID_CREDENTIALS); unusable refresh token (INVALID_REFRESH_TOKEN).
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+        WWW-Authenticate:
+          description: Present on UNAUTHORIZED responses, per RFC 6750.
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The caller's role may not use this operation. Code FORBIDDEN.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: The addressed resource does not exist. Code NOT_FOUND.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: >-
+        The request conflicts with the current state: EMAIL_ALREADY_REGISTERED, or LAST_ADMIN
+        when a role change would leave no admin.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: The request body is over the server's size limit. Code PAYLOAD_TOO_LARGE.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnexpectedError:
+      description: >-
+        Any other error: a client error raised by the framework (REQUEST_REJECTED, 4xx) or an
+        unexpected server failure (INTERNAL_ERROR, 500, with no detail). See research R5.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  headers:
+    XCorrelationId:
+      description: >-
+        Correlation ID for this request: the caller's X-Correlation-Id value, unchanged,
+        or a new UUID when the caller sent none (AC-01.8).
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  schemas:
+    Problem:
+      description: >-
+        Error body for every 4xx and 5xx response except the readiness check's 503, as an
+        RFC 9457 problem details object (ADR 0005).
+      type: object
+      additionalProperties: false
+      required: [status, title, code, correlationId]
+      properties:
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        title:
+          type: string
+          description: Short, fixed summary of the problem type.
+        code:
+          type: string
+          pattern: '^[A-Z][A-Z_]*$'
+          description: Stable machine-readable code, e.g. VALIDATION_FAILED, LAST_ADMIN.
+        detail:
+          type: string
+          description: Human-readable explanation of this occurrence. Never contains secrets.
+        correlationId:
+          type: string
+          minLength: 1
+          description: Same value as the X-Correlation-Id response header.
+        errors:
+          type: array
+          description: Present only for VALIDATION_FAILED; one entry per invalid field.
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      additionalProperties: false
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          description: Path of the invalid field, e.g. `email` (empty for the whole body).
+        message:
+          type: string
+    Role:
+      type: string
+      enum: [customer, organizer, admin]
+    Email:
+      type: string
+      minLength: 3
+      maxLength: 320
+      description: >-
+        Raw input of up to 320 characters, so surrounding whitespace never pushes a valid
+        address over the limit. The server trims and lower-cases it, then requires a valid
+        email address of at most 254 characters (FR-002, research R6). No `format: email`
+        here, because an address with surrounding whitespace is not a valid format value.
+    Password:
+      type: string
+      minLength: 8
+      maxLength: 128
+      description: 8 to 128 characters (FR-003). Never logged or returned.
+    UserAccount:
+      type: object
+      additionalProperties: false
+      required: [id, email, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          description: The normalized (trimmed, lower-case) email.
+        role:
+          $ref: '#/components/schemas/Role'
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          $ref: '#/components/schemas/Password'
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: Same raw limit as `Email`; trimmed and lower-cased before lookup.
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+    RefreshToken:
+      type: string
+      minLength: 1
+      maxLength: 128
+      description: Opaque, single-use token (research R3).
+    RefreshRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          $ref: '#/components/schemas/RefreshToken'
+    LogoutRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          $ref: '#/components/schemas/RefreshToken'
+    TokenPair:
+      type: object
+      additionalProperties: false
+      required: [tokenType, accessToken, accessTokenExpiresAt, refreshToken, sessionExpiresAt]
+      properties:
+        tokenType:
+          type: string
+          const: Bearer
+        accessToken:
+          type: string
+          description: 'Signed JWT; send it as `Authorization: Bearer <accessToken>`.'
+        accessTokenExpiresAt:
+          type: string
+          format: date-time
+          description: 15 minutes after issue.
+        refreshToken:
+          $ref: '#/components/schemas/RefreshToken'
+        sessionExpiresAt:
+          type: string
+          format: date-time
+          description: 7 days after the login that started the session; refreshing never extends it.
+    RoleChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role:
+          $ref: '#/components/schemas/Role'
+    LivenessResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: up
+    DependencyCheck:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [up, down]
+        error:
+          type: string
+          enum: [unreachable, timeout]
+          description: Present only when status is down.
+    ReadinessResponse:
+      type: object
+      additionalProperties: false
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        checks:
+          type: object
+          additionalProperties: false
+          required: [database]
+          properties:
+            database:
+              $ref: '#/components/schemas/DependencyCheck'
