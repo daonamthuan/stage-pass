@@ -402,7 +402,7 @@ Notes:
 
 - **Severity**: CRITICAL
 - **Enforced by**: Review
-- **Description**: Passwords are hashed with a slow, salted algorithm. The auth feature's `plan.md` chooses which one. Other sensitive data is encrypted at rest or not stored. Card data is never stored; the payment provider holds it.
+- **Description**: Passwords are hashed with **argon2id** (19 MiB memory, 2 iterations, parallelism 1, PHC string format), chosen by feature 002 in [ADR 0004](adr/0004-authentication-tokens-and-password-hashing.md). Raise the parameters through a new ADR; never lower them. Other sensitive data is encrypted at rest or not stored. Card data is never stored; the payment provider holds it.
 
 ### [SEC-INPUT-001] Validate all external input
 
