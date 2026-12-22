@@ -21,7 +21,7 @@ Every feature follows this flow:
 Issue (user story)
   → specs/NNN-feature/spec.md   what & why, acceptance criteria (Given/When/Then, AC-NN.M)
   → specs/NNN-feature/plan.md   design: API (OpenAPI delta), DB (Prisma schema), events (AsyncAPI delta), risks
-  → specs/NNN-feature/tasks.md  ordered, small tasks; each AC mapped to at least one test task
+  → specs/NNN-feature/tasks.md  the spec's user stories, each a result you can check; each AC mapped to at least one test
   → code + tests                on branch feature/NNN
   → PR → review → merge
 ```
@@ -44,7 +44,7 @@ The workflow runs on [GitHub Spec Kit](https://github.com/github/spec-kit). Its 
 | `/speckit-clarify`               | Asks targeted questions to remove ambiguity; updates the spec.                        |
 | `/speckit-plan [notes]`          | Writes `plan.md` (+ research, data model, contracts) and runs the Constitution Check. |
 | `/speckit-checklist`             | Optional: requirement-quality checklist for the spec.                                 |
-| `/speckit-tasks`                 | Writes `tasks.md`: ordered tasks with test tasks.                                     |
+| `/speckit-tasks`                 | Writes `tasks.md`: the feature's stories, each with its tests and work items.         |
 | `/speckit-analyze`               | Read-only consistency report across spec, plan, tasks and constitution.               |
 | `/speckit-implement`             | Executes the tasks.                                                                   |
 | `/speckit-converge`              | Compares the code with the spec and appends any remaining work as tasks.              |
@@ -54,9 +54,11 @@ StagePass rules on top of Spec Kit:
 
 - **Branches are manual.** The Spec Kit git extension is not installed. Create `feature/NNN` yourself (matching the spec number) before or right after `/speckit-specify`.
 - **AC codes.** Spec Kit's acceptance scenarios must carry codes: feature `007` → story `US-07` → ACs `AC-07.1`, `AC-07.2`, …. Existing codes are never renumbered.
-- **Paths.** Shared contracts live in `packages/contracts/openapi.yaml` and `packages/contracts/asyncapi.yaml`. When `/speckit-plan` writes `specs/NNN-*/contracts/`, that copy is the reviewed proposal and merges with the docs PR. The same changes land in the shared files in the implementation PR, as its first task and before any code: CI checks the running API against the shared files, so they must never list endpoints that don't exist yet. ADRs go in `docs/adr/NNNN-title.md`.
-- **Implementation pace.** When running `/speckit-implement`, do one task (or one small group of related tasks) at a time and stop for review. Never commit or push unless asked.
-- **Upgrading Spec Kit.** Run `uv tool install --force specify-cli`, then `specify init --here --force --integration claude --script ps`. Check the diff of `.specify/memory/constitution.md` and the templates afterwards.
+- **Paths.** Shared contracts live in `packages/contracts/openapi.yaml` and `packages/contracts/asyncapi.yaml`. When `/speckit-plan` writes `specs/NNN-*/contracts/`, that copy is the reviewed proposal and merges with the docs PR. The same changes land in the shared files in the implementation PR, as its first change and before any code: CI checks the running API against the shared files, so they must never list endpoints that don't exist yet. ADRs go in `docs/adr/NNNN-title.md`.
+- **Stories, not phases.** "Phase" means a roadmap phase only. Inside a feature, `tasks.md` is divided into stories, numbered like the user stories in `spec.md`; a story is a result someone can check, not a file to edit. One story = one task ID = one review; shared setup goes into the first story that needs it. The format is in `.specify/templates/overrides/tasks-template.md`, which wins over the "Phase" structure and the per-file tasks that the `speckit-*` skills describe. `/speckit-converge` appends an unnumbered `## Convergence` section. Features `001` and `002` keep their original task IDs.
+- **Reporting.** Name stories, not task IDs, when reporting progress or proposing what comes next. Keep the status column of "Stories at a glance" up to date.
+- **Implementation pace.** When running `/speckit-implement`, do one story at a time and stop for review. Never commit or push unless asked.
+- **Upgrading Spec Kit.** Run `uv tool install --force specify-cli`, then `specify init --here --force --integration claude --script ps`. Check the diff of `.specify/memory/constitution.md` and the templates afterwards. Our tasks template lives in `.specify/templates/overrides/`; port any upstream change to it by hand.
 
 ### Acceptance criteria format
 
