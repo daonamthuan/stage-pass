@@ -21,8 +21,8 @@ Read this table to follow the feature. The `T` tasks below are the working notes
 | Story                         | When it is done                                                        | ACs                 | Tasks     | Status |
 | ----------------------------- | ---------------------------------------------------------------------- | ------------------- | --------- | ------ |
 | Groundwork                    | Non-public routes refuse calls without a token; one error format       | –                   | T001–T021 | Done   |
-| 1. Register                   | A visitor can create a customer account                                | AC-02.1 – AC-02.5   | T022–T025 | To do  |
-| 2. Log in                     | A user can log in and call the API as themselves (Phase 0 milestone)   | AC-02.6 – AC-02.10  | T026–T033 | To do  |
+| 1. Register                   | A visitor can create a customer account                                | AC-02.1 – AC-02.5   | T022–T025 | Done   |
+| 2. Log in                     | A user can log in and call the API as themselves (Phase 0 milestone)   | AC-02.6 – AC-02.10  | T026–T033 | Done   |
 | 3. Enforce roles              | A caller with the wrong role is refused; nothing is public by accident | AC-02.11 – AC-02.13 | T034–T036 | To do  |
 | 4. Change a role              | An admin can promote a customer, and one admin always remains          | AC-02.14 – AC-02.17 | T037–T040 | To do  |
 | 5. First admin                | A new deployment already has an admin account                          | AC-02.18 – AC-02.19 | T041–T042 | To do  |
@@ -110,13 +110,13 @@ Story numbers match the user stories in [spec.md](spec.md); the label `US1` on a
 
 ### Tests (write first; they must fail before T023–T025)
 
-- [ ] T022 [P] [US1] Write `apps/api/test/auth/register.int-spec.ts` per the AC → test map: AC-02.1, AC-02.2 (including 20 parallel registrations of one email → exactly one 201, SC-005), AC-02.3 (including a 10,000-character password, with a spy proving the hasher is never called), AC-02.4, AC-02.5.
+- [x] T022 [P] [US1] Write `apps/api/test/auth/register.int-spec.ts` per the AC → test map: AC-02.1, AC-02.2 (including 20 parallel registrations of one email → exactly one 201, SC-005), AC-02.3 (including a 10,000-character password, with a spy proving the hasher is never called), AC-02.4, AC-02.5.
 
 ### Implementation
 
-- [ ] T023 [P] [US1] Create `apps/api/src/auth/auth.schemas.ts` with `RegisterRequestSchema`: `.strict()`, email normalized by `normalizeEmail` before the email check (data-model.md `users.email`), password checked by `password-policy.ts`, typed `satisfies z.ZodType<components['schemas']['RegisterRequest']>` (research R6). Because that check is one-way, add `apps/api/src/auth/auth.schemas.spec.ts` with contract boundary tests: a 320-character raw email with surrounding spaces that normalizes to a valid 254-character address is accepted, 8- and 128-character passwords are accepted, and the values just outside each limit are rejected.
-- [ ] T024 [US1] Implement `apps/api/src/auth/registration.service.ts`: hash the password, create the user with role `customer` (data-model.md `users.role`), return `{ id, email, role }`. No session, no tokens (AC-02.1).
-- [ ] T025 [US1] Create `apps/api/src/auth/auth.controller.ts` with `POST /auth/register` (`@Public()`, 201, body through `ZodValidationPipe`), and register the controller and service in `auth.module.ts`. T022 passes.
+- [x] T023 [P] [US1] Create `apps/api/src/auth/auth.schemas.ts` with `RegisterRequestSchema`: `.strict()`, email normalized by `normalizeEmail` before the email check (data-model.md `users.email`), password checked by `password-policy.ts`, typed `satisfies z.ZodType<components['schemas']['RegisterRequest']>` (research R6). Because that check is one-way, add `apps/api/src/auth/auth.schemas.spec.ts` with contract boundary tests: a 320-character raw email with surrounding spaces that normalizes to a valid 254-character address is accepted, 8- and 128-character passwords are accepted, and the values just outside each limit are rejected.
+- [x] T024 [US1] Implement `apps/api/src/auth/registration.service.ts`: hash the password, create the user with role `customer` (data-model.md `users.role`), return `{ id, email, role }`. No session, no tokens (AC-02.1).
+- [x] T025 [US1] Create `apps/api/src/auth/auth.controller.ts` with `POST /auth/register` (`@Public()`, 201, body through `ZodValidationPipe`), and register the controller and service in `auth.module.ts`. T022 passes.
 
 **Checkpoint**: registration works end to end and AC-02.1 to AC-02.5 pass.
 
@@ -130,17 +130,17 @@ Story numbers match the user stories in [spec.md](spec.md); the label `US1` on a
 
 ### Tests (write first; they must fail before T029–T033)
 
-- [ ] T026 [P] [US2] Write `apps/api/test/auth/login.int-spec.ts`: AC-02.6 and AC-02.7 (including SC-006: identical status and body apart from `correlationId`).
-- [ ] T027 [P] [US2] Write `apps/api/test/auth/access-token.int-spec.ts`: AC-02.9 (no header, `Bearer abc`, flipped signature byte, `alg: none`, wrong issuer, expired token signed with a past clock; each 401 `UNAUTHORIZED` with `WWW-Authenticate: Bearer`) and AC-02.10.
-- [ ] T028 [P] [US2] Write `apps/api/test/users/current-user.int-spec.ts`: AC-02.8, including a valid token whose user row was deleted → 401.
+- [x] T026 [P] [US2] Write `apps/api/test/auth/login.int-spec.ts`: AC-02.6 and AC-02.7 (including SC-006: identical status and body apart from `correlationId`).
+- [x] T027 [P] [US2] Write `apps/api/test/auth/access-token.int-spec.ts`: AC-02.9 (no header, `Bearer abc`, flipped signature byte, `alg: none`, wrong issuer, expired token signed with a past clock; each 401 `UNAUTHORIZED` with `WWW-Authenticate: Bearer`) and AC-02.10.
+- [x] T028 [P] [US2] Write `apps/api/test/users/current-user.int-spec.ts`: AC-02.8, including a valid token whose user row was deleted → 401.
 
 ### Implementation
 
-- [ ] T029 [P] [US2] Implement `apps/api/src/auth/sessions/refresh-token.ts` with a unit spec (research R3; data-model.md `refresh_tokens.token_digest`): `generateRefreshToken()` (32 random bytes, base64url) and `digestRefreshToken()` (SHA-256, lower-case hex). The spec is named with AC-02.26: a digest is 64 hex characters and never equals its token.
-- [ ] T030 [US2] Implement `startSession(userId)` in `apps/api/src/auth/sessions/sessions.repository.ts`: in one transaction, insert the session with `expires_at` = now + 7 days (data-model.md `sessions.expires_at`) and its first refresh token digest (data-model.md `refresh_tokens.token_digest`, `refresh_tokens.used_at` null). Returns the session ID, its expiry and the plain refresh token.
-- [ ] T031 [US2] Implement `apps/api/src/auth/login.service.ts` (research R13): normalize the email; unknown email → `verifyAgainstDummy`, log `auth.login.failed` with reason `unknown_email`, throw 401 `INVALID_CREDENTIALS`; wrong password → same response, reason `wrong_password` with `userId`; success → `startSession`, sign the access token, log `auth.login.succeeded`, return the `TokenPair`.
-- [ ] T032 [US2] Add `LoginRequestSchema` (presence and maximum lengths only, research R6) to `auth.schemas.ts` and `POST /auth/login` (`@Public()`, 200) to `auth.controller.ts`. T026 and T027 pass.
-- [ ] T033 [US2] Implement `apps/api/src/users/users.service.ts` (`getCurrentUser`: 401 `UNAUTHORIZED` when the row is gone) and `apps/api/src/users/users.controller.ts` with `GET /users/me` using `@CurrentUser()`. T028 passes.
+- [x] T029 [P] [US2] Implement `apps/api/src/auth/sessions/refresh-token.ts` with a unit spec (research R3; data-model.md `refresh_tokens.token_digest`): `generateRefreshToken()` (32 random bytes, base64url) and `digestRefreshToken()` (SHA-256, lower-case hex). The spec is named with AC-02.26: a digest is 64 hex characters and never equals its token.
+- [x] T030 [US2] Implement `startSession(userId)` in `apps/api/src/auth/sessions/sessions.repository.ts`: in one transaction, insert the session with `expires_at` = now + 7 days (data-model.md `sessions.expires_at`) and its first refresh token digest (data-model.md `refresh_tokens.token_digest`, `refresh_tokens.used_at` null). Returns the session ID, its expiry and the plain refresh token.
+- [x] T031 [US2] Implement `apps/api/src/auth/login.service.ts` (research R13): normalize the email; unknown email → `verifyAgainstDummy`, log `auth.login.failed` with reason `unknown_email`, throw 401 `INVALID_CREDENTIALS`; wrong password → same response, reason `wrong_password` with `userId`; success → `startSession`, sign the access token, log `auth.login.succeeded`, return the `TokenPair`.
+- [x] T032 [US2] Add `LoginRequestSchema` (presence and maximum lengths only, research R6) to `auth.schemas.ts` and `POST /auth/login` (`@Public()`, 200) to `auth.controller.ts`. T026 and T027 pass.
+- [x] T033 [US2] Implement `apps/api/src/users/users.service.ts` (`getCurrentUser`: 401 `UNAUTHORIZED` when the row is gone) and `apps/api/src/users/users.controller.ts` with `GET /users/me` using `@CurrentUser()`. T028 passes.
 
 **Checkpoint**: the Phase 0 milestone is met: a user can register and log in, and AC-02.1 to AC-02.10 pass.
 
