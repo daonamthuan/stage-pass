@@ -67,7 +67,7 @@ async function startApp(logLevel: string, stream: Writable): Promise<INestApplic
   return app;
 }
 
-describe('correlation ID (US-02)', () => {
+describe('correlation ID (US-01)', () => {
   const logs = new LogCapture();
   let app: INestApplication<Server>;
   let port: number;
@@ -167,7 +167,7 @@ describe('correlation ID (US-02)', () => {
   });
 });
 
-describe('correlation ID above the info log level (US-02)', () => {
+describe('correlation ID above the info log level (US-01)', () => {
   const logs = new LogCapture();
   let app: INestApplication<Server>;
 

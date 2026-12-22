@@ -3,10 +3,6 @@ import path from 'node:path';
 
 import { REPO_ROOT } from './run.js';
 
-/**
- * Reads the KEY=value lines of an env file in the repository, ignoring comments and blank
- * lines. Values are taken as written: no quotes are stripped and no `export` prefix is allowed.
- */
 export function readEnvFile(file: string): Record<string, string> {
   const values: Record<string, string> = {};
   for (const line of readFileSync(path.join(REPO_ROOT, file), 'utf8').split(/\r?\n/)) {

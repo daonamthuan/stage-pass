@@ -76,7 +76,7 @@ Every tool below is already listed in [tech-stack §1.1](../tech-stack.md#11-con
 
 ## R10. Local infrastructure (FR-005, FR-006, AC-01.5)
 
-- **Decision**: `compose.yaml` at the root with one service, `postgres`, with a `pg_isready` healthcheck, a named volume, and the port mapped from `${POSTGRES_PORT:-5432}`. `pnpm infra:up` = `docker compose up -d --wait`, `pnpm infra:down` = `docker compose down`. The AC-01.5 check uses its own compose project name and a free port, so it never touches a developer's running stack.
+- **Decision**: `compose.yaml` at the root with one service, `postgres`, with a `pg_isready` healthcheck over TCP (the temporary server that initializes a new volume answers on the Unix socket only, so a socket check can report ready too early), a named volume, and the port mapped from `${POSTGRES_PORT:-5432}`. `pnpm infra:up` = `docker compose up -d --wait`, `pnpm infra:down` = `docker compose down`. The AC-01.5 check uses its own compose project name and a free port, so it never touches a developer's running stack.
 - **Environment files (Clarification Q6)**: one per process that reads configuration, each with a committed `.env.example` next to it:
   - root `.env`: read by Docker Compose automatically. Holds `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT`.
   - `apps/api/.env`: read by the API through `node --env-file-if-exists=.env dist/main.js`. `pnpm --filter` runs scripts inside the package folder, so the path is local. Variables already set in the environment win, so CI passes values without any file. Holds `DATABASE_URL`, `API_PORT`, `LOG_LEVEL`, `NODE_ENV`.

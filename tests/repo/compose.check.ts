@@ -6,8 +6,7 @@ import { readEnvFile } from './support/env-file.js';
 import { getFreePort } from './support/free-port.js';
 import { run } from './support/run.js';
 
-// User Story 2: one command starts the local database (spec AC-01.5). The check uses its own
-// Compose project name and a free port, so it never touches a developer's running stack.
+// Uses its own Compose project and a free port, so it never touches a developer's stack.
 
 function required(values: Record<string, string>, name: string): string {
   const value = values[name];
@@ -17,11 +16,10 @@ function required(values: Record<string, string>, name: string): string {
   return value;
 }
 
-describe('local infrastructure (US-02)', () => {
+describe('local infrastructure (US-01)', () => {
   const project = `sp-check-${randomUUID().slice(0, 8)}`;
 
   afterAll(async () => {
-    // A failed teardown would leave the sp-check-* container and its volume behind unnoticed.
     const down = await run(`docker compose -p ${project} down -v`);
     if (down.exitCode !== 0) {
       throw new Error(`docker compose down failed for ${project}:\n${down.stderr}`);

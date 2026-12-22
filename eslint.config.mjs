@@ -72,8 +72,16 @@ export default tseslint.config(
         { selector: 'typeLike', format: ['PascalCase'] },
         { selector: 'enumMember', format: ['PascalCase', 'UPPER_CASE'] },
         { selector: 'import', format: null },
+        // Environment variables
+        { selector: 'objectLiteralProperty', format: ['camelCase', 'UPPER_CASE'] },
         // HTTP headers, Kafka header keys and similar external names
         { selector: 'objectLiteralProperty', modifiers: ['requiresQuotes'], format: null },
+        // node-postgres option
+        {
+          selector: 'objectLiteralProperty',
+          filter: { regex: '^query_timeout$', match: true },
+          format: null,
+        },
       ],
 
       // General
@@ -106,6 +114,11 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // NestJS types its options as a class but documents plain objects; the rule has no allowlist.
+    files: ['apps/api/src/main.ts', 'apps/api/src/common/http/app-options.ts'],
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
   {
     // NestJS modules are decorated empty classes.

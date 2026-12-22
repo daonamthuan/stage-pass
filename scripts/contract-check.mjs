@@ -1,21 +1,16 @@
 #!/usr/bin/env node
-// Contract check (FR-013, AC-01.15, ADR 0001): runs Schemathesis 4 from its Docker image against
-// a running API and fails when any response breaks the OpenAPI contract.
-//
-//   node scripts/contract-check.mjs [--url http://localhost:3000] [contract.yaml]
-//
-// Exit code and output pass straight through from Schemathesis.
+// Usage: node scripts/contract-check.mjs [--url http://localhost:3000] [contract.yaml]
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Pinned by digest as well as tag: a re-pushed tag cannot change what runs (multi-arch index).
+// Pinned by digest too: a re-pushed tag cannot change what runs.
 const IMAGE =
   'schemathesis/schemathesis:4.35.3@sha256:2ecd870f728df128546c8515c75f37060879ba998c19913a5fd1fdfe631ae3b5';
 const DEFAULT_URL = 'http://localhost:3000';
 const DEFAULT_CONTRACT = 'packages/contracts/openapi.yaml';
-// not_a_server_error is left out on purpose: readiness returns 503 by design (ADR 0001).
+// not_a_server_error is left out: readiness returns 503 by design (ADR 0001).
 const CHECKS = [
   'status_code_conformance',
   'content_type_conformance',
@@ -50,10 +45,7 @@ function isDockerAvailable() {
   return result.status === 0;
 }
 
-/**
- * On Linux the container shares the host network, so localhost works as-is. Docker Desktop
- * (Windows, macOS) runs containers in a VM, where the host is host.docker.internal.
- */
+/** Docker Desktop runs containers in a VM, which reaches the host as host.docker.internal. */
 function dockerNetwork(url) {
   if (process.platform === 'linux') {
     return { networkArgs: ['--network', 'host'], targetUrl: url };
@@ -92,7 +84,7 @@ function main() {
       'run',
       '--rm',
       ...networkArgs,
-      // Only the contract is mounted, so the container never sees .env files or other secrets.
+      // Only these two files are mounted, so the container never sees .env files.
       '-v',
       `${contractPath}:${CONTAINER_CONTRACT}:ro`,
       IMAGE,

@@ -6,10 +6,6 @@ import { type AppConfig, EnvValidationError, parseEnv } from './config/env.schem
 
 const PINO_FATAL = 60;
 
-/**
- * Validates the environment before Nest starts. On failure, writes one structured (JSON)
- * line naming every bad variable and exits with code 1 (FR-007).
- */
 function loadConfigOrExit(): AppConfig {
   try {
     return parseEnv(process.env);
@@ -26,8 +22,6 @@ function loadConfigOrExit(): AppConfig {
 async function bootstrap(): Promise<void> {
   const config = loadConfigOrExit();
   // Buffer Nest's start-up logs until Pino is ready, so every line is structured JSON.
-  // NestJS 12 declares its options as a data-only class and documents plain objects here.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
   app.enableShutdownHooks();
