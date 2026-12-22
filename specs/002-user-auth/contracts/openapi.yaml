@@ -111,8 +111,10 @@ paths:
           $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
-        default:
-          $ref: '#/components/responses/UnexpectedError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /auth/login:
     post:
       operationId: login
@@ -133,6 +135,8 @@ paths:
         '200':
           description: Logged in.
           headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
             X-Correlation-Id:
               $ref: '#/components/headers/XCorrelationId'
           content:
@@ -145,8 +149,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
-        default:
-          $ref: '#/components/responses/UnexpectedError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /auth/refresh:
     post:
       operationId: refreshSession
@@ -167,6 +173,8 @@ paths:
         '200':
           description: New tokens for the same session.
           headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
             X-Correlation-Id:
               $ref: '#/components/headers/XCorrelationId'
           content:
@@ -179,8 +187,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
-        default:
-          $ref: '#/components/responses/UnexpectedError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /auth/logout:
     post:
       operationId: logout
@@ -206,8 +216,10 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
-        default:
-          $ref: '#/components/responses/UnexpectedError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /users/me:
     get:
       operationId: getCurrentUser
@@ -226,8 +238,8 @@ paths:
                 $ref: '#/components/schemas/UserAccount'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        default:
-          $ref: '#/components/responses/UnexpectedError'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /users/{userId}/role:
     put:
       operationId: changeUserRole
@@ -271,8 +283,10 @@ paths:
           $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
-        default:
-          $ref: '#/components/responses/UnexpectedError'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     bearerAuth:
@@ -346,10 +360,18 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
-    UnexpectedError:
+    UnsupportedMediaType:
+      description: The body's charset or content encoding is not supported. Code REQUEST_REJECTED.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
       description: >-
-        Any other error: a client error raised by the framework (REQUEST_REJECTED, 4xx) or an
-        unexpected server failure (INTERNAL_ERROR, 500, with no detail). See research R5.
+        An unexpected server failure. Code INTERNAL_ERROR, with no `detail`. See research R5.
       headers:
         X-Correlation-Id:
           $ref: '#/components/headers/XCorrelationId'
@@ -366,6 +388,12 @@ components:
       schema:
         type: string
         minLength: 1
+    NoStore:
+      description: The response holds tokens, so no cache may store it.
+      required: true
+      schema:
+        type: string
+        const: no-store
   schemas:
     Problem:
       description: >-
@@ -424,7 +452,9 @@ components:
       type: string
       minLength: 8
       maxLength: 128
-      description: 8 to 128 characters (FR-003). Never logged or returned.
+      description: >-
+        8 to 128 characters, counted as sent (FR-003). Two Unicode forms of the same text are
+        the same password (FR-004). Never logged or returned.
     UserAccount:
       type: object
       additionalProperties: false

@@ -1,0 +1,26 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule, type JwtModuleOptions } from '@nestjs/jwt';
+
+import { CLOCK } from '../common/clock.js';
+import { APP_CONFIG } from '../config/config.module.js';
+import type { AppConfig } from '../config/env.schema.js';
+import { AccessTokenGuard } from './access/access-token.guard.js';
+import { PasswordHasher } from './password-hasher.js';
+import { AccessTokenService } from './tokens/access-token.service.js';
+
+@Module({
+  imports: [
+    JwtModule.registerAsync({
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig): JwtModuleOptions => ({ secret: config.jwtAccessSecret }),
+    }),
+  ],
+  providers: [
+    PasswordHasher,
+    AccessTokenService,
+    { provide: CLOCK, useValue: (): Date => new Date() },
+    { provide: APP_GUARD, useClass: AccessTokenGuard },
+  ],
+})
+export class AuthModule {}

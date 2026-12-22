@@ -18,6 +18,8 @@ const CHECKS = [
   'response_headers_conformance',
 ];
 const CONTAINER_CONTRACT = '/contract.yaml';
+const CONFIG = 'scripts/schemathesis.toml';
+const CONTAINER_CONFIG = '/schemathesis.toml';
 const DOCKER_MISSING_EXIT = 2;
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -87,7 +89,11 @@ function main() {
       // Only these two files are mounted, so the container never sees .env files.
       '-v',
       `${contractPath}:${CONTAINER_CONTRACT}:ro`,
+      '-v',
+      `${path.resolve(REPO_ROOT, CONFIG)}:${CONTAINER_CONFIG}:ro`,
       IMAGE,
+      '--config-file',
+      CONTAINER_CONFIG,
       'run',
       CONTAINER_CONTRACT,
       '--url',

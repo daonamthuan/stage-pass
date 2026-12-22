@@ -1,0 +1,3 @@
+[auth]
+# This step crashes in 4.35.3 when the register body is a `$ref` (002 research R15).
+auto-signup = false

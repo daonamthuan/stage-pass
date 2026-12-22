@@ -106,6 +106,10 @@ jobs:
       DATABASE_URL: postgresql://stagepass:ci-only-password@localhost:5432/stagepass
       API_PORT: '3000'
       LOG_LEVEL: warn
+      # Throwaway values for this job's disposable database, never used anywhere else.
+      JWT_ACCESS_SECRET: ci-only-jwt-access-secret-not-used-elsewhere
+      INITIAL_ADMIN_EMAIL: admin@example.com
+      INITIAL_ADMIN_PASSWORD: ci-only-admin-password
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -120,6 +124,7 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-${{ github.job }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm --filter @stagepass/api prisma migrate deploy
       - name: Start the API and wait for liveness
         run: |
           nohup pnpm --filter @stagepass/api start > api.log 2>&1 &

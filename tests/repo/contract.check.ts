@@ -9,6 +9,9 @@ import { type RunningServer, startServer } from './support/server.js';
 const REAL_CONTRACT = 'packages/contracts/openapi.yaml';
 const DRIFTED_CONTRACT = 'tests/repo/fixtures/contract/drifted-openapi.yaml';
 
+const MIGRATE = 'pnpm --filter @stagepass/api prisma migrate deploy';
+const TEST_JWT_SECRET = 'repository-checks-only-jwt-access-secret';
+
 describe('contract check (US-01)', () => {
   let database: StartedPostgreSqlContainer | undefined;
   let api: RunningServer | undefined;
@@ -24,12 +27,22 @@ describe('contract check (US-01)', () => {
     // The API's config accepts only `postgresql://`; Testcontainers builds a `postgres://` URL.
     const databaseUrl = database.getConnectionUri().replace(/^postgres:/, 'postgresql:');
 
+    const migration = await run(MIGRATE, { env: { DATABASE_URL: databaseUrl } });
+    if (migration.exitCode !== 0) {
+      throw new Error(`Migrations failed:\n${migration.stdout}\n${migration.stderr}`);
+    }
+
     const port = await getFreePort();
     apiUrl = `http://localhost:${String(port)}`;
     api = await startServer({
       script: 'dist/main.js',
       cwd: 'apps/api',
-      env: { DATABASE_URL: databaseUrl, API_PORT: String(port), LOG_LEVEL: 'warn' },
+      env: {
+        DATABASE_URL: databaseUrl,
+        API_PORT: String(port),
+        LOG_LEVEL: 'warn',
+        JWT_ACCESS_SECRET: TEST_JWT_SECRET,
+      },
       readyUrl: `http://127.0.0.1:${String(port)}/health/live`,
     });
   });

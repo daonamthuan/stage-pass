@@ -1,4 +1,3 @@
-// StagePass database schema. No models yet: later features add them (data-model.md).
 // The connection URL is set in prisma.config.ts.
 
 generator client {
@@ -10,4 +9,59 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  customer
+  organizer
+  admin
+
+  @@map("role")
+}
+
+enum SessionRevokedReason {
+  logout
+  token_reuse
+
+  @@map("session_revoked_reason")
+}
+
+model User {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Trimmed and lower-cased.
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         Role      @default(customer)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  sessions     Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String                @map("user_id") @db.Uuid
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt     DateTime              @map("expires_at") @db.Timestamptz
+  revokedAt     DateTime?             @map("revoked_at") @db.Timestamptz
+  revokedReason SessionRevokedReason? @map("revoked_reason")
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model RefreshToken {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId   String    @map("session_id") @db.Uuid
+  /// SHA-256 in lower-case hex; the token itself is never stored.
+  tokenDigest String    @unique @map("token_digest") @db.Char(64)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  usedAt      DateTime? @map("used_at") @db.Timestamptz
+  session     Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("refresh_tokens")
 }

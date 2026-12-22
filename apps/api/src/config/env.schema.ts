@@ -1,22 +1,36 @@
 import { z } from 'zod';
 
-// API configuration (data-model.md "API configuration"), validated once at start-up
-// (FR-007, SEC-INPUT-001). Error messages never contain the values, which may be secrets.
+import {
+  hasAllowedPasswordLength,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from '../auth/password-policy.js';
+import { isEmailAddress, MAX_EMAIL_LENGTH, normalizeEmail } from '../users/email.js';
+
+// Error messages never contain the values, which may be secrets.
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'] as const;
 export const NODE_ENVS = ['development', 'test', 'production'] as const;
 
 const DEFAULT_API_PORT = 3000;
 const MAX_PORT = 65_535;
+const MIN_SECRET_LENGTH = 32;
 
 export type LogLevel = (typeof LOG_LEVELS)[number];
 export type NodeEnv = (typeof NODE_ENVS)[number];
+
+export interface InitialAdminConfig {
+  email: string;
+  password: string;
+}
 
 export interface AppConfig {
   databaseUrl: string;
   apiPort: number;
   logLevel: LogLevel;
   nodeEnv: NodeEnv;
+  jwtAccessSecret: string;
+  initialAdmin?: InitialAdminConfig;
 }
 
 export interface EnvIssue {
@@ -67,12 +81,49 @@ const envSchema = z
     NODE_ENV: z
       .enum(NODE_ENVS, { error: `must be one of ${NODE_ENVS.join(', ')}` })
       .default('development'),
+    JWT_ACCESS_SECRET: z.string({ error: 'is required' }).min(MIN_SECRET_LENGTH, {
+      error: `must be at least ${String(MIN_SECRET_LENGTH)} characters long`,
+    }),
+    INITIAL_ADMIN_EMAIL: z
+      .string()
+      .refine((email) => isEmailAddress(normalizeEmail(email)), {
+        error: `must be a valid email address of at most ${String(MAX_EMAIL_LENGTH)} characters`,
+      })
+      .optional(),
+    INITIAL_ADMIN_PASSWORD: z
+      .string()
+      .refine(hasAllowedPasswordLength, {
+        error: `must be ${String(MIN_PASSWORD_LENGTH)} to ${String(MAX_PASSWORD_LENGTH)} characters long`,
+      })
+      .optional(),
   })
+  // `when` runs both checks even if another variable is invalid, so one error names them all.
+  .refine(
+    (env) => env.INITIAL_ADMIN_EMAIL === undefined || env.INITIAL_ADMIN_PASSWORD !== undefined,
+    {
+      path: ['INITIAL_ADMIN_PASSWORD'],
+      error: 'is required when INITIAL_ADMIN_EMAIL is set',
+      when: () => true,
+    },
+  )
+  .refine(
+    (env) => env.INITIAL_ADMIN_PASSWORD === undefined || env.INITIAL_ADMIN_EMAIL !== undefined,
+    {
+      path: ['INITIAL_ADMIN_EMAIL'],
+      error: 'is required when INITIAL_ADMIN_PASSWORD is set',
+      when: () => true,
+    },
+  )
   .transform((env): AppConfig => ({
     databaseUrl: env.DATABASE_URL,
     apiPort: env.API_PORT,
     logLevel: env.LOG_LEVEL,
     nodeEnv: env.NODE_ENV,
+    jwtAccessSecret: env.JWT_ACCESS_SECRET,
+    ...(env.INITIAL_ADMIN_EMAIL !== undefined &&
+      env.INITIAL_ADMIN_PASSWORD !== undefined && {
+        initialAdmin: { email: env.INITIAL_ADMIN_EMAIL, password: env.INITIAL_ADMIN_PASSWORD },
+      }),
   }));
 
 export function parseEnv(env: Readonly<Record<string, string | undefined>>): AppConfig {

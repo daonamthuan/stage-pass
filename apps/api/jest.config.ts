@@ -17,6 +17,13 @@ const config: Config = {
       testMatch: ['<rootDir>/test/**/*.int-spec.ts'],
       setupFilesAfterEnv: ['<rootDir>/test/setup-integration.ts'],
     },
+    // Run only by `test:perf`, never by `test` or CI.
+    {
+      ...shared,
+      displayName: 'perf',
+      testMatch: ['<rootDir>/test/perf/**/*.perf-spec.ts'],
+      setupFilesAfterEnv: ['<rootDir>/test/setup-integration.ts'],
+    },
   ],
 };
 

@@ -1,7 +1,9 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module.js';
+import { APP_OPTIONS } from './common/http/app-options.js';
 import { type AppConfig, EnvValidationError, parseEnv } from './config/env.schema.js';
 
 const PINO_FATAL = 60;
@@ -22,7 +24,11 @@ function loadConfigOrExit(): AppConfig {
 async function bootstrap(): Promise<void> {
   const config = loadConfigOrExit();
   // Buffer Nest's start-up logs until Pino is ready, so every line is structured JSON.
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    ...APP_OPTIONS,
+    bufferLogs: true,
+  });
+  app.disable('x-powered-by');
   app.useLogger(app.get(Logger));
   app.enableShutdownHooks();
   await app.listen(config.apiPort);

@@ -1,6 +1,6 @@
 # Implementation Plan: User Authentication and Roles
 
-**Branch**: `feature/002` | **Date**: 2026-12-13 | **Spec**: [spec.md](spec.md)
+**Branch**: `feature/002` (documents), `feature/002-impl` (code) | **Date**: 2026-12-13 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `specs/002-user-auth/spec.md`
 
@@ -24,7 +24,7 @@ Every AC is proven by an integration test against real Postgres, named with its 
 **Primary Dependencies**:
 
 - existing: NestJS 12, Prisma 7 (`@prisma/adapter-pg`), Zod 4, `nestjs-pino`, `openapi-typescript` 7
-- new supporting libraries: `@nestjs/jwt` (JWT for NestJS, research R2), `argon2` (argon2id, delegated by SEC-DATA-001, research R1)
+- new supporting libraries: `@nestjs/jwt` (JWT for NestJS, research R2), `argon2` (argon2id, delegated by SEC-DATA-001, research R1), `express` (already used by `@nestjs/platform-express`; direct for its JSON parser, research R5)
 
 **Storage**: PostgreSQL 18. New tables `users`, `sessions`, `refresh_tokens` and the project's first Prisma migration ([data-model.md](data-model.md)).
 
@@ -87,8 +87,8 @@ Test types follow [TS-TEST-002](../../docs/coding-standards.md#ts-test-002-four-
 | AC-02.2  | Integration        | `test/auth/register.int-spec.ts`                                                      | Second registration with `" Ana@Example.com "` (padded, mixed case) → 409 `EMAIL_ALREADY_REGISTERED`; one row. Concurrency: 20 parallel registrations of one email → exactly one 201, 19 × 409 (SC-005)                                                                                                                      |
 | AC-02.3  | Integration + unit | `test/auth/register.int-spec.ts`, `src/common/validation/zod-validation.pipe.spec.ts` | Bad email, 7- and 129-character passwords, missing fields, 10,000-character password → 400 `VALIDATION_FAILED` naming each field; no row; hasher never called                                                                                                                                                                |
 | AC-02.4  | Integration        | `test/auth/register.int-spec.ts`                                                      | Body with `role: admin` → 400 naming `role`; no row                                                                                                                                                                                                                                                                          |
-| AC-02.5  | Integration        | `test/auth/register.int-spec.ts`                                                      | Two accounts, same password → stored hashes differ, both start with `$argon2id$`, neither contains the password; captured logs contain no password                                                                                                                                                                           |
-| AC-02.6  | Integration        | `test/auth/login.int-spec.ts`                                                         | Login with upper-case email → 200 token pair; `accessTokenExpiresAt` = now + 15 min (±5 s); token claims `sub`, `role`, `sid`                                                                                                                                                                                                |
+| AC-02.5  | Integration        | `test/auth/register.int-spec.ts`                                                      | Two accounts, same password → stored hashes differ, both start with `$argon2id$`, neither contains the password; captured logs contain no password. A database error that quotes the row puts neither the email nor the hash in the logs                                                                                     |
+| AC-02.6  | Integration        | `test/auth/login.int-spec.ts`                                                         | Login with upper-case email → 200 token pair; `accessTokenExpiresAt` = now + 15 min (±5 s); token claims `sub`, `role`, `sid`; `Cache-Control: no-store`; a password with accents matches in composed and decomposed form                                                                                                    |
 | AC-02.7  | Integration        | `test/auth/login.int-spec.ts`                                                         | Wrong password and unknown email → identical status and body apart from `correlationId` (SC-006)                                                                                                                                                                                                                             |
 | AC-02.8  | Integration        | `test/users/current-user.int-spec.ts`                                                 | `GET /users/me` with a valid token → own `{ id, email, role }`; token of a deleted row → 401                                                                                                                                                                                                                                 |
 | AC-02.9  | Integration        | `test/auth/access-token.int-spec.ts`                                                  | No header, `Bearer abc`, flipped signature byte, `alg: none`, wrong issuer, expired token (fake clock on the signer) → 401 `UNAUTHORIZED` with `WWW-Authenticate: Bearer`                                                                                                                                                    |
@@ -119,7 +119,7 @@ Success criteria without their own AC:
 
 Every integration test file gets its own Postgres container with the migrations applied, through `test/support/database.ts` (research R11).
 
-Unit tests also cover: email normalization and password-length counting (`src/users/email.spec.ts`, `src/auth/password-policy.spec.ts`), the problem-details filter mapping including malformed JSON and oversized bodies (`src/common/errors/problem-details.filter.spec.ts`), the contract boundaries of every request schema (`src/auth/auth.schemas.spec.ts`, `src/users/users.schemas.spec.ts`, research R6), the token service claims (`src/auth/tokens/access-token.service.spec.ts`) and the new env rules (`src/config/env.schema.spec.ts`, labelled FR-009 and FR-016).
+Unit tests also cover: email normalization and password-length counting (`src/users/email.spec.ts`, `src/auth/password-policy.spec.ts`), the problem-details filter mapping including malformed JSON and oversized bodies (`src/common/errors/problem-details.filter.spec.ts`), the contract boundaries of every request schema (`src/auth/auth.schemas.spec.ts`, `src/users/users.schemas.spec.ts`, research R6), the token service claims (`src/auth/tokens/access-token.service.spec.ts`) the fields a logged error keeps (`src/logging/error-serializer.spec.ts`, labelled FR-005) and the new env rules (`src/config/env.schema.spec.ts`, labelled FR-009 and FR-016).
 
 ## Project Structure
 
@@ -154,15 +154,18 @@ apps/api/
 ├── prisma/
 │   ├── schema.prisma                      # User, Session, RefreshToken, Role, SessionRevokedReason
 │   └── migrations/<timestamp>_auth/       # first migration
-├── package.json                           # + test:perf script; argon2, @nestjs/jwt
+├── package.json                           # + test:perf script; argon2, @nestjs/jwt, express
 ├── jest.config.ts                         # + perf project, excluded from `test`
 ├── src/
-│   ├── app.module.ts                      # + UsersModule, AuthModule, SecurityEventsModule; ProblemDetailsFilter as APP_FILTER
-│   ├── config/env.schema.ts               # + the three variables (research R10)
-│   ├── logging/logging.module.ts          # + redact paths (research R12)
+│   ├── main.ts                            # + shared app options, bodyParser off (research R5); no X-Powered-By
+│   ├── app.module.ts                      # + UsersModule, AuthModule, SecurityEventsModule, BodyParsingModule; ProblemDetailsFilter as APP_FILTER
+│   ├── config/env.schema.ts               # + the three variables; reuses the registration rules (research R10)
+│   ├── logging/                           # + redact paths, error serializer (research R12)
 │   ├── health/health.controller.ts        # @Public(); readiness sets 503 without throwing (research R5)
 │   ├── common/
+│   │   ├── clock.ts                       # injectable clock, so tests control token expiry
 │   │   ├── errors/                        # Problem type, ProblemException + subclasses, ProblemDetailsFilter
+│   │   ├── http/                          # BodyParsingModule (JSON after the logger), app options (research R5)
 │   │   ├── validation/                    # ZodValidationPipe
 │   │   └── security-events/               # SecurityEventsModule + SecurityEventLogger (research R12)
 │   ├── users/                             # UsersModule: user data and role management
@@ -171,7 +174,8 @@ apps/api/
 │   │   ├── users.service.ts               # current user, change role (last-admin rule, event)
 │   │   ├── users.controller.ts            # GET /users/me, PUT /users/:userId/role
 │   │   ├── users.schemas.ts               # RoleChangeRequestSchema, userId parameter
-│   │   ├── email.ts                       # normalizeEmail
+│   │   ├── email.ts                       # normalizeEmail, isEmailAddress, maximum length
+│   │   ├── user-account.ts                # maps a row to the contract's UserAccount
 │   │   └── role.ts                        # Role type from the contract
 │   └── auth/                              # AuthModule: authentication and sessions
 │       ├── auth.module.ts                 # registers the global guards
@@ -183,9 +187,10 @@ apps/api/
 │       ├── password-hasher.ts             # argon2id wrapper (research R1)
 │       ├── password-policy.ts             # 8–128 code points
 │       ├── tokens/access-token.service.ts # sign / verify JWT (research R2)
+│       ├── tokens/token-pair.ts           # builds the TokenPair response for login and refresh
 │       ├── sessions/                      # sessions.service.ts, sessions.repository.ts, refresh-token.ts
 │       └── access/                        # public.decorator, roles.decorator, current-user.decorator,
-│                                          # access-token.guard, roles.guard (research R7)
+│                                          # access-token.guard, roles.guard, AuthenticatedUser (research R7)
 └── test/
     ├── support/
     │   ├── database.ts                    # start a Postgres container and apply the migrations (research R11)
@@ -193,7 +198,8 @@ apps/api/
     │   ├── log-capture.ts                 # read and filter captured log lines
     │   └── accounts.ts                    # register, log in and token helpers
     ├── health.int-spec.ts                 # feature 001: + test JWT_ACCESS_SECRET (tasks T010)
-    ├── correlation-id.int-spec.ts         # feature 001: + test JWT_ACCESS_SECRET (tasks T010)
+    ├── correlation-id.int-spec.ts         # feature 001: + test JWT_ACCESS_SECRET (tasks T010), refused bodies (T011)
+    ├── correlation-id-log-level.int-spec.ts # feature 001's LOG_LEVEL=warn case, in its own file (tasks T010)
     ├── auth/*.int-spec.ts                 # see AC → test map
     ├── users/*.int-spec.ts
     └── perf/login.perf-spec.ts            # SC-009, run by `pnpm test:perf` only (research R13)
@@ -206,11 +212,11 @@ README.md                                  # migrate step, new env vars
 
 **Structure Decision**: two modules with one-way dependencies, so each can later move into its own service without untangling:
 
-- `UsersModule` owns the `users` table and role management. It depends on nothing in `auth/` except the decorators in `auth/access/`, which are metadata only and import nothing else.
+- `UsersModule` owns the `users` table and role management. It depends on nothing in `auth/` except the decorators in `auth/access/`, which are metadata only and import just the `Role` type.
 - `AuthModule` owns credentials, tokens and sessions, including the initial-admin seeder (it creates credentials, so it reuses `RegistrationService` and `PasswordHasher`). It imports `UsersModule` for user data, and registers the global guards.
 - `common/` holds the cross-cutting error format, validation pipe and `SecurityEventsModule`, which both feature modules import to write security events (`auth.role.changed` comes from `UsersModule`, the others from `AuthModule`). It depends on no feature module.
 
-Dependency direction: `auth` → `users` → `common`, and `auth` → `common`. Nothing points back, so there is no cycle.
+Dependency direction: `auth` → `users` → `common`, and `auth` → `common`. Nothing points back, so there is no cycle. One exception at file level: `config/env.schema.ts` reuses two pure rule files, `auth/password-policy.ts` and `users/email.ts`, so the initial admin follows the registration rules (research R10). Neither file imports anything from the app.
 
 Business logic stays in services; controllers only validate, call one service method and map the result (CLEAN-SRP).
 

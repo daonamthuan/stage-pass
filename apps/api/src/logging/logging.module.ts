@@ -5,8 +5,10 @@ import type { DestinationStream } from 'pino';
 import { APP_CONFIG } from '../config/config.module.js';
 import type { AppConfig } from '../config/env.schema.js';
 import { genReqId } from './correlation-id.js';
+import { serializeError } from './error-serializer.js';
 import { LOG_DESTINATION } from './log-destination.js';
 import { LogDestinationModule } from './log-destination.module.js';
+import { REDACTED_PATHS } from './redacted-paths.js';
 
 @Module({
   imports: [
@@ -21,7 +23,8 @@ import { LogDestinationModule } from './log-destination.module.js';
             // customAttributeKeys needs quietReqLogger.
             quietReqLogger: true,
             customAttributeKeys: { reqId: 'correlationId' },
-            redact: ['req.headers.authorization', 'req.headers.cookie'],
+            redact: [...REDACTED_PATHS],
+            serializers: { err: serializeError },
           },
           destination,
         ],

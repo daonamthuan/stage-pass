@@ -1,10 +1,10 @@
 # Feature Specification: User Authentication and Roles
 
-**Feature Branch**: `feature/002`
+**Feature Branch**: `feature/002` (spec, plan and tasks), `feature/002-impl` (implementation)
 
 **Created**: 2026-12-12
 
-**Status**: Draft
+**Status**: Approved (merged in #15); implementation in progress
 
 **Input**: User description: "Authentication and authorization (last Phase 0 feature, number 002). Users register with email and password (new accounts get the customer role), log in to receive a JWT access token, and call protected API endpoints with it. Role-based access control with three roles: customer, organizer, admin (specs/mission.md §2), enforced server-side. Admins can change a user's role (e.g. promote to organizer). Passwords hashed with a slow, salted algorithm (chosen in plan.md, SEC-DATA-001), never logged. Errors use the API error format. Phase 0 milestone: "a user can log in". Story US-02, ACs AC-02.1, AC-02.2, …"
 
@@ -23,6 +23,10 @@ All acceptance criteria belong to story **US-02** and are numbered `AC-02.N` acr
 - Q: Should security-relevant auth events be written to the logs as distinct, structured events? → A: Yes: login succeeded, login failed, refresh-token reuse detected, role changed and logout each produce one structured log event with the event type, outcome, account ID (when known) and correlation ID, and never a password, token or email address.
 - Q: What speed target should login meet, given that slow password hashing is deliberately expensive and logins spike just before an on-sale? → A: Login p95 under 1 second with 50 concurrent logins on one API instance.
 - Q: After a visitor registers, should they be logged in straight away, or log in with a separate request? → A: Separate request: registration only creates the account and returns no tokens; the user then logs in.
+
+### Session 2026-12-22
+
+- Q: Devices can send the same accented password as different Unicode sequences (`ậ` as one character or as a letter plus two marks). Should they count as the same password? → A: Yes: passwords are normalized to Unicode NFC before hashing. The length limits still count the characters as sent.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -134,6 +138,7 @@ As a logged-in user, I want my short-lived access token to be renewed without ty
 ### Edge Cases
 
 - Email addresses are compared case-insensitively with surrounding whitespace removed, at registration and at login.
+- The same accented password sent by two devices in different Unicode forms (composed or decomposed) is one password: an account registered on one device can log in on the other.
 - Two registrations for the same email at the same moment: exactly one succeeds and the other receives "conflict" (uniqueness is guaranteed by the data store, not by a prior lookup alone).
 - A valid access token for an account that no longer exists is refused with "unauthorized" by every endpoint that acts on the caller's account (such as the current-user endpoint); other endpoints accept it until it expires, at most 15 minutes, the same window as for role changes and logout. Its session can no longer be refreshed. (Account deletion itself is out of scope; this covers test clean-up and future features.)
 - A request with a valid token and role data in its body: the body's role is never trusted; only the verified token and the stored account decide.
@@ -150,8 +155,8 @@ As a logged-in user, I want my short-lived access token to be renewed without ty
 - **FR-001**: The system MUST let a visitor register with an email address and a password; every self-registered account gets the **customer** role, registration MUST NOT issue tokens or start a session, and registration MUST reject any extra field such as a role (AC-02.1, AC-02.4).
 - **FR-002**: Email addresses MUST be unique, compared case-insensitively after trimming whitespace, and uniqueness MUST hold under concurrent registrations (AC-02.2).
 - **FR-003**: Passwords MUST be 8 to 128 characters long; no other composition rules are imposed in this feature (AC-02.3).
-- **FR-004**: Passwords MUST be stored only as a slow, salted one-way hash; the algorithm and its cost settings are chosen and justified in `plan.md` (SEC-DATA-001, AC-02.5).
-- **FR-005**: Passwords, password hashes and tokens MUST NOT appear in any log line, and MUST NOT appear in any response except the tokens returned by login and refresh.
+- **FR-004**: Passwords MUST be stored only as a slow, salted one-way hash; the algorithm and its cost settings are chosen and justified in `plan.md` (SEC-DATA-001, AC-02.5). Passwords MUST be normalized to Unicode NFC before hashing, so equal text always matches (AC-02.6).
+- **FR-005**: Passwords, password hashes and tokens MUST NOT appear in any log line, and MUST NOT appear in any response except the tokens returned by login and refresh. This includes the errors that the database and its client raise. Responses that carry tokens MUST forbid caches to store them.
 
 #### Login and tokens
 
@@ -168,7 +173,7 @@ As a logged-in user, I want my short-lived access token to be renewed without ty
 
 #### Role management
 
-- **FR-013**: Admins MUST be able to set any account's role to customer, organizer or admin (AC-02.14, AC-02.17) The account is addressed by its ID; this feature provides no way to list or search accounts.
+- **FR-013**: Admins MUST be able to set any account's role to customer, organizer or admin (AC-02.14, AC-02.17). The account is addressed by its ID; this feature provides no way to list or search accounts.
 - **FR-014**: A role change MUST take effect the next time the user obtains an access token (login or refresh); access tokens already issued keep their role until they expire, at most 15 minutes (AC-02.15).
 - **FR-015**: The system MUST refuse any role change that would leave zero admin accounts (AC-02.16).
 - **FR-016**: On start-up the API MUST create the initial admin from configuration if, and only if, no account with that email exists; it MUST never modify an existing account (AC-02.18, AC-02.19).
@@ -185,7 +190,7 @@ As a logged-in user, I want my short-lived access token to be renewed without ty
 
 - **FR-022**: The registration, login, refresh, logout, current-user and role-change endpoints, the token security scheme, and their error responses (validation, unauthorized, forbidden, not found, conflict) MUST be defined in the shared API contract before they are implemented (Principle II).
 - **FR-023**: Every acceptance criterion MUST have an automated test whose name contains its AC code, running against a real database (Principle III).
-- **FR-024**: The system MUST write one structured security log event for each successful login, failed login, refresh-token reuse, role change and logout, as described in AC-02.27 (Principle VIII). These events are logs only; no queryable audit store is added in this feature.
+- **FR-024**: The system MUST write one structured security log event for each successful login, failed login, refresh-token reuse, role change and logout, as described in AC-02.27 (Principle VIII), whatever log level is configured. These events are logs only; no queryable audit store is added in this feature.
 
 ### Key Entities
 
@@ -217,4 +222,4 @@ As a logged-in user, I want my short-lived access token to be renewed without ty
 - The initial admin's email and password come from the API's environment configuration (placeholders in its example environment file). If they are not configured, no admin is created and the API still starts.
 - The refresh token is sent in the request body, not in a cookie, for the same reason. The 7-day session limit is absolute (not extended by refreshing), so a stolen refresh token cannot keep a session alive forever.
 - Feature 001 defined no error body, so this feature introduces the API's standard error format, used by every endpoint: each error carries a stable machine-readable code and the request's correlation ID (format chosen in `plan.md`). Correlation ID handling from feature 001 is reused unchanged.
-- Feature 001 (monorepo foundation, pull request open) is merged before implementation of this feature starts. `feature/002` is branched from `feature/001` and will be rebased onto `main` after that merge.
+- Feature 001 (monorepo foundation) was merged before the implementation of this feature started.

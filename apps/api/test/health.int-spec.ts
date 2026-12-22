@@ -11,12 +11,14 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module.js';
+import { APP_OPTIONS } from '../src/common/http/app-options.js';
 import {
   POOL_CONNECTION_TIMEOUT_MS,
   POOL_MAX,
   PrismaService,
   QUERY_TIMEOUT_MS,
 } from '../src/database/prisma.service.js';
+import { TEST_JWT_SECRET } from './support/app.js';
 
 // Tests that need the database down call `stopDatabase()`, so each also works alone with `-t`.
 
@@ -24,8 +26,8 @@ type LivenessResponse = components['schemas']['LivenessResponse'];
 type ReadinessResponse = components['schemas']['ReadinessResponse'];
 
 const POSTGRES_IMAGE = 'postgres:18-alpine';
-const FAST_RESPONSE_MS = 1000; // SC-005: health checks answer within 1 s
-const DOWN_RESPONSE_MS = 5000; // SC-005: readiness reports a dead database within 5 s
+const FAST_RESPONSE_MS = 1000; // feature 001, SC-005: health checks answer within 1 s
+const DOWN_RESPONSE_MS = 5000; // feature 001, SC-005: readiness reports a dead database within 5 s
 const READINESS_ERRORS = ['unreachable', 'timeout'];
 const TIMER_SLACK_MS = 1000; // scheduling slack when timing a query timeout
 // Past the pool's 2 s wait for a free connection.
@@ -132,10 +134,11 @@ describe('health checks (US-01)', () => {
     didDockerListContainer = await isListedByDocker(container.getId());
     process.env.DATABASE_URL = toDatabaseUrl(container);
     process.env.LOG_LEVEL = 'fatal';
+    process.env.JWT_ACCESS_SECRET = TEST_JWT_SECRET;
     process.env.NODE_ENV = 'test';
 
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication(APP_OPTIONS);
     await app.init();
     prisma = app.get(PrismaService);
 
