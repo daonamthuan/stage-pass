@@ -35,11 +35,15 @@ Expected: every task is a cache hit (Turborepo prints `FULL TURBO`), and the run
 ```powershell
 Copy-Item .env.example .env
 Copy-Item apps/api/.env.example apps/api/.env
-pnpm infra:up
-pnpm --filter @stagepass/api start
 ```
 
-The root `.env` is read by Docker Compose; `apps/api/.env` is read by the API.
+The root `.env` is read by Docker Compose; `apps/api/.env` is read by the API. Since feature 002, the API refuses to start until you replace the `JWT_ACCESS_SECRET` placeholder in `apps/api/.env`, and its accounts need the database tables:
+
+```powershell
+pnpm infra:up
+pnpm --filter @stagepass/api run prisma migrate deploy
+pnpm --filter @stagepass/api start
+```
 
 In a second terminal:
 

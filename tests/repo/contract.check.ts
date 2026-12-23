@@ -11,6 +11,11 @@ const DRIFTED_CONTRACT = 'tests/repo/fixtures/contract/drifted-openapi.yaml';
 
 const MIGRATE = 'pnpm --filter @stagepass/api prisma migrate deploy';
 const TEST_JWT_SECRET = 'repository-checks-only-jwt-access-secret';
+const INITIAL_ADMIN = {
+  INITIAL_ADMIN_EMAIL: 'admin@example.com',
+  INITIAL_ADMIN_PASSWORD: 'repository-checks-only',
+};
+const JWT = /eyJ[\w-]+\.eyJ/;
 
 describe('contract check (US-01)', () => {
   let database: StartedPostgreSqlContainer | undefined;
@@ -18,7 +23,9 @@ describe('contract check (US-01)', () => {
   let apiUrl: string;
 
   async function contractCheck(contract: string): Promise<{ exitCode: number; output: string }> {
-    const result = await run(`node scripts/contract-check.mjs --url ${apiUrl} ${contract}`);
+    const result = await run(`node scripts/contract-check.mjs --url ${apiUrl} ${contract}`, {
+      env: INITIAL_ADMIN,
+    });
     return { exitCode: result.exitCode, output: `${result.stdout}\n${result.stderr}` };
   }
 
@@ -42,6 +49,7 @@ describe('contract check (US-01)', () => {
         API_PORT: String(port),
         LOG_LEVEL: 'warn',
         JWT_ACCESS_SECRET: TEST_JWT_SECRET,
+        ...INITIAL_ADMIN,
       },
       readyUrl: `http://127.0.0.1:${String(port)}/health/live`,
     });
@@ -59,11 +67,15 @@ describe('contract check (US-01)', () => {
     // The drifted contract dropped `checks` from the readiness response.
     expect(output).toContain('/health/ready');
     expect(output).toContain("'checks' was unexpected");
+    // A failure prints the request that caused it, but not the admin's token.
+    expect(output).toContain('Authorization');
+    expect(output).not.toMatch(JWT);
   });
 
   it('AC-01.15: passes when the API matches the real contract (control)', async () => {
     const { exitCode, output } = await contractCheck(REAL_CONTRACT);
 
     expect({ exitCode, output }).toMatchObject({ exitCode: 0 });
+    expect(output).toContain('Logged in as the initial admin');
   });
 });

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Usage: node scripts/contract-check.mjs [--url http://localhost:3000] [contract.yaml]
+// Logs in first when INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD are set (002 research R15).
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -59,7 +60,29 @@ function dockerNetwork(url) {
   return { networkArgs: [], targetUrl: target.toString().replace(/\/$/, '') };
 }
 
-function main() {
+/** Without a token, protected endpoints only ever answer 401, so little of them is checked. */
+async function authorizationArgs(url) {
+  const { INITIAL_ADMIN_EMAIL: email, INITIAL_ADMIN_PASSWORD: password } = process.env;
+  if (!email || !password) {
+    console.log(
+      'INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD are not set: checking without login.',
+    );
+    return [];
+  }
+  const response = await fetch(new URL('/auth/login', url), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!response.ok) {
+    throw new Error(`the initial admin's login answered ${String(response.status)}`);
+  }
+  const { accessToken } = await response.json();
+  console.log('Logged in as the initial admin. The check creates accounts and changes roles.');
+  return ['--header', `Authorization: Bearer ${accessToken}`];
+}
+
+async function main() {
   const { url, contract } = parseArgs(process.argv.slice(2));
 
   if (!isDockerAvailable()) {
@@ -80,6 +103,7 @@ function main() {
   const { networkArgs, targetUrl } = dockerNetwork(url);
 
   console.log(`Contract check: ${contractInRepo} against ${url}`);
+  const headerArgs = await authorizationArgs(url);
   const result = spawnSync(
     'docker',
     [
@@ -100,10 +124,18 @@ function main() {
       targetUrl,
       '--checks',
       CHECKS.join(','),
+      ...headerArgs,
     ],
     { stdio: 'inherit' },
   );
   process.exit(result.status ?? 1);
 }
 
-main();
+try {
+  await main();
+} catch (error) {
+  // `fetch` reports every network failure as "fetch failed" and puts the reason in `cause`.
+  const reason = error.cause?.code ?? error.message;
+  console.error(`Contract check could not start: ${reason}`);
+  process.exit(1);
+}

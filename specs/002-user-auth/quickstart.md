@@ -93,7 +93,7 @@ In the API's log output, each login, failed login, reuse, role change and logout
 
 ## 7. Automated checks
 
-The contract check logs in as the initial admin only when the admin variables are in its own environment (research R15); it does not read `apps/api/.env`. Set them in the shell first, to the same values as in that file:
+The contract check logs in as the initial admin only when the admin variables are in its own environment (research R15); it does not read `apps/api/.env`. It registers accounts and changes their roles, so run it against a database you can throw away. Set the variables in the shell first, to the same values as in that file:
 
 ```powershell
 $env:INITIAL_ADMIN_EMAIL = '<INITIAL_ADMIN_EMAIL>'

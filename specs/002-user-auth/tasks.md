@@ -27,7 +27,7 @@ Read this table to follow the feature. The `T` tasks below are the working notes
 | 4. Change a role              | An admin can promote a customer, and one admin always remains          | AC-02.14 – AC-02.17, AC-02.28 | T037–T040 | Done   |
 | 5. First admin                | A new deployment already has an admin account                          | AC-02.18 – AC-02.19           | T041–T042 | Done   |
 | 6. Stay logged in and log out | A session lasts up to 7 days without a new login, and can be ended     | AC-02.20 – AC-02.26           | T043–T046 | Done   |
-| Final checks                  | Logs leak no secrets, login is fast enough, and the PR is ready        | AC-02.27                      | T047–T052 | To do  |
+| Final checks                  | Logs leak no secrets, login is fast enough, and the PR is ready        | AC-02.27                      | T047–T052 | Done   |
 
 Story numbers match the user stories in [spec.md](spec.md); the label `US1` on a task means Story 1. AC-02.27 is written under Story 3 in the spec, but it needs every action, so the final checks prove it. All ACs belong to spec story code `US-02`. "Phase" always means a roadmap phase.
 
@@ -232,12 +232,12 @@ Story numbers match the user stories in [spec.md](spec.md); the label `US1` on a
 
 **Purpose**: the cross-story log check, the benchmark, the authenticated contract check, docs and the final gates.
 
-- [ ] T047 [P] Write `apps/api/test/auth/security-events.int-spec.ts`: AC-02.27 (each of the five actions writes exactly one `auth.*` line with `event`, `outcome`, the expected IDs and the request's `correlationId`, and no email, password or token; run the app at `LOG_LEVEL=warn` in a second file, `security-events-log-level.int-spec.ts`, to show one event is still written with its correlation ID), then SC-004 (scan every captured line of the run for the test passwords and every issued token; zero matches).
-- [ ] T048 [P] Write `apps/api/test/perf/login.perf-spec.ts`, named with SC-009 (research R13): seed 50 accounts, fire 50 concurrent logins at one app instance, print p50, p95 and max, assert p95 < 1 s. Run `pnpm --filter @stagepass/api test:perf` on a quiet machine and record the machine and the numbers in `specs/002-user-auth/verification.md` (create it). If p95 misses, tune `UV_THREADPOOL_SIZE` before touching the hash parameters, and record what changed.
-- [ ] T049 Update `scripts/contract-check.mjs` (research R15): when `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` are set, log in first and pass `-H "Authorization: Bearer <token>"` to Schemathesis; never print the token. Run `pnpm contract:check` locally against an API started with migrations applied, and confirm no failures.
-- [ ] T050 [P] Update `README.md`: the migrate step, the three new variables in the environment-file table, and a short "log in" example pointing to [quickstart.md](quickstart.md).
-- [ ] T051 Walk through [quickstart.md](quickstart.md) by hand on a fresh database (this is SC-001's check: register and log in with two requests in under a minute) and fix any gap in the guide or the code.
-- [ ] T052 Run every gate locally: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm contract:check`. Then run the `staff-reviewer` agent and resolve its findings before opening the PR.
+- [x] T047 [P] Write `apps/api/test/auth/security-events.int-spec.ts`: AC-02.27 (each of the five actions writes exactly one `auth.*` line with `event`, `outcome`, the expected IDs and the request's `correlationId`, and no email, password or token; run the app at `LOG_LEVEL=warn` in a second file, `security-events-log-level.int-spec.ts`, to show one event is still written with its correlation ID), then SC-004 (scan every captured line of the run for the test passwords and every issued token; zero matches).
+- [x] T048 [P] Write `apps/api/test/perf/login.perf-spec.ts`, named with SC-009 (research R13): seed 50 accounts, fire 50 concurrent logins at one app instance, print p50, p95 and max, assert p95 < 1 s. Run `pnpm --filter @stagepass/api test:perf` on a quiet machine and record the machine and the numbers in `specs/002-user-auth/verification.md` (create it). If p95 misses, tune `UV_THREADPOOL_SIZE` before touching the hash parameters, and record what changed.
+- [x] T049 Update `scripts/contract-check.mjs` (research R15): when `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` are set, log in first and pass `-H "Authorization: Bearer <token>"` to Schemathesis; never print the token. Run `pnpm contract:check` locally against an API started with migrations applied, and confirm no failures.
+- [x] T050 [P] Update `README.md`: the migrate step, the three new variables in the environment-file table, and a short "log in" example pointing to [quickstart.md](quickstart.md).
+- [x] T051 Walk through [quickstart.md](quickstart.md) by hand on a fresh database (this is SC-001's check: register and log in with two requests in under a minute) and fix any gap in the guide or the code.
+- [x] T052 Run every gate locally: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm contract:check`. Then run the `staff-reviewer` agent and resolve its findings before opening the PR.
 
 ---
 
