@@ -224,11 +224,11 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
 
 ## 3. Comments
 
-### [TS-DOC-001] JSDoc for exported functions and complex logic
+### [TS-DOC-001] Comment only a non-obvious why
 
-- **Severity**: REQUIRED for exported utilities and non-obvious logic
+- **Severity**: REQUIRED
 - **Enforced by**: Review
-- **Description**: Explain _why_, not _what_. Don't repeat the types in JSDoc; TypeScript already has them.
+- **Description**: A comment gives a reason that the code cannot show, in one line where possible. Leave out comments that restate a name, a type or a test title, and summaries at the top of a file. Lint exceptions go in `eslint.config.mjs`, not in `eslint-disable` comments.
   ```typescript
   /**
    * Holds every seat or none. A Lua script makes the multi-key SET NX atomic,
@@ -549,8 +549,16 @@ export default tseslint.config(
         { selector: 'typeLike', format: ['PascalCase'] },
         { selector: 'enumMember', format: ['PascalCase', 'UPPER_CASE'] },
         { selector: 'import', format: null },
+        // Environment variables
+        { selector: 'objectLiteralProperty', format: ['camelCase', 'UPPER_CASE'] },
         // HTTP headers, Kafka header keys and similar external names
         { selector: 'objectLiteralProperty', modifiers: ['requiresQuotes'], format: null },
+        // node-postgres option
+        {
+          selector: 'objectLiteralProperty',
+          filter: { regex: '^query_timeout$', match: true },
+          format: null,
+        },
       ],
 
       // General
@@ -583,6 +591,11 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // NestJS types its options as a class but documents plain objects; the rule has no allowlist.
+    files: ['apps/api/src/main.ts'],
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
   {
     // NestJS modules are decorated empty classes.

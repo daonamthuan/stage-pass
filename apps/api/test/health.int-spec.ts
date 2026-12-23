@@ -18,9 +18,7 @@ import {
   QUERY_TIMEOUT_MS,
 } from '../src/database/prisma.service.js';
 
-// User Story 2: liveness and readiness against a real, disposable Postgres (spec AC-01.6,
-// AC-01.7, AC-01.17, AC-01.23). Tests that need the database down call `stopDatabase()`,
-// so each one also works when run on its own with `-t`.
+// Tests that need the database down call `stopDatabase()`, so each also works alone with `-t`.
 
 type LivenessResponse = components['schemas']['LivenessResponse'];
 type ReadinessResponse = components['schemas']['ReadinessResponse'];
@@ -30,16 +28,12 @@ const FAST_RESPONSE_MS = 1000; // SC-005: health checks answer within 1 s
 const DOWN_RESPONSE_MS = 5000; // SC-005: readiness reports a dead database within 5 s
 const READINESS_ERRORS = ['unreachable', 'timeout'];
 const TIMER_SLACK_MS = 1000; // scheduling slack when timing a query timeout
-// Long enough for a free connection to be handed out, and past the pool's 2 s wait for one.
+// Past the pool's 2 s wait for a free connection.
 const HOLD_WITHIN_MS = POOL_CONNECTION_TIMEOUT_MS + TIMER_SLACK_MS;
 
 const execFileAsync = promisify(execFile);
 
-/**
- * Opens `count` transactions at once. Each holds its own pool connection until all `count` hold
- * one, so a pool with a connection still checked out cannot satisfy it. Resolves with how many
- * held a connection at the same time within `withinMs`, after letting every transaction end.
- */
+/** Each transaction holds its connection until all do, so a leaked one makes this fall short. */
 async function connectionsHeldAtOnce(
   prisma: PrismaService,
   count: number,
@@ -90,16 +84,14 @@ async function isListedByDocker(containerId: string): Promise<boolean> {
   return stdout.trim() !== '';
 }
 
-/** Identifies one Postgres cluster: set once by initdb, so no other database shares it. */
+/** Set once by initdb, so no other database shares it. */
 const CLUSTER_ID_SQL = 'SELECT system_identifier FROM pg_control_system()';
-// The API side runs the same query as a tagged template (SEC-DB-001), in beforeAll.
 
 /** The API's config accepts only `postgresql://`; Testcontainers builds a `postgres://` URL. */
 function toDatabaseUrl(container: StartedPostgreSqlContainer): string {
   return container.getConnectionUri().replace(/^postgres:/, 'postgresql:');
 }
 
-/** The cluster ID as the container itself reports it, read through psql inside it. */
 async function clusterIdInside(container: StartedPostgreSqlContainer): Promise<string> {
   const result = await container.exec([
     'psql',
@@ -113,7 +105,7 @@ async function clusterIdInside(container: StartedPostgreSqlContainer): Promise<s
   return result.output.trim();
 }
 
-describe('health checks (US-02)', () => {
+describe('health checks (US-01)', () => {
   let container: StartedPostgreSqlContainer;
   let app: INestApplication<Server>;
   let prisma: PrismaService;
@@ -147,7 +139,6 @@ describe('health checks (US-02)', () => {
     await app.init();
     prisma = app.get(PrismaService);
 
-    // Read while the database is up, for AC-01.17.
     const rows = await prisma.$queryRaw<
       { clusterId: string }[]
     >`SELECT system_identifier::text AS "clusterId" FROM pg_control_system()`;
@@ -174,8 +165,7 @@ describe('health checks (US-02)', () => {
   it('FR-008: queries that outlive the pool query timeout fail and give back every connection', async () => {
     const startedAt = performance.now();
 
-    // One hung query per pool connection: pg_sleep(10) never answers within the 5 s query
-    // timeout, like a connection that stops responding. Together they hold the whole pool.
+    // Together these hold the whole pool past the 5 s query timeout.
     const hung = Array.from(
       { length: POOL_MAX },
       async () => prisma.$queryRaw`SELECT pg_sleep(10)`,
@@ -186,8 +176,7 @@ describe('health checks (US-02)', () => {
     const ms = performance.now() - startedAt;
     expect(ms).toBeGreaterThanOrEqual(QUERY_TIMEOUT_MS - TIMER_SLACK_MS);
     expect(ms).toBeLessThan(QUERY_TIMEOUT_MS + TIMER_SLACK_MS);
-    // Every connection came back: all of them can be held at the same time again. One still
-    // checked out would leave the last transaction waiting until the pool gives up.
+    // A connection still checked out would leave the last transaction waiting.
     expect(await connectionsHeldAtOnce(prisma, POOL_MAX, HOLD_WITHIN_MS)).toBe(POOL_MAX);
   });
 
@@ -198,7 +187,6 @@ describe('health checks (US-02)', () => {
 
     expect(response.status).toBe(503);
     const body = response.body as ReadinessResponse;
-    // Exact shape apart from `error`, which must be present and one of its enum values.
     const { error, ...database } = body.checks.database;
     expect({ ...body, checks: { database } }).toEqual<ReadinessResponse>({
       status: 'not_ready',
@@ -217,17 +205,15 @@ describe('health checks (US-02)', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual<LivenessResponse>({ status: 'up' });
     expect(ms).toBeLessThan(FAST_RESPONSE_MS);
-    // Liveness never contacts the database: no query at all, not just a swallowed failure.
     expect(queryRaw).not.toHaveBeenCalled();
 
-    // Control: the spy does see the database probe that readiness runs.
+    // Control: the spy does see the probe that readiness runs.
     await timedGet('/health/ready');
     expect(queryRaw).toHaveBeenCalled();
     queryRaw.mockRestore();
   });
 
   it('AC-01.17: the tests use their own disposable database, which is removed afterwards', async () => {
-    // Our own container: the API's connection reaches the very cluster inside it.
     expect(containerClusterId).toMatch(/^\d+$/);
     expect(apiClusterId).toBe(containerClusterId);
     expect(didDockerListContainer).toBe(true);

@@ -1,17 +1,14 @@
 import { run } from './support/run.js';
 
-// User Story 3: each quality gate fails on a deliberate violation and says what is wrong
-// (spec AC-01.11 to AC-01.14, FR-021). The fixtures are ignored by the real gates, so each
-// check points the tool at its fixture explicitly.
+// The real gates ignore the fixtures, so each check points its tool at one explicitly.
 
 const FIXTURES = 'tests/repo/fixtures';
 
-/** Output of both streams: ESLint and Prettier report on stdout, Jest and tsc on either. */
 function outputOf(result: { stdout: string; stderr: string }): string {
   return `${result.stdout}\n${result.stderr}`;
 }
 
-describe('quality gates (US-03)', () => {
+describe('quality gates (US-01)', () => {
   it('AC-01.11: lint fails on a coding-standard violation and names the file and rule', async () => {
     const result = await run(`pnpm exec eslint --no-ignore ${FIXTURES}/lint/violation.ts`);
 

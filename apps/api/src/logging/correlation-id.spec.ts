@@ -2,11 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { CORRELATION_HEADER, genReqId } from './correlation-id.js';
 
-// AC-01.8 at unit level: where the correlation ID comes from (data-model.md "Correlation ID").
-
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** One `X-Correlation-Id` header line, shaped the way Node exposes it in `headersDistinct`. */
 function fakeRequest(header?: string): IncomingMessage {
   const headersDistinct = header === undefined ? {} : { [CORRELATION_HEADER]: [header] };
   return { headersDistinct } as unknown as IncomingMessage;

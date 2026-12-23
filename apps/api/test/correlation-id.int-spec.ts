@@ -11,9 +11,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { LOG_DESTINATION } from '../src/logging/log-destination.js';
 
-// User Story 2: every request gets a correlation ID, echoed in the response and logged
-// (spec AC-01.8 and its edge case). The database is never needed here, so the API is
-// pointed at a closed port; start-up must not depend on it (T026).
+// The database is a closed port: start-up must not depend on it.
 
 type LogLine = Record<string, unknown>;
 
@@ -22,11 +20,9 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 const LOG_WAIT_MS = 1000;
 const LOG_POLL_MS = 20;
 
-/** Collects everything Pino writes, so the test can parse it as JSON lines. */
 class LogCapture {
   private text = '';
 
-  /** The stream handed to the logger in place of stdout. */
   readonly stream = new Writable({
     write: (chunk: Buffer, _encoding, callback): void => {
       this.text += chunk.toString('utf8');
@@ -52,7 +48,6 @@ function isCompletionLine(line: LogLine): boolean {
   return 'responseTime' in line;
 }
 
-/** Starts the API on a free port with the given log level, logging into `stream`. */
 async function startApp(logLevel: string, stream: Writable): Promise<INestApplication<Server>> {
   process.env.DATABASE_URL = 'postgresql://stagepass:unused@127.0.0.1:1/stagepass';
   process.env.LOG_LEVEL = logLevel;
@@ -67,7 +62,7 @@ async function startApp(logLevel: string, stream: Writable): Promise<INestApplic
   return app;
 }
 
-describe('correlation ID (US-02)', () => {
+describe('correlation ID (US-01)', () => {
   const logs = new LogCapture();
   let app: INestApplication<Server>;
   let port: number;
@@ -167,7 +162,7 @@ describe('correlation ID (US-02)', () => {
   });
 });
 
-describe('correlation ID above the info log level (US-02)', () => {
+describe('correlation ID above the info log level (US-01)', () => {
   const logs = new LogCapture();
   let app: INestApplication<Server>;
 

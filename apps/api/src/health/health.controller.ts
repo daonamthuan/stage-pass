@@ -3,7 +3,6 @@ import type { components } from '@stagepass/contracts';
 
 import { DatabaseHealthIndicator } from './database-health.indicator.js';
 
-// Response shapes come from the contract (FR-012, data-model.md).
 type LivenessResponse = components['schemas']['LivenessResponse'];
 type ReadinessResponse = components['schemas']['ReadinessResponse'];
 
