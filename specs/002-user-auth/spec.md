@@ -1,5 +1,7 @@
 # Feature Specification: User Authentication and Roles
 
+> **Old document.** It is only the source for the specs of tasks 006 to 013 and is deleted after them (TASK-015). Do not implement from it: see [tasks.md](tasks.md).
+
 **Feature Branch**: `feature/002`
 
 **Created**: 2026-12-12

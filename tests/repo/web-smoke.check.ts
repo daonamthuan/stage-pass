@@ -2,7 +2,7 @@ import { getFreePort } from './support/free-port.js';
 import { type RunningServer, startServer } from './support/server.js';
 
 // User Story 2: the built web placeholder serves (spec AC-01.9). `test:repo` builds every
-// package first, so `apps/web/.next` exists. Replaced by a Playwright test in Phase 5 (ADR 0002).
+// package first, so `apps/web/.next` exists. Replaced by a Playwright test in Phase 3 (ADR 0002).
 
 describe('web placeholder (US-02)', () => {
   let server: RunningServer | undefined;

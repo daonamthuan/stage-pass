@@ -1,5 +1,7 @@
 # Research: User Authentication and Roles
 
+> **Old document.** It is only the source for the specs of tasks 006 to 013 and is deleted after them (TASK-015). Do not implement from it: see [tasks.md](tasks.md).
+
 **Feature**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md)
 
 Each decision lists what was chosen, why, and what was rejected. Every technology used is listed in [tech-stack §1.1](../tech-stack.md#11-confirmed) or is a _supporting library_: one that integrates a listed technology or fills a choice that the constitution or coding standards delegate to this plan, and adds no new capability.

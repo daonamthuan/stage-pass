@@ -111,7 +111,7 @@ Design choices that affect these targets, such as the seat-locking strategy, are
 
 ## 7. Non-goals and pitfalls to avoid
 
-- Splitting into microservices before the roadmap's service-split phase.
+- Adding a separate service before the roadmap phase that calls for it.
 - Spending time polishing the UI beyond the core purchase flow (browse → pick seats → hold → pay → ticket).
 - Huge, unreviewable pull requests. Keep every story small.
 - Skipping tests.

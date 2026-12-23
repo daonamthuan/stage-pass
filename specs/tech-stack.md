@@ -18,7 +18,7 @@ The **Phase** column is the [roadmap](roadmap.md#2-phases) phase that first uses
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Monorepo**       | pnpm workspaces + Turborepo                                                                                                                            | 0            | Fast installs, task caching, one repo for services, web app and shared contracts.                                                                                                                                          |
 | **Backend**        | NestJS (modules, DI, guards, interceptors, pipes)                                                                                                      | 0            | Clear module boundaries for the modular monolith, which later become separate services.                                                                                                                                    |
-| **Database / ORM** | PostgreSQL + Prisma; **one database per service** after the split (Phase 3)                                                                            | 0            | Strong transactional guarantees for seat booking; type-safe schema and migrations.                                                                                                                                         |
+| **Database / ORM** | PostgreSQL + Prisma; **one database per service** after the split (Phase 5)                                                                            | 0            | Strong transactional guarantees for seat booking; type-safe schema and migrations.                                                                                                                                         |
 | **Frontend**       | Next.js App Router + Tailwind CSS                                                                                                                      | 0 (skeleton) | SSR/ISR for the event catalogue and utility-first styling. There is no component library; the few components the minimal UI needs are built in the app.                                                                    |
 | **Contracts**      | OpenAPI (REST), Zod / JSON Schema, `openapi-typescript` for types; Prism **or** Schemathesis for the CI contract check (chosen in the Phase 0 CI plan) | 0            | Contract-first: one definition drives server types and CI checks, so implementation cannot drift from the spec.                                                                                                            |
 | **Code quality**   | ESLint (flat config, typescript-eslint type-checked) + Prettier, per [coding standards](../docs/coding-standards.md#7-tooling)                         | 0            | Consistent style without review debates; type-aware rules catch async and state-machine bugs.                                                                                                                              |
@@ -34,17 +34,17 @@ The **Phase** column is the [roadmap](roadmap.md#2-phases) phase that first uses
 | **Cache / locks**     | Redis via ioredis                                                     | 2     | Cache, distributed locks, rate limits, idempotency and queues in a single fast store (see §2).                              |
 | **Background jobs**   | BullMQ                                                                | 2     | Expire seat holds, send emails, retry with backoff.                                                                         |
 | **Load testing**      | k6                                                                    | 2     | Benchmarks the locking strategies and verifies the NFRs under load.                                                         |
-| **Message broker**    | Kafka (Redpanda locally)                                              | 3     | Durable, replayable event log for cross-service choreography. Redpanda is Kafka-compatible and light enough to run locally. |
-| **Event contracts**   | AsyncAPI                                                              | 3     | Events are defined before they are implemented, like REST endpoints in OpenAPI.                                             |
-| **Email (dev)**       | Mailpit                                                               | 3     | Catches outgoing emails locally and in staging. Production uses a transactional email provider, chosen through an ADR.      |
-| **Frontend data**     | TanStack Query; Orval generates the API client and hooks from OpenAPI | 5     | Server-state caching; the client cannot drift from the contract.                                                            |
-| **Realtime**          | Socket.IO gateway in NestJS + Redis adapter                           | 5     | Live seat-map updates; the Redis adapter lets WebSockets scale across instances.                                            |
-| **E2E testing**       | Playwright                                                            | 5     | End-to-end tests: a real browser drives the frontend and the API together (e.g. two browsers competing for one seat).       |
-| **Tracing**           | OpenTelemetry → Jaeger                                                | 6     | Follow one request across services (NFR-04).                                                                                |
-| **Metrics**           | Prometheus + Grafana                                                  | 6     | Find bottlenecks under load (NFR-02); dashboards and alerts.                                                                |
-| **Kubernetes**        | Helm charts, validated locally on kind                                | 6     | Ready-made path to a managed K8s cluster when traffic outgrows a single host.                                               |
-| **Hosting (initial)** | One VM (VPS/EC2) running Docker Compose, provisioned with Terraform   | 7     | Low fixed cost and reproducible infrastructure while traffic is small.                                                      |
-| **CD**                | GitHub Actions, images pushed to GHCR                                 | 7     | Build and deploy on merge (staging) or tag (prod).                                                                          |
+| **Message broker**    | Kafka (Redpanda locally)                                              | 4     | Durable, replayable event log for cross-service choreography. Redpanda is Kafka-compatible and light enough to run locally. |
+| **Event contracts**   | AsyncAPI                                                              | 4     | Events are defined before they are implemented, like REST endpoints in OpenAPI.                                             |
+| **Email (dev)**       | Mailpit                                                               | 4     | Catches outgoing emails locally and in staging. Production uses a transactional email provider, chosen through an ADR.      |
+| **Frontend data**     | TanStack Query; Orval generates the API client and hooks from OpenAPI | 3     | Server-state caching; the client cannot drift from the contract.                                                            |
+| **Realtime**          | Socket.IO gateway in NestJS + Redis adapter                           | 3     | Live seat-map updates; the Redis adapter lets WebSockets scale across instances.                                            |
+| **E2E testing**       | Playwright                                                            | 3     | End-to-end tests: a real browser drives the frontend and the API together (e.g. two browsers competing for one seat).       |
+| **Tracing**           | OpenTelemetry → Jaeger                                                | 7     | Follow one request across services (NFR-04).                                                                                |
+| **Metrics**           | Prometheus + Grafana                                                  | 7     | Find bottlenecks under load (NFR-02); dashboards and alerts.                                                                |
+| **Kubernetes**        | Helm charts, validated locally on kind                                | 8     | Ready-made path to a managed K8s cluster when traffic outgrows a single host.                                               |
+| **Hosting (initial)** | One VM (VPS/EC2) running Docker Compose, provisioned with Terraform   | 8     | Low fixed cost and reproducible infrastructure while traffic is small.                                                      |
+| **CD**                | GitHub Actions, images pushed to GHCR                                 | 8     | Build and deploy on merge (staging) or tag (prod).                                                                          |
 
 ### Cost policy
 
@@ -55,7 +55,7 @@ The **Phase** column is the [roadmap](roadmap.md#2-phases) phase that first uses
 
 ## 2. What Redis is used for
 
-Applies from Phase 2, when Redis is adopted. The realtime fan-out applies from Phase 5.
+Applies from Phase 2, when Redis is adopted. The realtime fan-out applies from Phase 3.
 
 | Use                       | Technique                                                                                  |
 | ------------------------- | ------------------------------------------------------------------------------------------ |
@@ -72,8 +72,8 @@ Applies from Phase 2, when Redis is adopted. The realtime fan-out applies from P
 Each pattern is mandatory from the phase that introduces it in the [roadmap](roadmap.md#2-phases):
 
 - the order state machine: Phase 1
-- the outbox and idempotent consumers: Phase 3
-- the saga, dead-letter topic and correlation ID: Phase 4
+- the outbox, idempotent consumers, dead-letter topic and correlation ID across Kafka: Phase 4
+- the saga: Phase 6
 
 | Pattern                       | Rule                                                                                                                                                                      |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

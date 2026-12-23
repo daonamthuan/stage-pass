@@ -1,5 +1,7 @@
 # Data Model: User Authentication and Roles
 
+> **Old document.** It is only the source for the specs of tasks 006 to 013 and is deleted after them (TASK-015). Do not implement from it: see [tasks.md](tasks.md).
+
 **Feature**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md) · **Contract**: [contracts/openapi.yaml](contracts/openapi.yaml)
 
 This feature adds the first tables to the StagePass database: `users`, `sessions` and `refresh_tokens`. They are defined in `apps/api/prisma/schema.prisma` and created by the first migration (research R11). Column names are snake_case in the database and camelCase in Prisma (`@map`).

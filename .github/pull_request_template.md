@@ -19,5 +19,5 @@
 - [ ] every AC that is not superseded has a passing test
 - [ ] CI is green: lint, format check, typecheck, tests and the contract check
 - [ ] docs and ADRs are updated
-- [ ] the PR has been reviewed by the `staff-reviewer` agent, by CodeRabbit (or says why CodeRabbit was not available for a day), and then by the owner
+- [ ] the PR has been reviewed by the `staff-reviewer` agent, for a risky task also by CodeRabbit, and then by the owner
 - [ ] `CHANGELOG.md` is updated via release-please

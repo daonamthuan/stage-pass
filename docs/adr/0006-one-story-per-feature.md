@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-12-23
-- **Constitution**: 1.0.1 → 2.0.0 (MAJOR), Principles I and III and "Development Workflow and Quality Gates"
+- **Constitution**: 1.0.1 → 2.0.0 (MAJOR), Principles I and III and "Development Workflow and Quality Gates". 2.1.0 ends the exception that let feature `002` keep one spec for several tasks, and limits CodeRabbit to risky tasks
 - **Amends**: [ADR 0003](0003-commit-granularity.md) (what the commits of a feature branch are), and the passages on data models and state machines in [tech-stack.md](../../specs/tech-stack.md) and [mission.md](../../specs/mission.md)
 
 ## Context
@@ -20,8 +20,8 @@ Principle I also asked for the spec to be merged before the code, which means tw
 ### From phase to task
 
 - **Every phase after Phase 0 starts with a short design**, `docs/design/phase-N.md`: the shared entities and their relations, the state machines, the decisions its stories share, and the ordered list of stories with what each one needs. `staff-reviewer` reads it first, then the owner approves it. Its stories then become tasks. It keeps stories that share data from being designed one by one. A story whose spec shows that the design is wrong changes the design in its own spec commit, so gate 1 approves both.
-- **All work is a task with its own number.** [`docs/tasks.md`](../tasks.md) lists every task with its number, title, kind, phase, spec, what it needs, priority and status. `TASK-015` is done on the branch `feature/015` and delivered whole in one pull request, whatever kind of work it is. A task takes the number after the highest one in the list and in the `feature/*` branches, because a branch can hold a row that is not on `main` yet. A number is never reused.
-- **A story is a task with a spec.** The spec holds exactly that one story and takes the number of its task: `TASK-015` has the folder `specs/015-create-event/`, the story `US-15` and the criteria `AC-15.x`. The `tasks.md` in that folder is the checklist of the task: its items have no number, branch or pull request of their own.
+- **All work is a task with its own number.** [`docs/tasks.md`](../tasks.md) lists every task with its number, title, kind, phase, spec, what it needs, priority and status. `TASK-042` is done on the branch `feature/042` and delivered whole in one pull request, whatever kind of work it is. A task takes the number after the highest one in the list and in the `feature/*` branches, because a branch can hold a row that is not on `main` yet. A number is never reused.
+- **A story is a task with a spec.** The spec holds exactly that one story and takes the number of its task: `TASK-042` has the folder `specs/042-create-event/`, the story `US-42` and the criteria `AC-42.x`. The `tasks.md` in that folder is the checklist of the task: its items have no number, branch or pull request of their own.
 - **Tasks that do not affect each other may run in parallel**, without a fixed limit. Two tasks are independent when neither needs something of the other that is not on `main` yet, and they do not change the same tables, endpoints or module. Every parallel task has its own branch and worktree. If two turn out to affect each other, one waits until the other is merged. Before it merges, a branch takes in the latest `main` and CI runs again, because two branches that are green alone can fail together.
 - **A story stands on its own.** Merged alone, it leaves CI green, adds only its own endpoints and events to the shared contracts, and can be checked with one command or request. A user story is a slice from the API to the database, not a technical layer.
 - **A story is small**: about 3 to 7 ACs, and about 30 changed files or 800 added lines of code and tests. Documents, lock files, generated code and pure renames do not count. A story that will be larger, or that someone wants to review halfway, is split before any code. If it turns out too large while it is being built, the work stops: what already stands on its own stays, and the remaining ACs move to a new task with new codes. They are deleted from the old `spec.md`, and their old codes are never used again.
@@ -30,16 +30,16 @@ Principle I also asked for the spec to be merged before the code, which means tw
 
 ### Two gates, an agent before the owner
 
-| Gate                          | An agent first                                                                                                                                | Then the owner                                                                                                                    |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Spec**, before any code  | `/speckit-analyze`; its findings are resolved                                                                                                 | Reads the spec, then approves it in a comment on the draft pull request that names the commit. An agent never writes this comment |
-| **2. Code**, once CI is green | `/speckit-converge` compares the code with the spec, `staff-reviewer` looks for everything else, then CodeRabbit; their findings are resolved | Reads the report and the diff, then merges                                                                                        |
+| Gate                          | An agent first                                                                                                                                                | Then the owner                                                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Spec**, before any code  | `/speckit-analyze`; its findings are resolved                                                                                                                 | Reads the spec, then approves it in a comment on the draft pull request that names the commit. An agent never writes this comment |
+| **2. Code**, once CI is green | `/speckit-converge` compares the code with the spec, `staff-reviewer` looks for everything else; for a risky task CodeRabbit too. Their findings are resolved | Reads the report and the diff, then merges                                                                                        |
 
 - The spec and the code share one pull request. It stays a draft until CI is green and the agents' findings are resolved. Leaving draft tells the owner that it is their turn.
 - **A branch has at most two commits**: the spec, and then the contract, code and tests. A correction, whether the owner or a review asked for it, is folded into the commit it corrects, at that commit's place, also after a push. A new commit is only for a new part of the work.
 - A change to an AC, the contract or the data model needs a new approval, because the spec commit the owner approved is then replaced. Ticking items in `tasks.md` and what `/speckit-converge` appends to it do not, and belong to the code commit.
 - Approving the spec also lets the agent commit and push to that task's branch without asking again. It never covers a merge or any other branch. Rewriting a pushed commit needs `git push --force-with-lease=feature/NNN:<sha last seen>`. If the agent's settings do not allow that, it gives the owner the command. `main` is never force pushed. After a rewrite, the agent says in the pull request what changed.
-- CodeRabbit is asked once CI is green. If it refuses or has no free review for a day, the owner may merge without it, and the pull request says so.
+- **CodeRabbit reviews only risky tasks**: those that touch authentication, authorization, seat holds, orders or payments. Its role overlaps with `staff-reviewer`, but it is a different tool from another maker, and there a second look is worth the wait: it has to be asked for each time and allows one free review per hour. If it refuses or is not available for a day, the owner may merge without it, and the pull request says so.
 
 ### Only the documents a story needs
 
@@ -47,12 +47,14 @@ Principle I also asked for the spec to be merged before the code, which means tw
 
 ### Feature 002
 
-Its code is finished on one branch (#16), but the owner cannot review it all at once, so it is delivered again as tasks 006 to 013. [Its task file](../../specs/002-user-auth/tasks.md) says which criteria, endpoints and tables belong to which task.
+Its code is finished on the branch `feature/002-impl` (pull request #16, closed), but both the code and its documents are too large to review at once. They are delivered again as tasks 006 to 013:
 
-- The spec keeps its folder and its AC codes, because acceptance criteria are never renumbered. It is the only spec that several tasks share.
+- **Each story gets its own small spec**, with the number of its task, like every other story. It is written from the documents in `specs/002-user-auth/` and from what changed in them on `feature/002-impl`. [The old task file](../../specs/002-user-auth/tasks.md) says which part belongs to which task.
+- **Its criteria get new codes**: `AC-02.1` becomes `AC-07.1`. Codes are never renumbered otherwise. Here it breaks no link between a criterion and its test, because no test of feature `002` is on `main`. Each new spec names the old code of every criterion.
+- **The owner approves each of these specs at gate 1**, also the parts that were approved with the old documents.
 - There is no groundwork task. Each task brings only the setup, tables and endpoints it needs, so CI is green every time.
-- The code is taken from #16 and not written again. #16 stays open as the reference, and is closed once everything in it is on `main`.
-- What #16 changed in the spec and the contract while the code was written needs the owner's approval, at gate 1 of the task it belongs to.
+- The code is taken from `feature/002-impl` and not written again.
+- `specs/002-user-auth/` stays as the source until tasks 006 to 013 are done. TASK-015 then checks that every criterion, requirement, edge case and success criterion of the old spec has a place in a new one, moves what ADRs 0004 and 0005 still need from the old research into them, replaces every reference to the folder, and deletes the folder and the branch.
 
 ## Consequences
 
@@ -62,13 +64,13 @@ Its code is finished on one branch (#16), but the owner cannot review it all at 
 - `main` gets one commit and the changelog one entry per story. `main` can hold part of a larger capability, so a release waits until the phase is complete.
 - GitHub now requires the five CI checks, on a branch that is up to date with `main`, before anything merges. A bot opens the release pull request, so its CI starts only after the owner approves the run there.
 - Gate 1 depends on discipline: GitHub does not stop code from being pushed before the approval. The pull request template asks for the approval comment.
-- CodeRabbit has to be asked with `@coderabbitai review` on each pull request while the repository has fewer than 10 stars.
+- CodeRabbit has to be asked with `@coderabbitai review` while the repository has fewer than 10 stars.
 - The size guide comes from feature `002`: without documents, its four story commits had 6 to 18 files and 234 to 845 added lines, and two of them held two stories. The groundwork before them added about 2,700 more lines, which the tasks now share. Review it once feature `002` is delivered.
 
 ## Alternatives considered
 
 - **Keep the spec in its own pull request**: a clearer gate, because the spec is on `main` before the code, but two pull requests per story.
-- **One spec with several stories, one task each**: it leaves open which task owns the spec, the contract and the shared setup.
+- **One spec with several stories, one task each**: it leaves open which task owns the spec, the contract and the shared setup. For feature `002` it would also need an exception in every rule and tool that expects one spec per task.
 - **Separate numbers for features, fixes and chores**: the branch name alone would not say which task it belongs to.
 - **One story at a time**: no conflicts, but independent stories would wait for each other's reviews without a reason.
 - **No phase design, only stories**: less writing, but events, seats, holds and orders share data and states, so designing them one by one invites rework.

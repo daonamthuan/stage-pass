@@ -1,5 +1,7 @@
 # Quickstart: Validate User Authentication and Roles
 
+> **Old document.** It is only the source for the specs of tasks 006 to 013 and is deleted after them (TASK-015). Do not implement from it: see [tasks.md](tasks.md).
+
 **Feature**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md) · **Contract**: [contracts/openapi.yaml](contracts/openapi.yaml) · **Data model**: [data-model.md](data-model.md)
 
 Use this guide to check the feature by hand. The automated tests named with AC codes are the real proof; this is the path a reviewer follows. Request and response shapes are in the contract and are not repeated here.
