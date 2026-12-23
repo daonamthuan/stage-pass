@@ -60,12 +60,12 @@ The code comes from `feature/002-impl` and is adapted where "Changes to the old 
 - Messages of the framework are never passed on. For a broken JSON body, the message quotes part of the body, which can be a password.
 - `ValidationFailedException` takes a list that cannot be empty, so FR-003 holds by its type.
 - `correlationId` is read from the response header that the logger set. If the logger never ran (`/%FF`), the filter calls `genReqId`, the function the logger uses.
-- If the answer has already started, the filter only logs the cause and ends it.
+- If the answer has already started, the filter only logs the cause and closes the connection. Ending the answer normally would make the part that was sent look complete.
 - The log call always has its own text next to the error. Without one, Pino copies the error's message into `msg`, past the serializer described below.
 
 ### Bodies are parsed after the logger
 
-NestJS registers its own body parser before every module middleware, also before `nestjs-pino`. A body refused there has no correlation ID and no request line. The app is therefore created with `bodyParser: false` (`APP_OPTIONS`, shared by `main.ts` and the test apps), and `BodyParsingModule`, imported after `LoggingModule`, applies `express.json()` to every address. Its default limit is 100 KB. Only JSON is parsed; no operation accepts a form.
+NestJS registers its own body parser before every module middleware, also before `nestjs-pino`. A body refused there has no correlation ID and no request line. The app is therefore created with `bodyParser: false` (`APP_OPTIONS`, shared by `main.ts` and the test apps), and `BodyParsingModule` applies `express.json()` to every address. It runs after the logger because the module of `nestjs-pino` is global, and NestJS applies the middleware of global modules first. Its default limit is 100 KB. Only JSON is parsed; no operation accepts a form. The parser reads an empty JSON body as `{}`, but skips a request with neither `Content-Length` nor `Transfer-Encoding`, so a second middleware sets `{}` there.
 
 Checked with a throwaway script on NestJS 12.6.3 and Express 5.3.0:
 
@@ -88,15 +88,16 @@ Rejected: `class-validator` (a second validation library next to Zod) and `nestj
 
 ### What a logged error keeps
 
-Pino's serializer copies every property of an error. A probe against Postgres 18 with Prisma 7.10.1 shows three ways in which the data of a failed call gets into it:
+Pino's serializer copies every property of an error. A probe against Postgres 18 with Prisma 7.10.1 shows the first three ways in which the data of a failed call gets into it; the fourth is in the source of Prisma and needs a model, which `main` does not have yet:
 
 | Failure                                                                                        | Where the data is                |
 | ---------------------------------------------------------------------------------------------- | -------------------------------- |
 | A constraint refuses the row (`Failing row contains (…)`)                                      | only in `meta`                   |
 | Postgres cannot convert a value, SQLSTATE class 22 (`invalid input syntax for type uuid: "…"`) | in the message, stack and `meta` |
 | Prisma refuses the call before sending it (`PrismaClientValidationError` prints the arguments) | in the message and stack         |
+| Prisma cannot read a stored value, code `P2023` (`Value '…' not found in enum`)                | in the message and stack         |
 
-`serializeError` (`logging/`) therefore keeps only `type`, `message`, `stack` and `code`, which covers the first row. For the other two it replaces the message with a fixed text that names the type of the database error, and keeps only the stack frames. It looks at the error itself and at every `cause`, because Pino joins their messages into one. It reads the SQLSTATE from `meta.driverAdapterError.cause.originalCode`; Pino gives a serializer the original error as `raw`.
+`serializeError` (`logging/`) therefore keeps only `type`, `message`, `stack` and `code`, which covers the first row. For the others it replaces the message with a fixed text that names the type of the database error and its SQLSTATE or `P2023`, and keeps only the stack frames. It looks at the error itself and at every `cause`, because Pino joins their messages into one. It reads the SQLSTATE from `meta.driverAdapterError.cause.originalCode`; Pino gives a serializer the original error as `raw`.
 
 Rejected: dropping the message of every database error. The name of a violated constraint is what an operator needs most, and it is safe to log.
 
@@ -151,7 +152,7 @@ apps/api/src/
     ├── error-serializer.ts                  # + .spec.ts
     └── logging.module.ts                    # uses the serializer
 apps/api/test/
-├── support/{app,log-capture,problem}.ts     # start an app, read its log, check the format
+├── support/{app,database,log-capture,problem}.ts # start an app, read its log, check the format
 ├── errors.int-spec.ts
 ├── errors-database.int-spec.ts
 ├── correlation-id.int-spec.ts               # uses the helpers

@@ -5,18 +5,18 @@ import { promisify } from 'node:util';
 
 import { jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import type { components } from '@stagepass/contracts';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import request from 'supertest';
 
-import { AppModule } from '../src/app.module.js';
 import {
   POOL_CONNECTION_TIMEOUT_MS,
   POOL_MAX,
   PrismaService,
   QUERY_TIMEOUT_MS,
 } from '../src/database/prisma.service.js';
+import { startApp } from './support/app.js';
+import { toDatabaseUrl } from './support/database.js';
 
 // Tests that need the database down call `stopDatabase()`, so each also works alone with `-t`.
 
@@ -87,11 +87,6 @@ async function isListedByDocker(containerId: string): Promise<boolean> {
 /** Set once by initdb, so no other database shares it. */
 const CLUSTER_ID_SQL = 'SELECT system_identifier FROM pg_control_system()';
 
-/** The API's config accepts only `postgresql://`; Testcontainers builds a `postgres://` URL. */
-function toDatabaseUrl(container: StartedPostgreSqlContainer): string {
-  return container.getConnectionUri().replace(/^postgres:/, 'postgresql:');
-}
-
 async function clusterIdInside(container: StartedPostgreSqlContainer): Promise<string> {
   const result = await container.exec([
     'psql',
@@ -130,13 +125,7 @@ describe('health checks (US-01)', () => {
   beforeAll(async () => {
     container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
     didDockerListContainer = await isListedByDocker(container.getId());
-    process.env.DATABASE_URL = toDatabaseUrl(container);
-    process.env.LOG_LEVEL = 'fatal';
-    process.env.NODE_ENV = 'test';
-
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    ({ app } = await startApp({ databaseUrl: toDatabaseUrl(container), logLevel: 'fatal' }));
     prisma = app.get(PrismaService);
 
     const rows = await prisma.$queryRaw<

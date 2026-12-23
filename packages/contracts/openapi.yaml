@@ -3,8 +3,10 @@ info:
   title: StagePass API
   version: 0.1.0
   description: >-
-    StagePass public REST API. Feature 001 (monorepo foundation) adds the health checks.
-    This file mirrors packages/contracts/openapi.yaml, which is the source of truth.
+    StagePass public REST API. Every 4xx and 5xx response, except the readiness check's 503,
+    is a `Problem` (ADR 0005).
+    packages/contracts/openapi.yaml is the source of truth for the running API. A story's
+    specs/NNN-*/contracts/openapi.yaml is its approved proposal.
 servers:
   - url: http://localhost:3000
     description: Local development
@@ -82,6 +84,57 @@ components:
         type: string
         minLength: 1
   schemas:
+    Problem:
+      description: RFC 9457 problem details, sent as `application/problem+json` (ADR 0005).
+      type: object
+      additionalProperties: false
+      required: [status, title, code, correlationId]
+      properties:
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: Same value as the HTTP status.
+        title:
+          type: string
+          description: Short, fixed text for this code. Clients must not depend on it.
+        code:
+          type: string
+          pattern: '^[A-Z][A-Z_]*$'
+          description: >-
+            Stable code that clients act on. Used by any operation: VALIDATION_FAILED (400),
+            NOT_FOUND (404), PAYLOAD_TOO_LARGE (413), REQUEST_REJECTED (any other 4xx the
+            framework raises), INTERNAL_ERROR (500). An operation documents its own codes.
+        detail:
+          type: string
+          description: >-
+            Explanation for a person. Never contains secrets, and is never sent with
+            INTERNAL_ERROR.
+        correlationId:
+          type: string
+          minLength: 1
+          description: Same value as the X-Correlation-Id response header.
+        errors:
+          type: array
+          minItems: 1
+          description: >-
+            One entry for each invalid field. Always present when the code is
+            VALIDATION_FAILED, and never otherwise.
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      additionalProperties: false
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          description: >-
+            Path of the invalid field, e.g. `address.city`. Empty when the entry concerns the
+            whole body.
+        message:
+          type: string
+          description: What is wrong with the field. Never repeats the rejected value.
     LivenessResponse:
       type: object
       additionalProperties: false

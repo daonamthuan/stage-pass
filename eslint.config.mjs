@@ -117,7 +117,7 @@ export default tseslint.config(
   },
   {
     // NestJS types its options as a class but documents plain objects; the rule has no allowlist.
-    files: ['apps/api/src/main.ts'],
+    files: ['apps/api/src/main.ts', 'apps/api/src/common/http/app-options.ts'],
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
   {
@@ -139,6 +139,7 @@ export default tseslint.config(
       ...jest.configs['flat/recommended'].rules,
       'jest/no-focused-tests': 'error',
       'jest/valid-title': 'error',
+      'jest/expect-expect': ['warn', { assertFunctionNames: ['expect', 'expectProblem'] }],
       '@typescript-eslint/unbound-method': 'off',
       'jest/unbound-method': 'error',
       '@typescript-eslint/no-unsafe-assignment': 'warn',
