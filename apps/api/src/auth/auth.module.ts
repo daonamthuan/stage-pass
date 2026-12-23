@@ -16,6 +16,7 @@ import { LoginService } from './login.service.js';
 import { PasswordHasher } from './password-hasher.js';
 import { RegistrationService } from './registration.service.js';
 import { SessionsRepository } from './sessions/sessions.repository.js';
+import { SessionsService } from './sessions/sessions.service.js';
 import { AccessTokenService } from './tokens/access-token.service.js';
 
 @Module({
@@ -34,6 +35,7 @@ import { AccessTokenService } from './tokens/access-token.service.js';
     RegistrationService,
     LoginService,
     SessionsRepository,
+    SessionsService,
     AccessTokenService,
     InitialAdminSeeder,
     { provide: CLOCK, useValue: (): Date => new Date() },

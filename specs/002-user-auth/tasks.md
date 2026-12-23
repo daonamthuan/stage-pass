@@ -26,7 +26,7 @@ Read this table to follow the feature. The `T` tasks below are the working notes
 | 3. Enforce roles              | A caller with the wrong role is refused; nothing is public by accident | AC-02.11 – AC-02.13           | T034–T036 | Done   |
 | 4. Change a role              | An admin can promote a customer, and one admin always remains          | AC-02.14 – AC-02.17, AC-02.28 | T037–T040 | Done   |
 | 5. First admin                | A new deployment already has an admin account                          | AC-02.18 – AC-02.19           | T041–T042 | Done   |
-| 6. Stay logged in and log out | A session lasts up to 7 days without a new login, and can be ended     | AC-02.20 – AC-02.26           | T043–T046 | To do  |
+| 6. Stay logged in and log out | A session lasts up to 7 days without a new login, and can be ended     | AC-02.20 – AC-02.26           | T043–T046 | Done   |
 | Final checks                  | Logs leak no secrets, login is fast enough, and the PR is ready        | AC-02.27                      | T047–T052 | To do  |
 
 Story numbers match the user stories in [spec.md](spec.md); the label `US1` on a task means Story 1. AC-02.27 is written under Story 3 in the spec, but it needs every action, so the final checks prove it. All ACs belong to spec story code `US-02`. "Phase" always means a roadmap phase.
@@ -211,17 +211,18 @@ Story numbers match the user stories in [spec.md](spec.md); the label `US1` on a
 
 ### Tests (write first; they must fail before T044–T046)
 
-- [ ] T043 [P] [US6] Write `apps/api/test/auth/sessions.int-spec.ts` per the AC → test map: AC-02.20, AC-02.21, AC-02.22, AC-02.23, AC-02.24, AC-02.25 and AC-02.26 (AC-02.20 also checks SC-007: `sessionExpiresAt` is login + 7 days and refreshing never moves it; AC-02.22 moves a session's `expires_at` into the past in the database, sends `abc` as a malformed token (401) and an empty token (400); AC-02.23 also logs in (r0), refreshes (r1), logs out with the used r0 (204) and expects refreshing with r1 to fail with 401, and sends a refresh and a logout for one session together, after which no refresh token of that session works; AC-02.25 sends 10 parallel refreshes with one token, SC-008). Add the refresh half of AC-02.15 to `apps/api/test/users/role-change.int-spec.ts`.
+- [x] T043 [P] [US6] Write `apps/api/test/auth/sessions.int-spec.ts` per the AC → test map: AC-02.20, AC-02.21, AC-02.22, AC-02.23, AC-02.24, AC-02.25 and AC-02.26 (AC-02.20 also checks SC-007: `sessionExpiresAt` is login + 7 days and refreshing never moves it; AC-02.22 moves a session's `expires_at` into the past in the database, sends `abc` as a malformed token (401) and an empty token (400); AC-02.23 also logs in (r0), refreshes (r1), logs out with the used r0 (204) and expects refreshing with r1 to fail with 401, sends a refresh and a logout for one session together, after which no refresh token of that session works, and holds the session lock while a refresh arrives, which must then be refused; AC-02.25 sends 10 parallel refreshes with one token, SC-008). Add the refresh half of AC-02.15 to `apps/api/test/users/role-change.int-spec.ts`.
 
 ### Implementation
 
-- [ ] T044 [US6] Add to `apps/api/src/auth/sessions/sessions.repository.ts` (research R3; data-model.md `sessions.revoked_at`, `sessions.revoked_reason`, `sessions.expires_at`, `refresh_tokens.used_at`):
-  - `rotate(digest)`: in one transaction, find the token's session and lock its row with the tagged `SELECT … FOR UPDATE`; if the session is not active, report `inactive` and write nothing; run the conditional update (`used_at IS NULL`); zero rows → revoke the session with `token_reuse` **in the same transaction**, commit, and report `reused`; else insert the successor and return it with the session and user IDs
-  - `revokeByToken(digest, reason)`: in one transaction, find the session of the token (used or not), lock its row, and set `revoked_at` and `revoked_reason` only when it is still active; report whether it revoked anything
-- [ ] T045 [US6] Implement `apps/api/src/auth/sessions/sessions.service.ts`:
-  - `refresh`: a value that is not 43 base64url characters is refused before any database read; every failure throws the same 401 `INVALID_REFRESH_TOKEN`; on `reused` (already revoked by the repository) it logs `auth.refresh.reuse_detected`; success loads the user's **current** role, signs a new access token and returns a `TokenPair` with the unchanged `sessionExpiresAt`
-  - `logout`: calls `revokeByToken(digest, 'logout')` for any known token, used or not, and logs `auth.logout`; an unknown or malformed token, or a session that is no longer active, logs `auth.logout` with `outcome: no_session`; never throws for a well-formed body
-- [ ] T046 [US6] Add `.strict()` `RefreshRequestSchema` and `LogoutRequestSchema` to `auth.schemas.ts`, and `POST /auth/refresh` (200, `Cache-Control: no-store`) and `POST /auth/logout` (204), both `@Public()`, to `auth.controller.ts`. T043 and the full T034 public-route list pass.
+- [x] T044 [US6] Add to `apps/api/src/auth/sessions/sessions.repository.ts` (research R3; data-model.md `sessions.revoked_at`, `sessions.revoked_reason`, `sessions.expires_at`, `refresh_tokens.used_at`):
+  - Both methods take the token and digest it themselves, like `startSession`
+  - `rotate(token)`: in one transaction, find the token's session and lock its row with the tagged `SELECT … FOR UPDATE`; if the session is not active, report `inactive` and write nothing; run the conditional update (`used_at IS NULL`); zero rows → revoke the session with `token_reuse` **in the same transaction**, commit, and report `reused`; else insert the successor, read the user's **current** role in the same transaction, and return both with the session and user IDs
+  - `revokeByToken(token, reason)`: in one transaction, find the session of the token (used or not), lock its row, and set `revoked_at` and `revoked_reason` only when it is still active; report whether it revoked anything
+- [x] T045 [US6] Implement `apps/api/src/auth/sessions/sessions.service.ts`:
+  - `refresh`: a value that is not 43 base64url characters is refused before any database read; every failure throws the same 401 `INVALID_REFRESH_TOKEN`; on `reused` (already revoked by the repository) it logs `auth.refresh.reuse_detected`; success signs a new access token with the role that `rotate` returned and returns a `TokenPair` with the unchanged `sessionExpiresAt`
+  - `logout`: calls `revokeByToken(token, 'logout')` for any known token, used or not, and logs `auth.logout`; an unknown or malformed token, or a session that is no longer active, logs `auth.logout` with `outcome: no_session`; never throws for a well-formed body
+- [x] T046 [US6] Add `.strict()` `RefreshRequestSchema` and `LogoutRequestSchema` to `auth.schemas.ts`, and `POST /auth/refresh` (200, `Cache-Control: no-store`) and `POST /auth/logout` (204), both `@Public()`, to `auth.controller.ts`. Remove the "not built yet" allowance from T034's test. T043 and T034 pass.
 
 **Checkpoint**: every story works; AC-02.1 to AC-02.26 pass.
 

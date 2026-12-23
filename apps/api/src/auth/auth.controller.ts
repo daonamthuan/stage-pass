@@ -6,11 +6,16 @@ import { Public } from './access/public.decorator.js';
 import {
   type LoginRequest,
   LoginRequestSchema,
+  type LogoutRequest,
+  LogoutRequestSchema,
+  type RefreshRequest,
+  RefreshRequestSchema,
   type RegisterRequest,
   RegisterRequestSchema,
 } from './auth.schemas.js';
 import { LoginService } from './login.service.js';
 import { RegistrationService } from './registration.service.js';
+import { SessionsService } from './sessions/sessions.service.js';
 import type { TokenPair } from './tokens/token-pair.js';
 
 @Controller('auth')
@@ -18,6 +23,7 @@ export class AuthController {
   constructor(
     private readonly registration: RegistrationService,
     private readonly login: LoginService,
+    private readonly sessions: SessionsService,
   ) {}
 
   @Public()
@@ -36,5 +42,24 @@ export class AuthController {
     @Body(new ZodValidationPipe(LoginRequestSchema)) body: LoginRequest,
   ): Promise<TokenPair> {
     return this.login.logIn(body);
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async refresh(
+    @Body(new ZodValidationPipe(RefreshRequestSchema)) body: RefreshRequest,
+  ): Promise<TokenPair> {
+    return this.sessions.refresh(body);
+  }
+
+  @Public()
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async logOut(
+    @Body(new ZodValidationPipe(LogoutRequestSchema)) body: LogoutRequest,
+  ): Promise<void> {
+    await this.sessions.logOut(body);
   }
 }

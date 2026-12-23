@@ -11,6 +11,7 @@ import {
 
 /** Longer than a valid address, so surrounding spaces do not push one over the limit. */
 const MAX_RAW_EMAIL_LENGTH = 320;
+const MAX_REFRESH_TOKEN_LENGTH = 128;
 
 const requiredString = z
   .string({ error: 'is required and must be a string' })
@@ -32,6 +33,12 @@ const newPasswordSchema = z
     error: `must be ${String(MIN_PASSWORD_LENGTH)} to ${String(MAX_PASSWORD_LENGTH)} characters long`,
   });
 
+// Counts characters like the contract does; `max` would count UTF-16 units.
+const refreshTokenSchema = requiredString.refine(
+  (token) => Array.from(token).length <= MAX_REFRESH_TOKEN_LENGTH,
+  { error: `must be at most ${String(MAX_REFRESH_TOKEN_LENGTH)} characters long` },
+);
+
 export const RegisterRequestSchema = z.strictObject({
   email: newEmailSchema,
   password: newPasswordSchema,
@@ -48,3 +55,16 @@ export const LoginRequestSchema = z.strictObject({
 }) satisfies z.ZodType<components['schemas']['LoginRequest']>;
 
 export type LoginRequest = z.output<typeof LoginRequestSchema>;
+
+/** A malformed token passes here and gets the same answer as an unknown one. */
+export const RefreshRequestSchema = z.strictObject({
+  refreshToken: refreshTokenSchema,
+}) satisfies z.ZodType<components['schemas']['RefreshRequest']>;
+
+export type RefreshRequest = z.output<typeof RefreshRequestSchema>;
+
+export const LogoutRequestSchema = z.strictObject({
+  refreshToken: refreshTokenSchema,
+}) satisfies z.ZodType<components['schemas']['LogoutRequest']>;
+
+export type LogoutRequest = z.output<typeof LogoutRequestSchema>;

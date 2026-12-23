@@ -1,4 +1,9 @@
-import { LoginRequestSchema, RegisterRequestSchema } from './auth.schemas.js';
+import {
+  LoginRequestSchema,
+  LogoutRequestSchema,
+  RefreshRequestSchema,
+  RegisterRequestSchema,
+} from './auth.schemas.js';
 
 const VALID = { email: 'ana@example.com', password: 'a valid password' };
 
@@ -76,5 +81,22 @@ describe('LoginRequestSchema: contract boundaries (research R6)', () => {
     expect(LoginRequestSchema.parse({ ...VALID, email: ' ANA@Example.com' }).email).toBe(
       'ana@example.com',
     );
+  });
+});
+
+describe.each([
+  ['RefreshRequestSchema', RefreshRequestSchema],
+  ['LogoutRequestSchema', LogoutRequestSchema],
+])('%s: contract boundaries (research R6)', (_name, schema) => {
+  it.each([
+    ['a 1-character token', { refreshToken: 'a' }, true],
+    ['a 128-character token', { refreshToken: '🎫'.repeat(128) }, true],
+    ['a 129-character token', { refreshToken: 'a'.repeat(129) }, false],
+    ['an empty token', { refreshToken: '' }, false],
+    ['a token that is not a string', { refreshToken: 1 }, false],
+    ['no token', {}, false],
+    ['an unknown field', { refreshToken: 'a', userId: 'b' }, false],
+  ])('%s: accepted = %s', (_case, body, expected) => {
+    expect(schema.safeParse(body).success).toBe(expected);
   });
 });

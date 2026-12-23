@@ -17,9 +17,6 @@ const APPROVED_PUBLIC_ROUTES = [
   'POST /auth/refresh',
   'POST /auth/register',
 ];
-// User Story 6 builds these and removes this list.
-const NOT_BUILT_YET = ['POST /auth/logout', 'POST /auth/refresh'];
-const EXPECTED_ROUTES = APPROVED_PUBLIC_ROUTES.filter((route) => !NOT_BUILT_YET.includes(route));
 
 const UNAUTHORIZED = 401;
 
@@ -87,12 +84,12 @@ describe('public endpoints (US-02)', () => {
     expect(routes.map(({ name }) => name)).toEqual(
       expect.arrayContaining(['GET /users/me', 'PUT /users/:userId/role']),
     );
-    expect(openRoutes.sort()).toEqual(EXPECTED_ROUTES);
+    expect(openRoutes.sort()).toEqual(APPROVED_PUBLIC_ROUTES);
   });
 
   it('AC-02.13: only the approved endpoints are marked public, also if they answer 401 themselves', () => {
     const marked = routesOf(app).filter(({ isMarkedPublic }) => isMarkedPublic);
 
-    expect(marked.map(({ name }) => name).sort()).toEqual(EXPECTED_ROUTES);
+    expect(marked.map(({ name }) => name).sort()).toEqual(APPROVED_PUBLIC_ROUTES);
   });
 });

@@ -12,6 +12,7 @@ const execFileAsync = promisify(execFile);
 
 export interface TestDatabase {
   url: string;
+  containerId: string;
   stop: () => Promise<void>;
 }
 
@@ -31,5 +32,5 @@ export async function startDatabase(): Promise<TestDatabase> {
     await stop();
     throw error;
   }
-  return { url, stop };
+  return { url, containerId: container.getId(), stop };
 }

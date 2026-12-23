@@ -20,6 +20,13 @@ export const POOL_CONNECTION_TIMEOUT_MS = 2000;
  */
 export const QUERY_TIMEOUT_MS = 5000;
 
+/**
+ * Postgres must give up on a stalled transaction before the client does. Otherwise the client drops
+ * its own ROLLBACK, and the pool reuses a connection whose transaction is still open (002 research
+ * R3). Twice this limit stays below twice `QUERY_TIMEOUT_MS`, when the client lets go.
+ */
+export const SERVER_TIMEOUT_MS = 4000;
+
 export const POOL_MAX = 10;
 
 const logger = new Logger('PrismaService');
@@ -38,6 +45,8 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         connectionTimeoutMillis: POOL_CONNECTION_TIMEOUT_MS,
         max: POOL_MAX,
         query_timeout: QUERY_TIMEOUT_MS,
+        statement_timeout: SERVER_TIMEOUT_MS,
+        idle_in_transaction_session_timeout: SERVER_TIMEOUT_MS,
       },
       {
         // Without a listener, a dropped idle connection would crash the process.

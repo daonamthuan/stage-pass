@@ -35,6 +35,20 @@ export async function logIn(
 
 // The next functions return the response as it is, because many tests expect a refusal.
 
+export async function refresh(
+  app: INestApplication<Server>,
+  refreshToken: string,
+): Promise<Response> {
+  return request(app.getHttpServer()).post('/auth/refresh').send({ refreshToken });
+}
+
+export async function logOut(
+  app: INestApplication<Server>,
+  refreshToken: string,
+): Promise<Response> {
+  return request(app.getHttpServer()).post('/auth/logout').send({ refreshToken });
+}
+
 export async function putRole(
   app: INestApplication<Server>,
   { accessToken, userId, body }: { accessToken: string; userId: string; body: object },

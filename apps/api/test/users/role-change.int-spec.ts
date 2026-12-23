@@ -6,7 +6,7 @@ import type { Response } from 'supertest';
 
 import { PrismaService } from '../../src/database/prisma.service.js';
 import type { Role } from '../../src/users/role.js';
-import { logIn, putRole, registerAccount } from '../support/accounts.js';
+import { logIn, putRole, refresh, registerAccount, type TokenPair } from '../support/accounts.js';
 import { startApp } from '../support/app.js';
 import { startDatabase, type TestDatabase } from '../support/database.js';
 import type { LogCapture } from '../support/log-capture.js';
@@ -98,6 +98,18 @@ describe('PUT /users/:userId/role (US-02)', () => {
     expect(withOldToken.status).toBe(403);
     expect(new JwtService().decode<unknown>(accessToken)).toMatchObject({ role: 'admin' });
     expect(withNewToken.status).toBe(200);
+  });
+
+  it('AC-02.15: the new role also comes with the next refresh', async () => {
+    const admin = await loggedIn('admin', 'admin');
+    const credentials = { email: 'ana@example.com', password: PASSWORD };
+    const { id } = await registerAccount(app, credentials);
+    const { refreshToken } = await logIn(app, credentials);
+    expect((await changeRole(admin, id, { role: 'organizer' })).status).toBe(200);
+
+    const { accessToken } = (await refresh(app, refreshToken)).body as TokenPair;
+
+    expect(new JwtService().decode<unknown>(accessToken)).toMatchObject({ role: 'organizer' });
   });
 
   it('AC-02.16: the only admin cannot step down', async () => {

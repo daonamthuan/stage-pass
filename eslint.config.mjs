@@ -76,10 +76,13 @@ export default tseslint.config(
         { selector: 'objectLiteralProperty', format: ['camelCase', 'UPPER_CASE'] },
         // HTTP headers, Kafka header keys and similar external names
         { selector: 'objectLiteralProperty', modifiers: ['requiresQuotes'], format: null },
-        // node-postgres option
+        // node-postgres options
         {
           selector: 'objectLiteralProperty',
-          filter: { regex: '^query_timeout$', match: true },
+          filter: {
+            regex: '^(query_timeout|statement_timeout|idle_in_transaction_session_timeout)$',
+            match: true,
+          },
           format: null,
         },
       ],
