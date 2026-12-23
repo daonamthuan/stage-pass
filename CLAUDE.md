@@ -25,7 +25,7 @@ TASK-NNN in docs/tasks.md       branch feature/NNN from the latest main
   → specs/NNN-feature/plan.md   design: API (OpenAPI delta), DB (Prisma schema), events (AsyncAPI delta), risks
   → specs/NNN-feature/tasks.md  the checklist of TASK-NNN; each AC mapped to at least one test
   → /speckit-analyze            resolve its findings, commit the spec, open a draft PR titled feat(NNN): …
-  ■ GATE 1: spec                the owner approves it in a PR comment that names the commit; no code before that
+  ■ GATE 1: spec                the owner approves the commit, in the chat or in a PR comment; no code before that
   → contract + tests + code     one commit in the same PR, until CI is green
   → /speckit-converge           compares the code with the spec
   → staff-reviewer              looks for everything else; for a risky task CodeRabbit too
@@ -36,7 +36,7 @@ TASK-NNN in docs/tasks.md       branch feature/NNN from the latest main
 
 Rules:
 
-- **Never write production code for a feature before the owner has approved its spec in the PR.** If asked to, offer to write or update the spec first. Only the owner writes the approval comment; never write it for them. After the approval, a change to an AC, the contract or the data model needs a new approval. Ticks in `tasks.md` and what `/speckit-converge` appends belong to the code and need none.
+- **Never write production code for a feature before the owner has approved its spec.** If asked to, offer to write or update the spec first. The owner's explicit approval in the chat is enough; a PR comment that names the commit is possible too. When they approve in the chat, say which commit you take the approval for, and record in the PR description that the owner approved that commit in the chat, with the date. Never write an approval comment for them. After the approval, a change to an AC, the contract or the data model needs a new approval. Ticks in `tasks.md` and what `/speckit-converge` appends belong to the code and need none.
 - **A story stands on its own.** Merged alone, it leaves CI green and can be checked with one command or request. A user story is a slice from the API to the database, not a technical layer.
 - **Independent tasks may run in parallel**, without a fixed limit. Two tasks are independent when neither needs something of the other that is not on `main` yet (the "Needs" column), and they don't change the same tables, endpoints or module. Give each its own branch and worktree. If two turn out to affect each other, stop one, say so, and continue after the other is merged. Bring a branch up to date by rebasing it onto `main`; if that changes nothing in the spec, the owner's approval stays valid.
 - **Spec Kit numbers.** `/speckit-specify` takes the next number from `specs/`, which is not the number of the task. Always set `SPECIFY_FEATURE_DIRECTORY=specs/NNN-short-name` first. The specs of tasks 006 to 013 are written from the old documents in `specs/002-user-auth/`; [its task file](specs/002-user-auth/tasks.md) says which part belongs to which task.
@@ -102,7 +102,7 @@ AC-07.3 Given I hold A1 and do not pay, When 10 minutes pass,
 - New or changed endpoints and events are designed in the feature's `contracts/`.
 - No open questions remain in `spec.md`.
 - The findings of `/speckit-analyze` are resolved.
-- The owner has approved `spec.md`, `plan.md` and `tasks.md` in a PR comment that names the commit.
+- The owner has approved `spec.md`, `plan.md` and `tasks.md`, in the chat or in a PR comment, and the PR names the approved commit.
 
 ## Definition of Done
 
