@@ -11,7 +11,7 @@ The constitution requires JWT authentication and server-side role checks, and [S
 ## Decision
 
 - **Passwords**: argon2id (`argon2` package) with OWASP's minimum parameters: 19 MiB memory, 2 iterations, parallelism 1. Hashes are stored as PHC strings, so the parameters can be raised later per hash. Passwords are normalized to Unicode NFC first, so the same text matches from every device; the form cannot change once real accounts exist. Unknown-email logins verify against a dummy hash so both failure cases cost the same.
-- **Access tokens**: JWT signed with HS256 (`@nestjs/jwt`), 15 minutes, claims `sub`, `role`, `sid`, `iss`, `aud`. Verification pins the algorithm, issuer and audience. A global guard verifies the token without a database read; endpoints are protected unless marked `@Public()`.
+- **Access tokens**: JWT signed with HS256 (`@nestjs/jwt`), 15 minutes, claims `sub`, `role`, `sid`, `iss`, `aud`. Verification pins the algorithm, issuer and audience. A global guard verifies the token without a database read; endpoints are protected unless marked `@Public()`. Changing a role also checks the caller's stored role (research R8).
 - **Sessions and refresh tokens**: one `sessions` row per login (absolute 7-day expiry) and one `refresh_tokens` row per issued token, storing only its SHA-256 digest. Rotation is a conditional update (`used_at IS NULL`) in a transaction, which also settles concurrent refreshes. Presenting a used token revokes the session.
 
 Details and rejected alternatives: [research R1–R4](../../specs/002-user-auth/research.md).

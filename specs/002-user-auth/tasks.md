@@ -18,16 +18,16 @@ description: 'Task list for feature 002 — User Authentication and Roles'
 
 Read this table to follow the feature. The `T` tasks below are the working notes for whoever implements a story.
 
-| Story                         | When it is done                                                        | ACs                 | Tasks     | Status |
-| ----------------------------- | ---------------------------------------------------------------------- | ------------------- | --------- | ------ |
-| Groundwork                    | Non-public routes refuse calls without a token; one error format       | –                   | T001–T021 | Done   |
-| 1. Register                   | A visitor can create a customer account                                | AC-02.1 – AC-02.5   | T022–T025 | Done   |
-| 2. Log in                     | A user can log in and call the API as themselves (Phase 0 milestone)   | AC-02.6 – AC-02.10  | T026–T033 | Done   |
-| 3. Enforce roles              | A caller with the wrong role is refused; nothing is public by accident | AC-02.11 – AC-02.13 | T034–T036 | To do  |
-| 4. Change a role              | An admin can promote a customer, and one admin always remains          | AC-02.14 – AC-02.17 | T037–T040 | To do  |
-| 5. First admin                | A new deployment already has an admin account                          | AC-02.18 – AC-02.19 | T041–T042 | To do  |
-| 6. Stay logged in and log out | A session lasts up to 7 days without a new login, and can be ended     | AC-02.20 – AC-02.26 | T043–T046 | To do  |
-| Final checks                  | Logs leak no secrets, login is fast enough, and the PR is ready        | AC-02.27            | T047–T052 | To do  |
+| Story                         | When it is done                                                        | ACs                           | Tasks     | Status |
+| ----------------------------- | ---------------------------------------------------------------------- | ----------------------------- | --------- | ------ |
+| Groundwork                    | Non-public routes refuse calls without a token; one error format       | –                             | T001–T021 | Done   |
+| 1. Register                   | A visitor can create a customer account                                | AC-02.1 – AC-02.5             | T022–T025 | Done   |
+| 2. Log in                     | A user can log in and call the API as themselves (Phase 0 milestone)   | AC-02.6 – AC-02.10            | T026–T033 | Done   |
+| 3. Enforce roles              | A caller with the wrong role is refused; nothing is public by accident | AC-02.11 – AC-02.13           | T034–T036 | Done   |
+| 4. Change a role              | An admin can promote a customer, and one admin always remains          | AC-02.14 – AC-02.17, AC-02.28 | T037–T040 | Done   |
+| 5. First admin                | A new deployment already has an admin account                          | AC-02.18 – AC-02.19           | T041–T042 | To do  |
+| 6. Stay logged in and log out | A session lasts up to 7 days without a new login, and can be ended     | AC-02.20 – AC-02.26           | T043–T046 | To do  |
+| Final checks                  | Logs leak no secrets, login is fast enough, and the PR is ready        | AC-02.27                      | T047–T052 | To do  |
 
 Story numbers match the user stories in [spec.md](spec.md); the label `US1` on a task means Story 1. AC-02.27 is written under Story 3 in the spec, but it needs every action, so the final checks prove it. All ACs belong to spec story code `US-02`. "Phase" always means a roadmap phase.
 
@@ -154,12 +154,12 @@ Story numbers match the user stories in [spec.md](spec.md); the label `US1` on a
 
 ### Tests (write first)
 
-- [ ] T034 [P] [US3] Write `apps/api/test/auth/public-routes.int-spec.ts`: AC-02.13 (research R7). Use `DiscoveryService` to list every route handler, assert the set of `@Public()` routes, as method and path, equals `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /health/live` and `GET /health/ready` (routes not yet built are allowed to be missing until US6, so compare against the routes that exist), and call every other route without a token expecting 401 (SC-002).
-- [ ] T035 [P] [US3] Write `apps/api/src/auth/access/roles.guard.spec.ts`, named with AC-02.11 and AC-02.12: no `@Roles()` → allowed; role not listed → `ForbiddenException` (403 `FORBIDDEN`); role listed → allowed; a role in the request body is ignored (FR-012).
+- [x] T034 [P] [US3] Write `apps/api/test/auth/public-routes.int-spec.ts`: AC-02.13 (research R7). List every route with `DiscoveryService`, call each without a token, and assert that the routes answering anything but 401 are exactly the approved ones: `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /health/live` and `GET /health/ready` (SC-002). Refresh and logout may be missing until US6; T046 removes that allowance.
+- [x] T035 [P] [US3] Write `apps/api/src/auth/access/roles.guard.spec.ts`, named with AC-02.11 and AC-02.12: no `@Roles()` → allowed; role not listed → `ForbiddenException` (403 `FORBIDDEN`); role listed → allowed; a role in the request body is ignored (FR-012).
 
 ### Implementation
 
-- [ ] T036 [US3] Implement `apps/api/src/auth/access/roles.decorator.ts` and `roles.guard.ts`, and register the guard in `auth.module.ts` as a second `APP_GUARD` after `AccessTokenGuard`. T034 and T035 pass.
+- [x] T036 [US3] Implement `apps/api/src/auth/access/roles.decorator.ts` and `roles.guard.ts`, and register the guard in `auth.module.ts` as a second `APP_GUARD` after `AccessTokenGuard`. T034 and T035 pass.
 
 **Checkpoint**: secure-by-default and role checks are in place; AC-02.13 passes, and AC-02.11/AC-02.12 pass at unit level.
 
@@ -173,15 +173,15 @@ Story numbers match the user stories in [spec.md](spec.md); the label `US1` on a
 
 ### Tests (write first; they must fail before T038–T040)
 
-- [ ] T037 [P] [US4] Write `apps/api/test/users/role-change.int-spec.ts`: AC-02.11 (with SC-003: every disallowed-role call → 403), AC-02.12, AC-02.14, AC-02.15 (old token keeps `customer`; a new **login** issues `organizer`; the refresh half is added in T043), AC-02.16 (sole admin demotes self → 409 `LAST_ADMIN`; two admins demote each other in parallel → one 200, one 409, one admin left), AC-02.17. Create the admins directly through the repository, since US5 may not exist yet.
+- [x] T037 [P] [US4] Write `apps/api/test/users/role-change.int-spec.ts`: AC-02.11 (with SC-003: every disallowed-role call → 403), AC-02.12, AC-02.14, AC-02.15 (old token keeps `customer`; a new **login** issues `organizer`; the refresh half is added in T043), AC-02.16 (sole admin demotes self → 409 `LAST_ADMIN`; both admins step down in parallel → one 200, one 409, one admin left), AC-02.17, AC-02.28 (a demoted admin with the old token → 403; two admins demote each other in parallel → one 200, one 403). Create the admins directly through the repository, since US5 may not exist yet.
 
 ### Implementation
 
-- [ ] T038 [US4] Add `changeRole(userId, role)` to `apps/api/src/users/users.repository.ts` (research R8): in one transaction, lock the admin rows with the tagged `` $queryRaw`SELECT id FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE` `` (SEC-DB-001), then read the target; unknown → `NotFoundException`; demoting the only admin → `LastAdminException`; else update `users.role` (data-model.md `users.role`) and return the old and new role.
-- [ ] T039 [US4] Add `changeRole` to `apps/api/src/users/users.service.ts`: same role → return the account unchanged, no event; otherwise call the repository and log `auth.role.changed` with `actorId`, `userId`, `oldRole`, `newRole` through `SecurityEventLogger`.
-- [ ] T040 [US4] Add `PUT /users/:userId/role` with `@Roles('admin')` to `users.controller.ts`: the path parameter validated as a UUID and the body by a `.strict()` `RoleChangeRequestSchema` in `apps/api/src/users/users.schemas.ts` (contract `RoleChangeRequest`), both through `ZodValidationPipe`, with contract boundary tests in `users.schemas.spec.ts` (every `Role` value accepted, anything else and extra fields rejected; research R6). T037 passes.
+- [x] T038 [US4] Add `changeRole(actorId, userId, role)` to `apps/api/src/users/users.repository.ts` (research R8): in one transaction, take the role-change advisory lock, then read the caller; no longer an admin → `ForbiddenException`; then read the target; unknown → `NotFoundException`; an admin who would lose the role while no other admin exists → `LastAdminException`; else update `users.role` (data-model.md `users.role`), unless it is unchanged. Return the account and its old role.
+- [x] T039 [US4] Add `changeRole` to `apps/api/src/users/users.service.ts`: call the repository and, when the role really changed, log `auth.role.changed` with `actorId`, `userId`, `oldRole`, `newRole` through `SecurityEventLogger`.
+- [x] T040 [US4] Add `PUT /users/:userId/role` with `@Roles('admin')` to `users.controller.ts`: the path parameter validated as a UUID and the body by a `.strict()` `RoleChangeRequestSchema` in `apps/api/src/users/users.schemas.ts` (contract `RoleChangeRequest`), both through `ZodValidationPipe`, with contract boundary tests in `users.schemas.spec.ts` (every `Role` value accepted, anything else and extra fields rejected; research R6). T037 passes.
 
-**Checkpoint**: AC-02.11, AC-02.12 and AC-02.14 to AC-02.17 pass (AC-02.15's refresh half after US6).
+**Checkpoint**: AC-02.11, AC-02.12, AC-02.14 to AC-02.17 and AC-02.28 pass (AC-02.15's refresh half after US6).
 
 ---
 

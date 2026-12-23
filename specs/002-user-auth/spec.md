@@ -97,6 +97,7 @@ As an admin, I want to change a user's role (for example promote a customer to o
 2. **AC-02.15** **Given** a user whose role was changed, **When** they next obtain an access token, by logging in or by refreshing, **Then** the new token carries the new role; an access token issued before the change keeps the old role until it expires (at most 15 minutes).
 3. **AC-02.16** **Given** exactly one admin account, **When** a request would change that admin's role (including the admin changing their own), **Then** it is rejected with a "conflict" error and the role is unchanged.
 4. **AC-02.17** **Given** a role-change request for an unknown user ID, or naming a role that does not exist, **When** an admin submits it, **Then** they receive a "not found" or a "validation" error respectively and nothing changes.
+5. **AC-02.28** **Given** an admin whose admin role was taken away, **When** they use an access token issued before that to change any account's role, including their own, **Then** they receive a "forbidden" error and nothing changes. When two admins demote each other at the same moment, exactly one succeeds.
 
 ---
 
@@ -140,7 +141,7 @@ As a logged-in user, I want my short-lived access token to be renewed without ty
 - Email addresses are compared case-insensitively with surrounding whitespace removed, at registration and at login.
 - The same accented password sent by two devices in different Unicode forms (composed or decomposed) is one password: an account registered on one device can log in on the other.
 - Two registrations for the same email at the same moment: exactly one succeeds and the other receives "conflict" (uniqueness is guaranteed by the data store, not by a prior lookup alone).
-- A valid access token for an account that no longer exists is refused with "unauthorized" by every endpoint that acts on the caller's account (such as the current-user endpoint); other endpoints accept it until it expires, at most 15 minutes, the same window as for role changes and logout. Its session can no longer be refreshed. (Account deletion itself is out of scope; this covers test clean-up and future features.)
+- A valid access token for an account that no longer exists is refused with "unauthorized" by every endpoint that acts on the caller's account (such as the current-user endpoint); other endpoints accept it until it expires, at most 15 minutes, the same window as for role changes and logout. The one exception is changing a role, which needs a stored admin account (AC-02.28). Its session can no longer be refreshed. (Account deletion itself is out of scope; this covers test clean-up and future features.)
 - A request with a valid token and role data in its body: the body's role is never trusted; only the verified token and the stored account decide.
 - A refresh and a logout for the same session at the same moment: they take effect one after the other, never interleaved; if the refresh completes first, the logout still revokes the session, so its new refresh token is refused.
 - Oversized inputs (e.g. a 10,000-character password or email) are rejected as validation errors without being hashed.
@@ -173,8 +174,8 @@ As a logged-in user, I want my short-lived access token to be renewed without ty
 
 #### Role management
 
-- **FR-013**: Admins MUST be able to set any account's role to customer, organizer or admin (AC-02.14, AC-02.17). The account is addressed by its ID; this feature provides no way to list or search accounts.
-- **FR-014**: A role change MUST take effect the next time the user obtains an access token (login or refresh); access tokens already issued keep their role until they expire, at most 15 minutes (AC-02.15).
+- **FR-013**: Admins MUST be able to set any account's role to customer, organizer or admin (AC-02.14, AC-02.17). The account is addressed by its ID; this feature provides no way to list or search accounts. The caller MUST be an admin in the stored accounts at that moment, not only in their access token, so a demoted admin cannot use the token's last 15 minutes to become an admin again (AC-02.28).
+- **FR-014**: A role change MUST take effect the next time the user obtains an access token (login or refresh); access tokens already issued keep their role until they expire, at most 15 minutes (AC-02.15), except for changing roles (FR-013).
 - **FR-015**: The system MUST refuse any role change that would leave zero admin accounts (AC-02.16).
 - **FR-016**: On start-up the API MUST create the initial admin from configuration if, and only if, no account with that email exists; it MUST never modify an existing account (AC-02.18, AC-02.19).
 

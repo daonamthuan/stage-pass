@@ -246,7 +246,8 @@ paths:
       summary: Change a user's role (admin only)
       description: >-
         Sets the account's role. Refused when it would leave the platform with no admin.
-        Takes effect the next time the user obtains an access token (AC-02.14 to AC-02.17).
+        Takes effect the next time the user obtains an access token. The caller must still be
+        an admin in the stored accounts, not only in the token (AC-02.14 to AC-02.17, AC-02.28).
       tags: [users]
       parameters:
         - name: userId

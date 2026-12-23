@@ -2,7 +2,7 @@ import type { Server } from 'node:http';
 
 import type { INestApplication } from '@nestjs/common';
 import type { components } from '@stagepass/contracts';
-import request from 'supertest';
+import request, { type Response } from 'supertest';
 
 export type Credentials = components['schemas']['LoginRequest'];
 export type TokenPair = components['schemas']['TokenPair'];
@@ -31,6 +31,18 @@ export async function logIn(
     .send(credentials)
     .expect(OK);
   return response.body as TokenPair;
+}
+
+// The next functions return the response as it is, because many tests expect a refusal.
+
+export async function putRole(
+  app: INestApplication<Server>,
+  { accessToken, userId, body }: { accessToken: string; userId: string; body: object },
+): Promise<Response> {
+  return request(app.getHttpServer())
+    .put(`/users/${userId}/role`)
+    .set('Authorization', `Bearer ${accessToken}`)
+    .send(body);
 }
 
 export async function registerAndLogIn(

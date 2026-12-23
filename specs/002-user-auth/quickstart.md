@@ -66,7 +66,7 @@ Expected: a new token pair; `sessionExpiresAt` unchanged.
 1. Refresh again with the **old** `$tokens.refreshToken`: 401 `INVALID_REFRESH_TOKEN`. Then refresh with `$next.refreshToken`: also 401, because the reuse revoked the session (AC-02.21). The API log shows one `auth.refresh.reuse_detected` line.
 2. Log in twice (two sessions). `Post '/auth/logout' @{ refreshToken = <first session's token> }` returns 204; refreshing that session fails, refreshing the second still works (AC-02.24). Logging out again returns 204 (AC-02.23).
 
-## 5. Roles (AC-02.11 to AC-02.17)
+## 5. Roles (AC-02.11 to AC-02.17, AC-02.28)
 
 Step 4 revoked Ana's first session, so log her in again (`$ana`), and log in as the initial admin (`$admin`) with the values you set in `apps/api/.env`:
 
