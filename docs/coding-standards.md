@@ -378,7 +378,7 @@ Notes:
 
 - **Severity**: REQUIRED
 - **Enforced by**: Review
-- **Description**: Log with Pino as JSON. Never log passwords, tokens, payment data or full personal data. Configure Pino `redact` for known sensitive paths.
+- **Description**: Log with Pino as JSON. Never log passwords, tokens, payment data or full personal data. Configure Pino `redact` for known sensitive paths. Give every log call that carries an error its own text (`logger.error({ err }, 'Seat hold failed')`): without one, Pino copies the error's message into `msg`, past the serializer that hides quoted data.
 
 ### [SEC-XSS-001] No raw HTML
 
@@ -594,7 +594,7 @@ export default tseslint.config(
   },
   {
     // NestJS types its options as a class but documents plain objects; the rule has no allowlist.
-    files: ['apps/api/src/main.ts'],
+    files: ['apps/api/src/main.ts', 'apps/api/src/common/http/app-options.ts'],
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
   {
@@ -616,6 +616,7 @@ export default tseslint.config(
       ...jest.configs['flat/recommended'].rules,
       'jest/no-focused-tests': 'error',
       'jest/valid-title': 'error',
+      'jest/expect-expect': ['warn', { assertFunctionNames: ['expect', 'expectProblem'] }],
       '@typescript-eslint/unbound-method': 'off',
       'jest/unbound-method': 'error',
       '@typescript-eslint/no-unsafe-assignment': 'warn',

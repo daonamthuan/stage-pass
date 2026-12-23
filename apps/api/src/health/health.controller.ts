@@ -1,5 +1,6 @@
-import { Controller, Get, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { components } from '@stagepass/contracts';
+import type { Response } from 'express';
 
 import { DatabaseHealthIndicator } from './database-health.indicator.js';
 
@@ -21,18 +22,19 @@ export class LivenessController {
 /**
  * Readiness: the API can serve traffic, which needs the database (AC-01.6, AC-01.7). The
  * controller only maps the dependency checks to 200 or 503; each probe lives in its indicator.
+ * It sets the 503 itself: thrown, it would get the error format instead of its own body.
  */
 @Controller('health')
 export class ReadinessController {
   constructor(private readonly database: DatabaseHealthIndicator) {}
 
   @Get('ready')
-  async ready(): Promise<ReadinessResponse> {
+  async ready(@Res({ passthrough: true }) response: Response): Promise<ReadinessResponse> {
     const database = await this.database.check();
     if (database.status === 'up') {
       return { status: 'ready', checks: { database } };
     }
-    const body: ReadinessResponse = { status: 'not_ready', checks: { database } };
-    throw new HttpException(body, HttpStatus.SERVICE_UNAVAILABLE);
+    response.status(HttpStatus.SERVICE_UNAVAILABLE);
+    return { status: 'not_ready', checks: { database } };
   }
 }

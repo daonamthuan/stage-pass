@@ -38,10 +38,11 @@ As a developer of a client of the StagePass API, I want every error to have the 
 
 - **Readiness check**: its 503 keeps the body that feature 001 defined (AC-01.7). It is a result, not an error, and the only 4xx or 5xx answer of the API in another format.
 - **A JSON body that is a bare value** (`"text"`, `42`): answered as in AC-06.2, because an operation takes only an object or a list.
+- **An empty body that is declared as JSON**: it counts as an empty object (`{}`), so an operation that needs fields names each one that is missing.
 - **A body that is not declared as JSON** (for example a form): it counts as no body. An operation that needs one answers as in AC-06.4, with one entry for the whole body.
 - **An address with a broken percent code** (`/%FF`): status 400 with code `REQUEST_REJECTED`, because there is no field to name. Known limit: the answer carries the correlation ID, but there is no request line, because the request is refused before the logger sees it.
 - **A `HEAD` request that fails**: it gets the status and the headers of the error but no body, as HTTP requires.
-- **A failure after part of the answer was sent**: the format can no longer be used. The cause is logged as in AC-06.5 and the answer ends.
+- **A failure after part of the answer was sent**: the format can no longer be used. The cause is logged as in AC-06.5 and the connection is closed, so the client can tell that the answer is incomplete.
 - **Something that is not valid HTTP** (such as a line break inside a header): the HTTP server refuses it with a bare 400 before the API sees it, as in feature 001.
 - **`LOG_LEVEL=fatal`**: the cause of a 500 is an `error` line, so it is not written, which is what an operator who sets this level asks for.
 
