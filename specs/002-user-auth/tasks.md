@@ -25,7 +25,7 @@ Read this table to follow the feature. The `T` tasks below are the working notes
 | 2. Log in                     | A user can log in and call the API as themselves (Phase 0 milestone)   | AC-02.6 – AC-02.10            | T026–T033 | Done   |
 | 3. Enforce roles              | A caller with the wrong role is refused; nothing is public by accident | AC-02.11 – AC-02.13           | T034–T036 | Done   |
 | 4. Change a role              | An admin can promote a customer, and one admin always remains          | AC-02.14 – AC-02.17, AC-02.28 | T037–T040 | Done   |
-| 5. First admin                | A new deployment already has an admin account                          | AC-02.18 – AC-02.19           | T041–T042 | To do  |
+| 5. First admin                | A new deployment already has an admin account                          | AC-02.18 – AC-02.19           | T041–T042 | Done   |
 | 6. Stay logged in and log out | A session lasts up to 7 days without a new login, and can be ended     | AC-02.20 – AC-02.26           | T043–T046 | To do  |
 | Final checks                  | Logs leak no secrets, login is fast enough, and the PR is ready        | AC-02.27                      | T047–T052 | To do  |
 
@@ -193,11 +193,11 @@ Story numbers match the user stories in [spec.md](spec.md); the label `US1` on a
 
 ### Tests (write first; it must fail before T042)
 
-- [ ] T041 [P] [US5] Write `apps/api/test/auth/initial-admin.int-spec.ts`: AC-02.18 and AC-02.19 (second boot with a different password keeps the old one; an existing customer with the configured email stays a customer; no admin is created when the variables are absent).
+- [x] T041 [P] [US5] Write `apps/api/test/auth/initial-admin.int-spec.ts`: AC-02.18 and AC-02.19 (second boot with a different password keeps the old one; an existing customer with the configured email stays a customer; no admin is created when the variables are absent). `apps/api/test/auth/initial-admin-database-down.int-spec.ts`: with an unreachable database the API still starts and logs the failure (research R9). `apps/api/test/users/users.repository.int-spec.ts`: parallel `createIfAbsent` calls create one user.
 
 ### Implementation
 
-- [ ] T042 [US5] Implement `apps/api/src/auth/initial-admin.seeder.ts` (`OnApplicationBootstrap`, research R9) and a `createIfAbsent` method in `users.repository.ts` using `createMany({ data, skipDuplicates: true })`. The seeder normalizes the email with `normalizeEmail` and hashes with `PasswordHasher`, like registration. Register it in `auth.module.ts`. T041 passes.
+- [x] T042 [US5] Implement `apps/api/src/auth/initial-admin.seeder.ts` (`OnApplicationBootstrap`, research R9) and a `createIfAbsent` method in `users.repository.ts` using `createMany({ data, skipDuplicates: true })`. The seeder normalizes the email with `normalizeEmail` and hashes with `PasswordHasher`, like registration; it logs a failure instead of throwing. Register it in `auth.module.ts`. T041 passes.
 
 **Checkpoint**: AC-02.18 and AC-02.19 pass.
 

@@ -214,7 +214,7 @@ README.md                                  # migrate step, new env vars
 **Structure Decision**: two modules with one-way dependencies, so each can later move into its own service without untangling:
 
 - `UsersModule` owns the `users` table and role management. It depends on nothing in `auth/` except the decorators in `auth/access/`, which are metadata only and import just the `Role` type.
-- `AuthModule` owns credentials, tokens and sessions, including the initial-admin seeder (it creates credentials, so it reuses `RegistrationService` and `PasswordHasher`). It imports `UsersModule` for user data, and registers the global guards.
+- `AuthModule` owns credentials, tokens and sessions, including the initial-admin seeder (it creates credentials, so it reuses `normalizeEmail` and `PasswordHasher`). It imports `UsersModule` for user data, and registers the global guards.
 - `common/` holds the cross-cutting error format, validation pipe and `SecurityEventsModule`, which both feature modules import to write security events (`auth.role.changed` comes from `UsersModule`, the others from `AuthModule`). It depends on no feature module.
 
 Dependency direction: `auth` → `users` → `common`, and `auth` → `common`. Nothing points back, so there is no cycle. One exception at file level: `config/env.schema.ts` reuses two pure rule files, `auth/password-policy.ts` and `users/email.ts`, so the initial admin follows the registration rules (research R10). Neither file imports anything from the app.

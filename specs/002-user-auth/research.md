@@ -84,8 +84,10 @@ Each decision lists what was chosen, why, and what was rejected. Every technolog
 
 ## R9. Initial admin (FR-016, AC-02.18, AC-02.19)
 
-- **Decision**: optional `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` (both or neither, with the same rules as registration; R10). An `InitialAdminSeeder` in **`AuthModule`** runs on `OnApplicationBootstrap`. It lives with authentication, not with users, because it creates credentials: it reuses `RegistrationService`'s normalization and `PasswordHasher`, and keeping it out of `UsersModule` avoids a `users` → `auth` dependency. It hashes the password and inserts the admin with `createMany({ data, skipDuplicates: true })`, which is `INSERT … ON CONFLICT DO NOTHING`. An existing account with that email is never changed, whatever its role or password, and two instances starting together cannot create duplicates.
-- **Alternatives**: a Prisma seed script (must be run by hand on each deployment); an `upsert` (would need care never to update).
+- **Decision**: optional `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` (both or neither, with the same rules as registration; R10). An `InitialAdminSeeder` in **`AuthModule`** runs on `OnApplicationBootstrap`. It lives with authentication, not with users, because it creates credentials: it reuses registration's `normalizeEmail` and `PasswordHasher`, and keeping it out of `UsersModule` avoids a `users` → `auth` dependency. It hashes the password and inserts the admin with `createMany({ data, skipDuplicates: true })`, which is `INSERT … ON CONFLICT DO NOTHING`. An existing account with that email is never changed, whatever its role or password, and two instances starting together cannot create duplicates.
+- **When the database fails at start-up** (unreachable, or not migrated): the seeder logs one `error` line and lets the API start, because a dead database must not stop liveness from answering (feature 001, AC-01.23). An exception in this hook would end the process. The admin is created at the next start.
+- **Logging**: one `info` line when the admin was created, without the email (SEC-LOG-001). An existing admin account is the normal case at every later start, so it logs nothing. If the account is not an admin, one `warn` line says so, because the platform may have no admin.
+- **Alternatives**: a Prisma seed script (must be run by hand on each deployment); an `upsert` (would need care never to update); retrying in the background until the database answers (a timer to manage and stop, for a case that a restart solves).
 
 ## R10. Configuration
 

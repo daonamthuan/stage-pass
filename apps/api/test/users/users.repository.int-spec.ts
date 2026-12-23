@@ -7,6 +7,7 @@ import { startApp } from '../support/app.js';
 import { startDatabase, type TestDatabase } from '../support/database.js';
 
 const UNKNOWN_ID = '6f1f0c5e-0b1c-4c55-9b6e-2f3d1f0a7c11';
+const PARALLEL_CALLS = 20;
 const NEW_USER: NewUser = {
   email: 'ana@example.com',
   passwordHash: 'not-a-real-hash',
@@ -50,5 +51,27 @@ describe('UsersRepository', () => {
     await users.create(NEW_USER);
 
     await expect(users.create(NEW_USER)).rejects.toThrow(EmailAlreadyRegisteredException);
+  });
+
+  it('creates an absent user once, also when several callers try at the same moment (FR-016)', async () => {
+    const results = await Promise.all(
+      Array.from({ length: PARALLEL_CALLS }, async () => users.createIfAbsent(NEW_USER)),
+    );
+
+    expect(results.filter((isCreated) => isCreated)).toHaveLength(1);
+    await expect(users.findByEmail(NEW_USER.email)).resolves.toMatchObject(NEW_USER);
+  });
+
+  it('leaves an existing user as it is (FR-016)', async () => {
+    const existing = await users.create(NEW_USER);
+
+    const isCreated = await users.createIfAbsent({
+      ...NEW_USER,
+      passwordHash: 'another-hash',
+      role: 'admin',
+    });
+
+    expect(isCreated).toBe(false);
+    await expect(users.findByEmail(NEW_USER.email)).resolves.toEqual(existing);
   });
 });

@@ -144,6 +144,9 @@ As a logged-in user, I want my short-lived access token to be renewed without ty
 - A valid access token for an account that no longer exists is refused with "unauthorized" by every endpoint that acts on the caller's account (such as the current-user endpoint); other endpoints accept it until it expires, at most 15 minutes, the same window as for role changes and logout. The one exception is changing a role, which needs a stored admin account (AC-02.28). Its session can no longer be refreshed. (Account deletion itself is out of scope; this covers test clean-up and future features.)
 - A request with a valid token and role data in its body: the body's role is never trusted; only the verified token and the stored account decide.
 - A refresh and a logout for the same session at the same moment: they take effect one after the other, never interleaved; if the refresh completes first, the logout still revokes the session, so its new refresh token is refused.
+- The database cannot be used while the API starts with an initial admin configured: the API still starts, as in feature 001 (AC-01.23), and logs an error. The admin is created at the next start.
+- The configured initial-admin email belongs to an account that is not an admin: the account is not changed (AC-02.19), and the API logs a warning, because the platform may have no admin.
+- Several API instances starting at the same moment with the same initial admin: exactly one account is created.
 - Oversized inputs (e.g. a 10,000-character password or email) are rejected as validation errors without being hashed.
 - Every error response uses the API's standard error format and carries the request's correlation ID (see Assumptions).
 

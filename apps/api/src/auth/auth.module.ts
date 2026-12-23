@@ -11,6 +11,7 @@ import { UsersModule } from '../users/users.module.js';
 import { AccessTokenGuard } from './access/access-token.guard.js';
 import { RolesGuard } from './access/roles.guard.js';
 import { AuthController } from './auth.controller.js';
+import { InitialAdminSeeder } from './initial-admin.seeder.js';
 import { LoginService } from './login.service.js';
 import { PasswordHasher } from './password-hasher.js';
 import { RegistrationService } from './registration.service.js';
@@ -34,6 +35,7 @@ import { AccessTokenService } from './tokens/access-token.service.js';
     LoginService,
     SessionsRepository,
     AccessTokenService,
+    InitialAdminSeeder,
     { provide: CLOCK, useValue: (): Date => new Date() },
     // Guards run in this order: RolesGuard needs the identity that AccessTokenGuard attaches.
     { provide: APP_GUARD, useClass: AccessTokenGuard },

@@ -56,6 +56,12 @@ export class UsersRepository {
     }
   }
 
+  /** Never changes an existing account; returns whether it created one. */
+  async createIfAbsent(user: NewUser): Promise<boolean> {
+    const { count } = await this.prisma.user.createMany({ data: user, skipDuplicates: true });
+    return count === 1;
+  }
+
   async findByEmail(email: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { email } });
   }
