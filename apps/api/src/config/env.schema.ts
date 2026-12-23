@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// API configuration (data-model.md "API configuration"), validated once at start-up
-// (FR-007, SEC-INPUT-001). Error messages never contain the values, which may be secrets.
+// Error messages never contain the values, which may be secrets.
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'] as const;
 export const NODE_ENVS = ['development', 'test', 'production'] as const;
@@ -24,7 +23,6 @@ export interface EnvIssue {
   message: string;
 }
 
-/** Thrown when the environment breaks a rule; lists every bad variable, never their values. */
 export class EnvValidationError extends Error {
   override readonly name = 'EnvValidationError';
   readonly variables: readonly string[];
@@ -39,10 +37,7 @@ export class EnvValidationError extends Error {
 
 const POSTGRES_URL_PREFIX = 'postgresql://';
 
-/**
- * A `postgresql://` URL with a host. The prefix check matters: `new URL('postgresql:stagepass')`
- * also parses with protocol `postgresql:`, but has no host.
- */
+/** The prefix check matters: `new URL('postgresql:stagepass')` also parses, but has no host. */
 function isPostgresUrl(value: string): boolean {
   if (!value.startsWith(POSTGRES_URL_PREFIX)) {
     return false;
@@ -54,7 +49,6 @@ function isPostgresUrl(value: string): boolean {
   }
 }
 
-/* eslint-disable @typescript-eslint/naming-convention -- keys are environment variable names */
 const envSchema = z
   .object({
     DATABASE_URL: z
@@ -79,9 +73,7 @@ const envSchema = z
     logLevel: env.LOG_LEVEL,
     nodeEnv: env.NODE_ENV,
   }));
-/* eslint-enable @typescript-eslint/naming-convention */
 
-/** Parses the environment into typed config, or throws an EnvValidationError naming every bad variable. */
 export function parseEnv(env: Readonly<Record<string, string | undefined>>): AppConfig {
   const result = envSchema.safeParse(env);
   if (!result.success) {

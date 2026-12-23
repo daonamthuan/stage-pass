@@ -2,7 +2,6 @@ import { Global, Module } from '@nestjs/common';
 
 import { type AppConfig, parseEnv } from './env.schema.js';
 
-/** Injection token for the validated, typed configuration (`AppConfig`). */
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
 @Global()

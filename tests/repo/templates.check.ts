@@ -5,9 +5,6 @@ import { parse } from 'yaml';
 
 import { REPO_ROOT } from './support/run.js';
 
-// User Story 5: issue and pull request templates ask for what the SDD workflow needs
-// (spec AC-01.21, AC-01.22, FR-019).
-
 interface FormField {
   type: string;
   id?: string;
@@ -23,13 +20,12 @@ function readRepoFile(file: string): string {
   return readFileSync(path.join(REPO_ROOT, file), 'utf8');
 }
 
-/** All the text a contributor sees for one form field. */
 function textOf(field: FormField | undefined): string {
   const { label = '', description = '', placeholder = '', value = '' } = field?.attributes ?? {};
   return [label, description, placeholder, value].join('\n');
 }
 
-/** The Definition of Done bullets from the constitution, read at test time so they can't drift. */
+/** Read from the constitution at test time, so the two can't drift. */
 function definitionOfDone(): string[] {
   const lines = readRepoFile('.specify/memory/constitution.md').split(/\r?\n/);
   const start = lines.findIndex((line) => line.includes('**Definition of Done:**'));
@@ -45,7 +41,7 @@ function definitionOfDone(): string[] {
   return items;
 }
 
-describe('repository templates (US-05)', () => {
+describe('repository templates (US-01)', () => {
   it('AC-01.21: the user-story issue form asks for the story, coded ACs and the spec link', () => {
     const form = parse(readRepoFile('.github/ISSUE_TEMPLATE/user-story.yml')) as IssueForm;
     const fields = new Map((form.body ?? []).map((field) => [field.id, field]));

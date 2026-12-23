@@ -5,13 +5,8 @@ import { parse } from 'yaml';
 
 import { REPO_ROOT } from './support/run.js';
 
-// User Story 3: the CI workflow runs every gate as its own job on every pull request and push
-// to main, with no path filters (spec AC-01.10, FR-014, FR-015). Merge blocking and the green
-// run on GitHub are checked by hand (FR-022, verification.md).
-
 const WORKFLOW = '.github/workflows/ci.yml';
 
-/** Each gate job and the root command it must run. */
 const GATES: Record<string, string> = {
   lint: 'pnpm lint',
   format: 'pnpm format:check',
@@ -38,7 +33,6 @@ function readWorkflow(): { text: string; workflow: Workflow } {
   return { text, workflow: parse(text) as Workflow };
 }
 
-/** Every `run:` line of a job, split into single commands. */
 function commandsOf(job: Job | undefined): string[] {
   return (job?.steps ?? [])
     .flatMap((step) => (step.run ?? '').split('\n'))
@@ -46,7 +40,7 @@ function commandsOf(job: Job | undefined): string[] {
     .filter((line) => line !== '');
 }
 
-describe('CI workflow (US-03)', () => {
+describe('CI workflow (US-01)', () => {
   it('AC-01.10: runs on every pull request and every push to main, with no path filters', () => {
     const { text, workflow } = readWorkflow();
 

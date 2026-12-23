@@ -8,11 +8,6 @@ import { genReqId } from './correlation-id.js';
 import { LOG_DESTINATION } from './log-destination.js';
 import { LogDestinationModule } from './log-destination.module.js';
 
-/**
- * Structured JSON logs (Pino) with a correlation ID on every request (FR-009, AC-01.8).
- * pino-http writes one completion line per request; credentials in headers are redacted
- * (SEC-LOG-001).
- */
 @Module({
   imports: [
     LoggerModule.forRootAsync({
@@ -23,8 +18,7 @@ import { LogDestinationModule } from './log-destination.module.js';
           {
             level: config.logLevel,
             genReqId,
-            // Bind the ID to the request logger as `correlationId`, so every line logged while
-            // handling the request carries it (customAttributeKeys needs quietReqLogger).
+            // Without quietReqLogger, pino-http ignores the reqId key and no line carries correlationId.
             quietReqLogger: true,
             customAttributeKeys: { reqId: 'correlationId' },
             redact: ['req.headers.authorization', 'req.headers.cookie'],

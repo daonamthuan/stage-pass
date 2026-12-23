@@ -3,8 +3,6 @@ import path from 'node:path';
 
 import { REPO_ROOT, run } from './support/run.js';
 
-// User Story 1: a working workspace from a fresh clone (spec AC-01.1 to AC-01.4).
-
 const WORKSPACE_FOLDERS = ['apps', 'packages', 'tests'];
 
 interface WorkspacePackage {
@@ -31,8 +29,7 @@ function escapeRegExp(text: string): string {
 
 describe('workspace (US-01)', () => {
   it('AC-01.1: install with the frozen lockfile succeeds and leaves the lockfile unchanged', async () => {
-    // Compare the file itself before and after, not against git: on a branch with uncommitted
-    // dependency changes the lockfile differs from HEAD although the install leaves it alone.
+    // Not compared against git: the branch itself may have uncommitted lockfile changes.
     const lockfile = path.join(REPO_ROOT, 'pnpm-lock.yaml');
     const before = readFileSync(lockfile, 'utf8');
 
@@ -63,10 +60,7 @@ describe('workspace (US-01)', () => {
     // Repository checks run Turbo themselves, so they must never run inside `turbo run test` (research R8).
     expect(withTests).not.toContain('@stagepass/repo-checks');
 
-    // Turbo's default output depends on where it runs: locally every line is prefixed with
-    // `<package>:test: `, but in GitHub Actions each package's output is grouped under a
-    // `##[group]<package>:test` header instead. Both show the package (AC-01.3); the flags pin
-    // the prefixed form so this check reads the same output everywhere.
+    // Turbo groups its output differently in GitHub Actions; the flags pin the prefixed form.
     const test = await run(
       'pnpm exec turbo run test --no-color --log-order=stream --log-prefix=task',
     );
@@ -86,7 +80,6 @@ describe('workspace (US-01)', () => {
     expect(second.exitCode).toBe(0);
     expect(second.stdout).toContain('FULL TURBO');
 
-    // SC-003's speed-up ratio is measured in T044, not asserted here, to avoid timing flakiness.
     process.stdout.write(
       `AC-01.4 durations: forced ${String(first.durationMs)} ms, cached ${String(second.durationMs)} ms\n`,
     );

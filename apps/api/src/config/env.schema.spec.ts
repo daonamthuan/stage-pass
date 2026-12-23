@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/naming-convention -- keys are environment variable names */
 import { EnvValidationError, parseEnv } from './env.schema.js';
 
 // FR-007: configuration is validated at start-up, and every bad variable is named.

@@ -8,19 +8,16 @@ const POLL_INTERVAL_MS = 250;
 const DEFAULT_READY_TIMEOUT_MS = 60_000;
 
 export interface StartServerOptions {
-  /** Node script to run, relative to `cwd` (no shell, so stopping it stops the server itself). */
+  /** Run without a shell, so stopping it stops the server itself. */
   script: string;
   args?: string[];
-  /** Working directory, relative to the repository root. */
   cwd: string;
   env?: Record<string, string>;
-  /** URL polled until it answers with any HTTP status. */
   readyUrl: string;
   readyTimeoutMs?: number;
 }
 
 export interface RunningServer {
-  /** Output so far, for failure messages. */
   output: () => string;
   stop: () => Promise<void>;
 }
@@ -38,7 +35,6 @@ async function stopProcess(child: ChildProcess): Promise<void> {
   await exited;
 }
 
-/** One probe of `url`, aborted when `timeoutMs` runs out so it cannot outlast the deadline. */
 async function isAnswering(url: string, timeoutMs: number): Promise<boolean> {
   try {
     await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
@@ -48,10 +44,6 @@ async function isAnswering(url: string, timeoutMs: number): Promise<boolean> {
   }
 }
 
-/**
- * Starts a long-running Node server and resolves once `readyUrl` answers. Rejects, after
- * stopping the process, if it exits early or does not answer in time.
- */
 export async function startServer(options: StartServerOptions): Promise<RunningServer> {
   const child = spawn(process.execPath, [options.script, ...(options.args ?? [])], {
     cwd: path.resolve(REPO_ROOT, options.cwd),
