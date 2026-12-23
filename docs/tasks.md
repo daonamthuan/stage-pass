@@ -19,7 +19,7 @@ Every piece of work is a task with its own number, whatever kind of work it is (
 | TASK-003 | Work in small tasks with two review gates | docs | – | – | – | p1 | done |
 | TASK-004 | Plan the web app first, and small specs for feature 002 | docs | – | – | 003 | p1 | done |
 | TASK-005 | Clean up comments and check the local database over TCP | chore | 0 | – | 003 | p1 | done |
-| TASK-006 | Answer every error in one format | story | 0 | to write | 005 | p1 | to do |
+| TASK-006 | Answer every error in one format | story | 0 | [006](../specs/006-error-format/spec.md) | 005 | p1 | to do |
 | TASK-007 | Register an account | story | 0 | to write | 006 | p1 | to do |
 | TASK-008 | Log in | story | 0 | to write | 007 | p1 | to do |
 | TASK-009 | See your own account, and refuse calls without a token | story | 0 | to write | 008 | p1 | to do |
