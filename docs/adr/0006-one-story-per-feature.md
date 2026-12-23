@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-12-23
-- **Constitution**: 1.0.1 → 2.0.0 (MAJOR), Principles I and III and "Development Workflow and Quality Gates". 2.1.0 ends the exception that let feature `002` keep one spec for several tasks, and limits CodeRabbit to risky tasks
+- **Constitution**: 1.0.1 → 2.0.0 (MAJOR), Principles I and III and "Development Workflow and Quality Gates". 2.1.0 ends the exception that let feature `002` keep one spec for several tasks, and limits CodeRabbit to risky tasks. 2.1.1 (PATCH) lets the owner approve a spec in the chat
 - **Amends**: [ADR 0003](0003-commit-granularity.md) (what the commits of a feature branch are), and the passages on data models and state machines in [tech-stack.md](../../specs/tech-stack.md) and [mission.md](../../specs/mission.md)
 
 ## Context
@@ -30,11 +30,12 @@ Principle I also asked for the spec to be merged before the code, which means tw
 
 ### Two gates, an agent before the owner
 
-| Gate                          | An agent first                                                                                                                                                | Then the owner                                                                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Spec**, before any code  | `/speckit-analyze`; its findings are resolved                                                                                                                 | Reads the spec, then approves it in a comment on the draft pull request that names the commit. An agent never writes this comment |
-| **2. Code**, once CI is green | `/speckit-converge` compares the code with the spec, `staff-reviewer` looks for everything else; for a risky task CodeRabbit too. Their findings are resolved | Reads the report and the diff, then merges                                                                                        |
+| Gate                          | An agent first                                                                                                                                                | Then the owner                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| **1. Spec**, before any code  | `/speckit-analyze`; its findings are resolved                                                                                                                 | Reads the spec, then approves it in the chat or in a comment on the draft pull request |
+| **2. Code**, once CI is green | `/speckit-converge` compares the code with the spec, `staff-reviewer` looks for everything else; for a risky task CodeRabbit too. Their findings are resolved | Reads the report and the diff, then merges                                             |
 
+- **The owner's explicit approval in the chat with the agent is enough for gate 1.** A comment on the pull request that names the commit is possible too, but not required. For an approval in the chat, the agent says which commit it takes the approval for, and records in the pull request description that the owner approved that commit in the chat, with the date. It never writes an approval comment in the owner's name.
 - The spec and the code share one pull request. It stays a draft until CI is green and the agents' findings are resolved. Leaving draft tells the owner that it is their turn.
 - **A branch has at most two commits**: the spec, and then the contract, code and tests. A correction, whether the owner or a review asked for it, is folded into the commit it corrects, at that commit's place, also after a push. A new commit is only for a new part of the work.
 - A change to an AC, the contract or the data model needs a new approval, because the spec commit the owner approved is then replaced. Ticking items in `tasks.md` and what `/speckit-converge` appends to it do not, and belong to the code commit.
@@ -63,13 +64,14 @@ Its code is finished on the branch `feature/002-impl` (pull request #16, closed)
 - A pull request always shows clean commits, but not what a correction changed. GitHub's **Compare** link next to a force push shows that.
 - `main` gets one commit and the changelog one entry per story. `main` can hold part of a larger capability, so a release waits until the phase is complete.
 - GitHub now requires the five CI checks, on a branch that is up to date with `main`, before anything merges. A bot opens the release pull request, so its CI starts only after the owner approves the run there.
-- Gate 1 depends on discipline: GitHub does not stop code from being pushed before the approval. The pull request template asks for the approval comment.
+- Gate 1 depends on discipline: GitHub does not stop code from being pushed before the approval. An approval in the chat cannot be seen on GitHub either. The record in the pull request is the agent's word for it, and the owner can check it there at gate 2.
 - CodeRabbit has to be asked with `@coderabbitai review` while the repository has fewer than 10 stars.
 - The size guide comes from feature `002`: without documents, its four story commits had 6 to 18 files and 234 to 845 added lines, and two of them held two stories. The groundwork before them added about 2,700 more lines, which the tasks now share. Review it once feature `002` is delivered.
 
 ## Alternatives considered
 
 - **Keep the spec in its own pull request**: a clearer gate, because the spec is on `main` before the code, but two pull requests per story.
+- **Approval only in a pull request comment**: the approval stands on GitHub in the owner's own words, and this ADR first asked for it. But the owner reads and answers in the chat, so they would have to approve twice.
 - **One spec with several stories, one task each**: it leaves open which task owns the spec, the contract and the shared setup. For feature `002` it would also need an exception in every rule and tool that expects one spec per task.
 - **Separate numbers for features, fixes and chores**: the branch name alone would not say which task it belongs to.
 - **One story at a time**: no conflicts, but independent stories would wait for each other's reviews without a reason.

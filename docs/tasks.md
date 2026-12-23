@@ -29,5 +29,6 @@ Every piece of work is a task with its own number, whatever kind of work it is (
 | TASK-013 | Prove that logs hold no secrets and login is fast enough | story | 0 | to write | 011, 012 | p2 | to do |
 | TASK-014 | Design Phase 1 | docs | 1 | – | 004 | p1 | to do |
 | TASK-015 | Remove the old documents of feature 002 | chore | 0 | – | 013 | p3 | to do |
+| TASK-016 | Let the owner approve a spec in the chat | docs | – | – | 003 | p2 | done |
 
 <!-- prettier-ignore-end -->

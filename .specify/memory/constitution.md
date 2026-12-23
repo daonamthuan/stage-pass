@@ -64,7 +64,7 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
   - new or changed endpoints and events are designed in the feature's `contracts/`
   - no `[NEEDS CLARIFICATION]` markers remain
   - `plan.md` and `tasks.md` exist, and the findings of `/speckit-analyze` are resolved
-  - the owner has approved the spec, plan and tasks in a comment on the pull request
+  - the owner has explicitly approved the spec, plan and tasks, in the chat with the agent or in a comment on the pull request, and the pull request names the approved commit
 - **Definition of Done:**
   - every AC that is not superseded has a passing test
   - CI is green: lint, format check, typecheck, tests and the contract check
@@ -82,4 +82,4 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
   - PATCH: wording or clarification only
 - Every plan's Constitution Check and every PR review verifies compliance. A deviation must be justified in the plan's Complexity Tracking table, or rejected.
 
-**Version**: 2.1.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-23
+**Version**: 2.1.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-24

@@ -2,7 +2,7 @@
 
 <!-- Link the feature spec, e.g. specs/007-seat-hold/spec.md, and the issue it closes. -->
 
-- [ ] gate 1: the owner approved the spec, plan and tasks before the code was written <!-- link the owner's comment, which names the commit; a task without a spec skips this -->
+- [ ] gate 1: the owner approved the spec, plan and tasks before the code was written <!-- say which commit, where and when: "commit abc1234, in the chat, on YYYY-MM-DD", or link the owner's comment; a task without a spec skips this -->
 
 ## Acceptance criteria covered
 

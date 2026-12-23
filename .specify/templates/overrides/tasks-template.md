@@ -10,7 +10,7 @@ description: 'Task list template for feature implementation'
 
 **Tests**: Required. Every AC has at least one test whose name contains its code (constitution, Principle III).
 
-**Gates**: no code before the owner has approved the spec in the pull request (gate 1). Agents review the code before the owner does (gate 2). After gate 1, commit and push to `feature/NNN` without asking; never merge unless asked.
+**Gates**: no code before the owner has approved the spec (gate 1). Agents review the code before the owner does (gate 2). After gate 1, commit and push to `feature/NNN` without asking; never merge unless asked.
 
 <!--
   ============================================================================
