@@ -7,7 +7,8 @@ body:
     attributes:
       value: >-
         A user story starts the Spec-Driven Development flow (CLAUDE.md): issue → spec → plan →
-        tasks → code. Write what and why, not how.
+        tasks → code. This form is optional, for an idea that has
+        no task yet: docs/tasks.md is the list of work. Write what and why, not how.
   - type: textarea
     id: story
     attributes:

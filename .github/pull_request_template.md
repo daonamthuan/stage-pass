@@ -2,6 +2,8 @@
 
 <!-- Link the feature spec, e.g. specs/007-seat-hold/spec.md, and the issue it closes. -->
 
+- [ ] gate 1: the owner approved the spec, plan and tasks before the code was written <!-- link the owner's comment, which names the commit; a task without a spec skips this -->
+
 ## Acceptance criteria covered
 
 <!-- List the AC codes this PR implements or tests, e.g. AC-07.1, AC-07.2. -->
@@ -14,8 +16,8 @@
 
 <!-- From .specify/memory/constitution.md. Tick each item, or say why it doesn't apply. -->
 
-- [ ] every AC has a passing test
+- [ ] every AC that is not superseded has a passing test
 - [ ] CI is green: lint, format check, typecheck, tests and the contract check
 - [ ] docs and ADRs are updated
-- [ ] the PR has been self-reviewed and reviewed by CodeRabbit
+- [ ] the PR has been reviewed by the `staff-reviewer` agent, by CodeRabbit (or says why CodeRabbit was not available for a day), and then by the owner
 - [ ] `CHANGELOG.md` is updated via release-please

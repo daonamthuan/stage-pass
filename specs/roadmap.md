@@ -39,7 +39,7 @@ flowchart LR
 
 ## 2. Phases
 
-Each phase ends with a demonstrable milestone and a release tag. A phase is done only when its milestone is met **and** every merged spec in it satisfies the Definition of Done.
+Each phase after Phase 0 starts with a short design, `docs/design/phase-N.md`, that lists its stories; each story is one feature ([ADR 0006](../docs/adr/0006-one-story-per-feature.md)). Each phase ends with a demonstrable milestone and a release tag. A phase is done only when its milestone is met **and** every merged spec in it satisfies the Definition of Done.
 
 ### Phase 0 — Foundation · `v0.1.0`
 
