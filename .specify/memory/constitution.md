@@ -56,7 +56,7 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
 - **One task, one branch, one pull request:** every piece of work is a task `TASK-NNN` in [docs/tasks.md](../../docs/tasks.md), done on the branch `feature/NNN` and delivered whole ([ADR 0006](../../docs/adr/0006-one-story-per-feature.md)). Merged alone, it leaves CI green. Tasks that do not affect each other may run in parallel. Work that changes behaviour or architecture is a story with a spec and ACs. Fixes, chores and documents skip gate 1 and go through gate 2 without `/speckit-converge`.
 - **Branches:** always `feature/NNN`, with the number of the task. Branches are created manually; Spec Kit does not create them.
 - **`main`** is protected: changes go in through pull requests only, with linear history.
-- **Commits:** Conventional Commits referencing AC codes where relevant. A branch has at most two commits, the spec and then the contract, code and tests, and every correction is folded into the commit it corrects. After gate 1, a change to an AC, the contract or the data model needs a new approval. Pull requests are squash-merged, so `main` gets one commit per feature.
+- **Commits:** Conventional Commits referencing AC codes where relevant. A branch has at most two commits, the spec and then the contract, code and tests, and every correction is folded into the commit it corrects. After gate 1, a change to an AC, the contract or the data model needs a new approval. Pull requests are rebase-merged, so the commits of the branch land on `main` as they are.
 - **Code style:** all code, including generated code, follows [docs/coding-standards.md](../../docs/coding-standards.md). ESLint and Prettier enforce it in CI. Their configs are created in Phase 0.
 - **Decisions:** architectural decisions are recorded as ADRs in `docs/adr/NNNN-title.md`.
 - **Definition of Ready:**
@@ -82,4 +82,4 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
   - PATCH: wording or clarification only
 - Every plan's Constitution Check and every PR review verifies compliance. A deviation must be justified in the plan's Complexity Tracking table, or rejected.
 
-**Version**: 2.1.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-24
+**Version**: 2.1.2 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-24

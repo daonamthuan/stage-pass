@@ -31,7 +31,7 @@ TASK-NNN in docs/tasks.md       branch feature/NNN from the latest main
   → staff-reviewer              looks for everything else; for a risky task CodeRabbit too
                                 resolve their findings, then mark the PR ready
   ■ GATE 2: code                the owner reads the report and the diff, last
-  → squash-merge                after taking in the latest main, with CI green again; the PR sets the task to done
+  → rebase-merge                after taking in the latest main, with CI green again; the PR sets the task to done
 ```
 
 Rules:
@@ -118,6 +118,6 @@ AC-07.3 Given I hold A1 and do not pay, When 10 minutes pass,
 - **Code style:** follow [docs/coding-standards.md](docs/coding-standards.md) for every line of code you write or generate. Its rule IDs (e.g. `TS-ASYNC-001`) can be cited in reviews. ESLint and Prettier configs arrive in Phase 0. Until then, apply the rules by hand.
 - **Branches:** always `feature/NNN`, with the number of the task (`TASK-007` → `feature/007`). The kind of work shows in the commit type, not in the branch name.
 - **Commits:** Conventional Commits; reference AC codes where relevant, e.g. `feat(booking): release expired holds (AC-07.3)`.
-- **Commit size:** a branch has at most two commits, the spec and then the contract, code and tests. Fold every correction into the commit it corrects, at its place, also after a push or a review; never stack a commit that fixes an earlier one. Check that the tree is what you intended, then push with `git push --force-with-lease=feature/NNN:<sha last seen>`, or give the owner that command if your settings do not allow it, and say in the PR what changed. Never force push `main`. PRs are squash-merged ([ADR 0003](docs/adr/0003-commit-granularity.md), [ADR 0006](docs/adr/0006-one-story-per-feature.md)).
+- **Commit size:** a branch has at most two commits, the spec and then the contract, code and tests. Fold every correction into the commit it corrects, at its place, also after a push or a review; never stack a commit that fixes an earlier one. Check that the tree is what you intended, then push with `git push --force-with-lease=feature/NNN:<sha last seen>`, or give the owner that command if your settings do not allow it, and say in the PR what changed. Never force push `main`. PRs are rebase-merged, so these commits land on `main` as they are, with their messages ([ADR 0006](docs/adr/0006-one-story-per-feature.md)).
 - **Secrets:** never commit them. Commit only `.env.example` with placeholder values.
 - **Language:** all repository artifacts (code, specs, docs, commits) are written in English.
