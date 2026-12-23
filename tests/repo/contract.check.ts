@@ -1,4 +1,5 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import pg from 'pg';
 
 import { getFreePort } from './support/free-port.js';
 import { run } from './support/run.js';
@@ -77,5 +78,32 @@ describe('contract check (US-01)', () => {
 
     expect({ exitCode, output }).toMatchObject({ exitCode: 0 });
     expect(output).toContain('Logged in as the initial admin');
+  });
+
+  it('AC-01.15: does not send the admin password over plain HTTP to another machine', async () => {
+    const { exitCode, stderr } = await run(
+      'node scripts/contract-check.mjs --url http://api.example.test',
+      { env: INITIAL_ADMIN },
+    );
+
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain('needs an https:// URL');
+  });
+
+  it('AC-01.15: stops when the initial admin has lost the admin role', async () => {
+    const client = new pg.Client({ connectionString: database?.getConnectionUri() });
+    await client.connect();
+    try {
+      await client.query("UPDATE users SET role = 'customer' WHERE email = $1", [
+        INITIAL_ADMIN.INITIAL_ADMIN_EMAIL,
+      ]);
+    } finally {
+      await client.end();
+    }
+
+    const { exitCode, output } = await contractCheck(REAL_CONTRACT);
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain('no longer an admin');
   });
 });

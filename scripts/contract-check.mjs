@@ -22,6 +22,7 @@ const CONTAINER_CONTRACT = '/contract.yaml';
 const CONFIG = 'scripts/schemathesis.toml';
 const CONTAINER_CONFIG = '/schemathesis.toml';
 const DOCKER_MISSING_EXIT = 2;
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function parseArgs(argv) {
@@ -54,10 +55,40 @@ function dockerNetwork(url) {
     return { networkArgs: ['--network', 'host'], targetUrl: url };
   }
   const target = new URL(url);
-  if (['localhost', '127.0.0.1', '[::1]'].includes(target.hostname)) {
+  if (LOOPBACK_HOSTS.includes(target.hostname)) {
     target.hostname = 'host.docker.internal';
   }
   return { networkArgs: [], targetUrl: target.toString().replace(/\/$/, '') };
+}
+
+/** Keeps a path in the base URL, such as `/stagepass/`. */
+function endpoint(baseUrl, route) {
+  return `${baseUrl.replace(/\/+$/, '')}${route}`;
+}
+
+function assertSafeForCredentials(url) {
+  const { protocol, hostname } = new URL(url);
+  if (protocol !== 'https:' && !LOOPBACK_HOSTS.includes(hostname)) {
+    throw new Error(`${hostname} needs an https:// URL, because the check sends a password to it`);
+  }
+}
+
+async function requestJson(url, init) {
+  const response = await fetch(url, init);
+  if (!response.ok) {
+    throw new Error(`${new URL(url).pathname} answered ${String(response.status)}`);
+  }
+  return response.json();
+}
+
+async function logIn(url, email, password) {
+  const { accessToken } = await requestJson(endpoint(url, '/auth/login'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // Normalized like the seeded account; the API refuses a padded address over 320 characters.
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  });
+  return accessToken;
 }
 
 /** Without a token, protected endpoints only ever answer 401, so little of them is checked. */
@@ -69,17 +100,17 @@ async function authorizationArgs(url) {
     );
     return [];
   }
-  const response = await fetch(new URL('/auth/login', url), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+  assertSafeForCredentials(url);
+  const authorization = `Bearer ${await logIn(url, email, password)}`;
+  const { role } = await requestJson(endpoint(url, '/users/me'), {
+    headers: { Authorization: authorization },
   });
-  if (!response.ok) {
-    throw new Error(`the initial admin's login answered ${String(response.status)}`);
+  // Every privileged request would get a documented 403, and the check would pass.
+  if (role !== 'admin') {
+    throw new Error('the initial admin is no longer an admin; use a fresh database');
   }
-  const { accessToken } = await response.json();
   console.log('Logged in as the initial admin. The check creates accounts and changes roles.');
-  return ['--header', `Authorization: Bearer ${accessToken}`];
+  return ['--header', `Authorization: ${authorization}`];
 }
 
 async function main() {
