@@ -19,7 +19,7 @@
   If the title needs an "and", or there are more than about 7 acceptance
   scenarios, write a second task instead of a second story.
 
-  Codes: TASK-015 → story US-15 → AC-15.1, AC-15.2, … Existing codes are
+  Codes: TASK-042 → story US-42 → AC-42.1, AC-42.2, … Existing codes are
   never renumbered.
 -->
 

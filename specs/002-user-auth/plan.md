@@ -1,5 +1,7 @@
 # Implementation Plan: User Authentication and Roles
 
+> **Old document.** It is only the source for the specs of tasks 006 to 013 and is deleted after them (TASK-015). Do not implement from it: see [tasks.md](tasks.md).
+
 **Branch**: `feature/002` | **Date**: 2026-12-13 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `specs/002-user-auth/spec.md`

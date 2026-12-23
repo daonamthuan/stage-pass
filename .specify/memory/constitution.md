@@ -8,7 +8,7 @@ This file holds the non-negotiable principles and governance. Three companion do
 | --- | --- |
 | [specs/mission.md](../../specs/mission.md) | Vision, users and roles, core capabilities, order lifecycle, NFR-01–NFR-04, success criteria, non-goals |
 | [specs/tech-stack.md](../../specs/tech-stack.md) | Technology choices, cost policy, mandatory architecture patterns, engineering conventions |
-| [specs/roadmap.md](../../specs/roadmap.md) | Architecture migration stages, phases 0–7 with milestones, scope-cut order |
+| [specs/roadmap.md](../../specs/roadmap.md) | Phases 0–8 with their architecture and milestones, scope-cut order |
 
 After Phase 0, a command that works on a feature MUST also read the design of its phase, `docs/design/phase-N.md`.
 
@@ -17,7 +17,7 @@ If this file and a companion document disagree, the companion document holds the
 ## Core Principles
 
 ### I. Spec Is the Source of Truth
-No production code is written for a feature before the owner has approved its spec. The spec and the code share one pull request, and the spec comes first. Behaviour changes start with a spec change. A story is one task and has exactly one spec, in `specs/NNN-short-name/` with `spec.md`, `plan.md` and `tasks.md`, where NNN is the number of the task. Specs `001` and `002` are older and hold several stories ([ADR 0006](../../docs/adr/0006-one-story-per-feature.md)).
+No production code is written for a feature before the owner has approved its spec. The spec and the code share one pull request, and the spec comes first. Behaviour changes start with a spec change. A story is one task and has exactly one spec, in `specs/NNN-short-name/` with `spec.md`, `plan.md` and `tasks.md`, where NNN is the number of the task. Spec `001` is older and holds several stories ([ADR 0006](../../docs/adr/0006-one-story-per-feature.md)).
 
 ### II. Contract-First
 REST endpoints are defined in OpenAPI (`packages/contracts/openapi.yaml`) and events in AsyncAPI (`packages/contracts/asyncapi.yaml`) **before** they are implemented. Types and clients are generated from the contracts, never hand-written. CI fails if the implementation drifts from the contracts.
@@ -51,7 +51,7 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
 
 ## Development Workflow and Quality Gates
 
-- **Flow:** `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → draft PR → **gate 1:** the owner approves the spec → `/speckit-implement` → CI is green → **gate 2:** `/speckit-converge`, `staff-reviewer` and CodeRabbit, then the owner's review → merge.
+- **Flow:** `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → draft PR → **gate 1:** the owner approves the spec → `/speckit-implement` → CI is green → **gate 2:** `/speckit-converge` and `staff-reviewer`, for a risky task also CodeRabbit, then the owner's review → merge.
 - **Phase design:** every roadmap phase after Phase 0 starts with `docs/design/phase-N.md`, reviewed by an agent and then approved by the owner: shared entities, state machines, shared decisions and the ordered list of stories with what each one needs.
 - **One task, one branch, one pull request:** every piece of work is a task `TASK-NNN` in [docs/tasks.md](../../docs/tasks.md), done on the branch `feature/NNN` and delivered whole ([ADR 0006](../../docs/adr/0006-one-story-per-feature.md)). Merged alone, it leaves CI green. Tasks that do not affect each other may run in parallel. Work that changes behaviour or architecture is a story with a spec and ACs. Fixes, chores and documents skip gate 1 and go through gate 2 without `/speckit-converge`.
 - **Branches:** always `feature/NNN`, with the number of the task. Branches are created manually; Spec Kit does not create them.
@@ -69,7 +69,7 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
   - every AC that is not superseded has a passing test
   - CI is green: lint, format check, typecheck, tests and the contract check
   - docs and ADRs are updated
-  - the PR has been reviewed by the `staff-reviewer` agent, by CodeRabbit (or says why CodeRabbit was not available for a day), and then by the owner
+  - the PR has been reviewed by the `staff-reviewer` agent, for a risky task also by CodeRabbit, and then by the owner
   - `CHANGELOG.md` is updated via release-please
 
 ## Governance
@@ -82,4 +82,4 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
   - PATCH: wording or clarification only
 - Every plan's Constitution Check and every PR review verifies compliance. A deviation must be justified in the plan's Complexity Tracking table, or rejected.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-23
+**Version**: 2.1.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-23

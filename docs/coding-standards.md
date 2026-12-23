@@ -8,7 +8,7 @@ Each rule has an ID, a severity and an **Enforced by** line:
 
 - an ESLint rule, which fails CI
 - Prettier, which also fails CI (`format:check`)
-- **Review**, checked by the `staff-reviewer` agent, CodeRabbit and the owner
+- **Review**, checked by the `staff-reviewer` agent and the owner, and by CodeRabbit for risky tasks
 
 Severities:
 
@@ -344,7 +344,7 @@ The screen-name comments came from a Japanese-language project and don't apply h
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------- | ------- |
 | **Unit**             | One backend class or function (service, guard, state machine), with its dependencies faked                                                                                                                           | Jest                                                          | `apps/api/src/**/*.spec.ts`, next to the source file | Phase 0 |
 | **Integration**      | The API: HTTP request in, response and database state out                                                                                                                                                            | Jest + Supertest + Testcontainers (real Postgres/Redis/Kafka) | `apps/api/test/**/*.int-spec.ts`                     | Phase 0 |
-| **E2E**              | A user flow through the frontend and the API together, in a real browser                                                                                                                                             | Playwright                                                    | `apps/web/e2e/**/*.e2e.ts`                           | Phase 5 |
+| **E2E**              | A user flow through the frontend and the API together, in a real browser                                                                                                                                             | Playwright                                                    | `apps/web/e2e/**/*.e2e.ts`                           | Phase 3 |
 | **Repository check** | The repository and its tooling: runs real commands (quality gates on fixtures, workspace and compose commands, a smoke request to the built web app) and checks repository files (workflow, templates, line endings) | Jest, child processes                                         | `tests/repo/**/*.check.ts`                           | Phase 0 |
 
 Notes:
@@ -633,7 +633,7 @@ export default tseslint.config(
 
 It also allows PascalCase for functions (React components).
 
-When Playwright arrives in Phase 5, `apps/web/eslint.config.mjs` also adds `eslint-plugin-playwright` for `e2e/**/*.e2e.ts`:
+When Playwright arrives in Phase 3, `apps/web/eslint.config.mjs` also adds `eslint-plugin-playwright` for `e2e/**/*.e2e.ts`:
 
 ```js
 {
