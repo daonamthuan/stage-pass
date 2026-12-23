@@ -1,6 +1,6 @@
 # ADR 0003: One commit per part of the work, squash-merged
 
-- **Status**: Accepted, amended by [ADR 0006](0006-one-story-per-feature.md): a feature is one story, so its branch has a spec commit and one code commit. Folding corrections into them stays as decided here
+- **Status**: Accepted, amended by [ADR 0006](0006-one-story-per-feature.md): a feature is one story, so its branch has a spec commit and one code commit. Pull requests are rebase-merged instead of squash-merged. Folding corrections into the commits stays as decided here
 - **Date**: 2026-12-10
 - **Constitution**: 1.0.0 → 1.0.1 (PATCH), "Commits" rule in Development Workflow and Quality Gates
 
