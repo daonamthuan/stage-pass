@@ -84,4 +84,4 @@ CI runs `lint`, `format`, `typecheck`, `test` and `contract` as five separate re
 
 ## How we work
 
-The project follows Spec-Driven Development: every feature goes through `spec.md → plan.md → tasks.md → code + tests` under `specs/NNN-feature/`. See [CLAUDE.md](CLAUDE.md) for the workflow, Definition of Ready / Done and conventions.
+The project follows Spec-Driven Development: the work is listed as numbered tasks in [docs/tasks.md](docs/tasks.md), and every story goes through `spec.md → plan.md → tasks.md → code + tests` under `specs/NNN-short-name/`. See [CLAUDE.md](CLAUDE.md) for the workflow, Definition of Ready / Done and conventions.

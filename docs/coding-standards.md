@@ -8,7 +8,7 @@ Each rule has an ID, a severity and an **Enforced by** line:
 
 - an ESLint rule, which fails CI
 - Prettier, which also fails CI (`format:check`)
-- **Review**, checked in self-review and CodeRabbit review
+- **Review**, checked by the `staff-reviewer` agent, CodeRabbit and the owner
 
 Severities:
 

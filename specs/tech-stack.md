@@ -84,16 +84,16 @@ Each pattern is mandatory from the phase that introduces it in the [roadmap](roa
 | **Correlation ID**            | Created at the gateway (or taken from `X-Correlation-Id`), then propagated through HTTP headers, Kafka headers, logs and traces.                                          |
 | **Order state machine**       | `pending → held → paid → confirmed`, with terminal `expired` / `cancelled` (see [mission.md](mission.md#order-lifecycle)). Transitions are explicit and tested.           |
 
-Data models (tables, columns, indexes) are **not** fixed here. Each feature's `plan.md` designs them.
+Data models are **not** fixed here. The phase design (`docs/design/phase-N.md`) sets the shared entities, their relations and their state machines. Each feature's `plan.md` designs the tables, columns and indexes it needs within that.
 
 ## 4. Engineering conventions
 
 ### Git and GitHub
 
-- **Branches:** `feature/NNN`, where `NNN` is the feature spec number. For example, `feature/007` ↔ `specs/007-seat-hold/`. Use `fix/NNN` for fixes against a spec and `chore/<short-name>` for work that isn't tied to a spec.
+- **Branches:** always `feature/NNN`, where `NNN` is the number of the task in [docs/tasks.md](../docs/tasks.md). For example, `TASK-007` ↔ `feature/007`.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/), e.g. `feat(booking): hold seats with Redis lock (AC-07.2)`.
-- **`main` is protected:** changes go in through a PR only, with green CI required.
-- **Board:** GitHub Projects Kanban, Backlog → Ready → In Progress → Review → Done.
+- **`main` is protected:** changes go in through a PR only, and the five CI checks (`lint`, `format`, `typecheck`, `test`, `contract`) are required.
+- **Tasks:** [docs/tasks.md](../docs/tasks.md) is the only list of work.
 - **Releases:** release-please tags `v0.x.0` at the end of each phase and `v1.0.0` at the final release. `CHANGELOG.md` is generated from the commits.
 
 ### Environments

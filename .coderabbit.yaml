@@ -15,9 +15,9 @@ reviews:
     - '!**/pnpm-lock.yaml'
     - '!**/generated/**'
     - '!**/dist/**'
-    # Spec Kit's vendored files; .specify/memory (the constitution) stays in review.
+    # Spec Kit's vendored files; .specify/memory and .specify/templates/overrides stay in review.
     - '!.specify/scripts/**'
-    - '!.specify/templates/**'
+    - '!.specify/templates/*'
     - '!.specify/integrations/**'
     - '!.specify/workflows/**'
     - '!.specify/*.json'

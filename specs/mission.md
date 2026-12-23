@@ -68,7 +68,7 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-Terminal states: `confirmed`, `expired`, `cancelled`. Every move into `expired` or `cancelled` releases the seats (this is the compensation step). The exact transition table is defined in the order feature spec.
+Terminal states: `confirmed`, `expired`, `cancelled`. Every move into `expired` or `cancelled` releases the seats (this is the compensation step). The exact transition table is defined in the phase design, and each story's spec covers the transitions it adds.
 
 ## 4. Non-functional requirements
 
@@ -99,9 +99,9 @@ Design choices that affect these targets, such as the seat-locking strategy, are
 
 ## 6. Guiding principles
 
-1. **The spec is the source of truth.** No code is written for a feature whose spec is not merged. To change behaviour, change the spec first.
+1. **The spec is the source of truth.** No code is written for a feature before the owner has approved its spec. To change behaviour, change the spec first.
 2. **Contract-first.** REST endpoints are defined in OpenAPI and events in AsyncAPI _before_ implementation. Types and clients are generated from the contracts, and CI checks that the code still matches them.
-3. **Every acceptance criterion is tested.** ACs are written as Given/When/Then and carry a code `AC-NN.M`. Each AC has at least one test whose name includes that code, and the test must pass before merge. Test-first is recommended for concurrency and saga behaviour.
+3. **Every acceptance criterion is tested.** ACs are written as Given/When/Then and carry a code `AC-NN.M`. Each AC has at least one test whose name includes that code, and the test must pass before merge, unless a later feature has superseded the AC. Test-first is recommended for concurrency and saga behaviour.
 4. **Correctness over performance.** Optimise only after correctness is proven and measured.
 5. **Modular monolith first.** Start as one NestJS application with clear module boundaries. Split into services only when the roadmap says so.
 6. **One state machine per aggregate.** Order (and seat/payment) state changes go through explicit, tested transitions.
@@ -113,7 +113,7 @@ Design choices that affect these targets, such as the seat-locking strategy, are
 
 - Splitting into microservices before the roadmap's service-split phase.
 - Spending time polishing the UI beyond the core purchase flow (browse → pick seats → hold → pay → ticket).
-- Huge, unreviewable commits. Commit small and often.
+- Huge, unreviewable pull requests. Keep every story small.
 - Skipping tests.
 - Committing secrets. Use `.env.example`; real secrets live in GitHub Secrets.
 - Adopting paid managed services (e.g. RDS, MSK) before the scale or the operational load justifies the cost. Start with self-hosted open-source components and switch through an ADR when the numbers support it.

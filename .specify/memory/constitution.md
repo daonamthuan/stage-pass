@@ -10,18 +10,20 @@ This file holds the non-negotiable principles and governance. Three companion do
 | [specs/tech-stack.md](../../specs/tech-stack.md) | Technology choices, cost policy, mandatory architecture patterns, engineering conventions |
 | [specs/roadmap.md](../../specs/roadmap.md) | Architecture migration stages, phases 0–7 with milestones, scope-cut order |
 
+After Phase 0, a command that works on a feature MUST also read the design of its phase, `docs/design/phase-N.md`.
+
 If this file and a companion document disagree, the companion document holds the detail and this file holds the principle. Fix the inconsistency through an amendment.
 
 ## Core Principles
 
 ### I. Spec Is the Source of Truth
-No production code is written for a feature whose spec is not merged. Behaviour changes start with a spec change. Every feature lives in `specs/NNN-feature-name/` with `spec.md`, `plan.md` and `tasks.md`.
+No production code is written for a feature before the owner has approved its spec. The spec and the code share one pull request, and the spec comes first. Behaviour changes start with a spec change. A story is one task and has exactly one spec, in `specs/NNN-short-name/` with `spec.md`, `plan.md` and `tasks.md`, where NNN is the number of the task. Specs `001` and `002` are older and hold several stories ([ADR 0006](../../docs/adr/0006-one-story-per-feature.md)).
 
 ### II. Contract-First
 REST endpoints are defined in OpenAPI (`packages/contracts/openapi.yaml`) and events in AsyncAPI (`packages/contracts/asyncapi.yaml`) **before** they are implemented. Types and clients are generated from the contracts, never hand-written. CI fails if the implementation drifts from the contracts.
 
 ### III. Every Acceptance Criterion Is Tested (NON-NEGOTIABLE)
-Acceptance criteria are written as Given/When/Then and carry a code `AC-NN.M` (feature `007` → `AC-07.1`). Each AC has at least one test whose name contains its code, and that test MUST pass before merge. Writing tests before or after the code is allowed. Test-first is recommended for concurrency and saga behaviour. Concurrency tests run against real Postgres/Redis/Kafka (Testcontainers); never mock the database in them.
+Acceptance criteria are written as Given/When/Then and carry a code `AC-NN.M` (feature `007` → `AC-07.1`). Each AC has at least one test whose name contains its code, and that test MUST pass before merge. The only exception is an AC that a later feature replaces: it is marked as superseded in its spec, and its test is removed in the pull request that replaces it. Writing tests before or after the code is allowed. Test-first is recommended for concurrency and saga behaviour. Concurrency tests run against real Postgres/Redis/Kafka (Testcontainers); never mock the database in them.
 
 ### IV. Correctness Before Performance (NON-NEGOTIABLE)
 A seat is sold at most once and a customer is never charged twice, under any load (NFR-01). No optimisation may weaken these guarantees. Performance work starts only after correctness is proven and measured.
@@ -49,22 +51,25 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
 
 ## Development Workflow and Quality Gates
 
-- **Flow:** `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement` → PR → review → merge.
-- **Branches:** `feature/NNN` (NNN = spec number), `fix/NNN`, `chore/<short-name>`. Branches are created manually; Spec Kit does not create them.
+- **Flow:** `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → draft PR → **gate 1:** the owner approves the spec → `/speckit-implement` → CI is green → **gate 2:** `/speckit-converge`, `staff-reviewer` and CodeRabbit, then the owner's review → merge.
+- **Phase design:** every roadmap phase after Phase 0 starts with `docs/design/phase-N.md`, reviewed by an agent and then approved by the owner: shared entities, state machines, shared decisions and the ordered list of stories with what each one needs.
+- **One task, one branch, one pull request:** every piece of work is a task `TASK-NNN` in [docs/tasks.md](../../docs/tasks.md), done on the branch `feature/NNN` and delivered whole ([ADR 0006](../../docs/adr/0006-one-story-per-feature.md)). Merged alone, it leaves CI green. Tasks that do not affect each other may run in parallel. Work that changes behaviour or architecture is a story with a spec and ACs. Fixes, chores and documents skip gate 1 and go through gate 2 without `/speckit-converge`.
+- **Branches:** always `feature/NNN`, with the number of the task. Branches are created manually; Spec Kit does not create them.
 - **`main`** is protected: changes go in through pull requests only, with linear history.
-- **Commits:** Conventional Commits referencing AC codes where relevant. A feature branch reads as a few focused commits, one per part of the work (setup, each user story); follow-ups are amended into their part's commit. Pull requests are squash-merged, so `main` gets one commit per feature.
+- **Commits:** Conventional Commits referencing AC codes where relevant. A branch has at most two commits, the spec and then the contract, code and tests, and every correction is folded into the commit it corrects. After gate 1, a change to an AC, the contract or the data model needs a new approval. Pull requests are squash-merged, so `main` gets one commit per feature.
 - **Code style:** all code, including generated code, follows [docs/coding-standards.md](../../docs/coding-standards.md). ESLint and Prettier enforce it in CI. Their configs are created in Phase 0.
 - **Decisions:** architectural decisions are recorded as ADRs in `docs/adr/NNNN-title.md`.
 - **Definition of Ready:**
   - every AC has a code
-  - the required endpoints and events exist in the contracts
+  - new or changed endpoints and events are designed in the feature's `contracts/`
   - no `[NEEDS CLARIFICATION]` markers remain
-  - `plan.md` and `tasks.md` exist
+  - `plan.md` and `tasks.md` exist, and the findings of `/speckit-analyze` are resolved
+  - the owner has approved the spec, plan and tasks in a comment on the pull request
 - **Definition of Done:**
-  - every AC has a passing test
+  - every AC that is not superseded has a passing test
   - CI is green: lint, format check, typecheck, tests and the contract check
   - docs and ADRs are updated
-  - the PR has been self-reviewed and reviewed by CodeRabbit
+  - the PR has been reviewed by the `staff-reviewer` agent, by CodeRabbit (or says why CodeRabbit was not available for a day), and then by the owner
   - `CHANGELOG.md` is updated via release-please
 
 ## Governance
@@ -77,4 +82,4 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
   - PATCH: wording or clarification only
 - Every plan's Constitution Check and every PR review verifies compliance. A deviation must be justified in the plan's Complexity Tracking table, or rejected.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-10
+**Version**: 2.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-23
