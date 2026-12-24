@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events with reserved seating — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place; features start with authentication.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account; logging in comes next.
 
 ## Prerequisites
 
@@ -26,8 +26,11 @@ pnpm install
 Copy-Item .env.example .env
 Copy-Item apps/api/.env.example apps/api/.env
 pnpm infra:up
+pnpm --filter @stagepass/api run prisma migrate deploy
 pnpm build
 ```
+
+The migrate step creates the database tables. Run it again whenever a pull brings a new migration: without it, the API starts and registering answers with a 500.
 
 Then start the apps, each in its own terminal:
 
@@ -43,6 +46,14 @@ pnpm --filter @stagepass/web start
 - Web: http://localhost:3001
 
 [quickstart.md](specs/001-monorepo-foundation/quickstart.md) walks through every step with the expected results.
+
+### Register an account
+
+```powershell
+'{"email":"ana@example.com","password":"correct-horse-1"}' | curl.exe -i -H "Content-Type: application/json" --data "@-" http://localhost:3000/auth/register
+```
+
+The API answers 201 with the ID, email and role of the new account. The same email again gets 409 with `"code":"EMAIL_ALREADY_REGISTERED"`.
 
 ## Environment files
 
@@ -70,6 +81,8 @@ All run from the repository root.
 | `pnpm typecheck`                                    | TypeScript, every package                                                            |
 | `pnpm contract:check`                               | Schemathesis against a running API (default http://localhost:3000; needs Docker)     |
 | `pnpm --filter @stagepass/api run prisma <command>` | Prisma CLI with `apps/api/.env` loaded                                               |
+
+`pnpm contract:check` registers accounts, so point it at an API whose database you can throw away.
 
 CI runs `lint`, `format`, `typecheck`, `test` and `contract` as five separate required checks on every pull request.
 

@@ -52,7 +52,7 @@ As a visitor, I want to create an account with my email address and a password, 
 - **FR-002**: Email addresses MUST be unique. They are compared, stored and returned in lower case and without spaces around them, and the database guarantees the uniqueness, also for registrations at the same moment (AC-07.2, AC-07.6).
 - **FR-003**: An email address MUST be valid and at most 254 characters long after the spaces around it are removed, and at most 320 as sent. A password MUST be 8 to 128 characters long, counted as sent. There are no other rules for a password (AC-07.3).
 - **FR-004**: A password MUST be stored only as a slow, salted hash that cannot be turned back into the password. Two Unicode forms of the same text MUST count as the same password (AC-07.5, AC-07.7).
-- **FR-005**: Passwords and their hashes MUST NOT appear in a log line or an answer, also not through an error of the database. As a safety net, the logger MUST hide the value of any field called `password` or `passwordHash` (AC-07.5).
+- **FR-005**: Passwords and their hashes MUST NOT appear in a log line or an answer, also not through an error of the database. As a safety net, the logger MUST hide the value of any field called `password`, which is also the name of the column that holds the hash (AC-07.5).
 - **FR-006**: This story adds one code to those of feature 006 (AC-07.2):
 
   | Code                       | Status | Meaning                                   |
@@ -77,6 +77,7 @@ As a visitor, I want to create an account with my email address and a password, 
 - Giving everyone who registers the same answer and sending the rest by email: a story of Phase 4, when the platform can send email. It replaces AC-07.1 and AC-07.2. An account can then log in only after its email address is confirmed, because otherwise a try to log in would tell what the answer hides. The registration page of Phase 3 should expect this change.
 - Resetting or changing a password. This has no task yet and needs email too.
 - Limiting how often someone can register: Phase 2, together with Redis.
+- A password that a caller puts in the address, such as `/auth/register?password=…`: the request line logs the address as it was sent. TASK-013 decides about it, as in feature 006.
 - A registration page: Phase 3.
 
 ## Assumptions

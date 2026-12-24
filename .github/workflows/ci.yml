@@ -120,6 +120,7 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-${{ github.job }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm --filter @stagepass/api prisma migrate deploy
       - name: Start the API and wait for liveness
         run: |
           nohup pnpm --filter @stagepass/api start > api.log 2>&1 &

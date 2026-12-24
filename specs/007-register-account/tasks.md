@@ -21,28 +21,28 @@
 - [ ] TASK-007 Register an account, in `apps/api/src/auth/` and `apps/api/src/users/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over [contracts/openapi.yaml](contracts/openapi.yaml), which adds `POST /auth/register` and the shared error answers; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over [contracts/openapi.yaml](contracts/openapi.yaml), which adds `POST /auth/register` and the shared error answers; then generate and build the types
 
   Tests (take them from `feature/002-impl` where they exist, and replace the old codes):
-  - [ ] `apps/api/test/support/database.ts`: `startDatabase()`, a Postgres container with the migrations applied
-  - [ ] `apps/api/test/auth/register.int-spec.ts`: AC-07.1 to AC-07.7, as the plan lists them under "Tests"
-  - [ ] `apps/api/src/auth/auth.schemas.spec.ts`: AC-07.3 at the exact limits of the contract, and the edge cases about spaces, counting and unusual addresses
-  - [ ] `apps/api/src/auth/password-hasher.spec.ts`: AC-07.5 for the parameters of SEC-DATA-001 and the salt
-  - [ ] `apps/api/src/logging/redacted-paths.spec.ts`: AC-07.5 for the hidden fields, at both levels
+  - [x] `apps/api/test/support/database.ts`: `startDatabase()`, a Postgres container with the migrations applied
+  - [x] `apps/api/test/auth/register.int-spec.ts`: AC-07.1 to AC-07.7, as the plan lists them under "Tests"
+  - [x] `apps/api/src/auth/auth.schemas.spec.ts`: AC-07.3 at the exact limits of the contract, and the edge cases about spaces, counting and unusual addresses
+  - [x] `apps/api/src/auth/password-hasher.spec.ts`: AC-07.5 for the parameters of SEC-DATA-001 and the salt
+  - [x] `apps/api/src/logging/redacted-paths.spec.ts`: AC-07.5 for the hidden fields, at both levels
 
   Then build:
-  - [ ] `apps/api/package.json` and `pnpm-workspace.yaml`: add `argon2`, with its install script denied
-  - [ ] `apps/api/prisma/schema.prisma` and the first migration, `users` (plan, "Table `users`")
-  - [ ] `apps/api/src/logging/redacted-paths.ts`, used in `logging.module.ts` (plan, "What the logger hides")
-  - [ ] `apps/api/src/common/errors/problem.exception.ts`: `EmailAlreadyRegisteredException` (FR-006)
-  - [ ] `apps/api/src/users/`: `email.ts`, `user-account.ts`, `users.repository.ts` and `users.module.ts` (FR-002)
-  - [ ] `apps/api/src/auth/`: `password-policy.ts`, `password-hasher.ts` and `auth.schemas.ts` (FR-003, FR-004)
-  - [ ] `apps/api/src/auth/`: `registration.service.ts`, `auth.controller.ts` and `auth.module.ts`; import the module in `apps/api/src/app.module.ts` (FR-001)
-  - [ ] `.github/workflows/ci.yml`: apply the migrations in the `contract` job before the API starts
-  - [ ] `tests/repo/contract.check.ts`: apply the migrations before the API starts (plan, "Migrations")
+  - [x] `apps/api/package.json` and `pnpm-workspace.yaml`: add `argon2`, with its install script denied
+  - [x] `apps/api/prisma/schema.prisma` and the first migration, `users` (plan, "Table `users`")
+  - [x] `apps/api/src/logging/redacted-paths.ts`, used in `logging.module.ts` (plan, "What the logger hides")
+  - [x] `apps/api/src/common/errors/problem.exception.ts`: `EmailAlreadyRegisteredException` (FR-006)
+  - [x] `apps/api/src/users/`: `email.ts`, `user-account.ts`, `users.repository.ts` and `users.module.ts` (FR-002)
+  - [x] `apps/api/src/auth/`: `password-policy.ts`, `password-hasher.ts` and `auth.schemas.ts` (FR-003, FR-004)
+  - [x] `apps/api/src/auth/`: `registration.service.ts`, `auth.controller.ts` and `auth.module.ts`; import the module in `apps/api/src/app.module.ts` (FR-001)
+  - [x] `.github/workflows/ci.yml`: apply the migrations in the `contract` job before the API starts
+  - [x] `tests/repo/contract.check.ts`: apply the migrations before the API starts (plan, "Migrations")
 
   Finish:
-  - [ ] `README.md` and `specs/001-monorepo-foundation/quickstart.md`: the migration step, how to register, and that `pnpm contract:check` creates accounts (SC-003)
-  - [ ] `docs/tasks.md`: set TASK-007 to `done`
-  - [ ] Run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, and `pnpm contract:check` against the running API
+  - [x] `README.md` and `specs/001-monorepo-foundation/quickstart.md`: the migration step, how to register, and that `pnpm contract:check` creates accounts (SC-003)
+  - [x] `docs/tasks.md`: set TASK-007 to `done`
+  - [x] Run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, and `pnpm contract:check` against the running API
   - [ ] Do "Check it yourself" by hand

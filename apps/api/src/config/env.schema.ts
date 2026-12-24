@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import {
+  VALIDATION_MESSAGES,
+  validationMessage,
+} from '../common/validation/validation-messages.js';
+
 // Error messages never contain the values, which may be secrets.
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'] as const;
@@ -51,21 +56,10 @@ function isPostgresUrl(value: string): boolean {
 
 const envSchema = z
   .object({
-    DATABASE_URL: z
-      .string({ error: 'is required' })
-      .refine(isPostgresUrl, { error: 'must be a postgresql:// URL with a host' }),
-    API_PORT: z.coerce
-      .number({ error: 'must be a whole number' })
-      .int({ error: 'must be a whole number' })
-      .min(1, { error: `must be between 1 and ${String(MAX_PORT)}` })
-      .max(MAX_PORT, { error: `must be between 1 and ${String(MAX_PORT)}` })
-      .default(DEFAULT_API_PORT),
-    LOG_LEVEL: z
-      .enum(LOG_LEVELS, { error: `must be one of ${LOG_LEVELS.join(', ')}` })
-      .default('info'),
-    NODE_ENV: z
-      .enum(NODE_ENVS, { error: `must be one of ${NODE_ENVS.join(', ')}` })
-      .default('development'),
+    DATABASE_URL: z.string().refine(isPostgresUrl, { error: VALIDATION_MESSAGES.postgresUrl }),
+    API_PORT: z.coerce.number().int().min(1).max(MAX_PORT).default(DEFAULT_API_PORT),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+    NODE_ENV: z.enum(NODE_ENVS).default('development'),
   })
   .transform((env): AppConfig => ({
     databaseUrl: env.DATABASE_URL,
@@ -75,7 +69,7 @@ const envSchema = z
   }));
 
 export function parseEnv(env: Readonly<Record<string, string | undefined>>): AppConfig {
-  const result = envSchema.safeParse(env);
+  const result = envSchema.safeParse(env, { error: validationMessage });
   if (!result.success) {
     throw new EnvValidationError(
       result.error.issues.map((issue) => ({

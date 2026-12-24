@@ -4,7 +4,8 @@ info:
   version: 0.1.0
   description: >-
     StagePass public REST API. Every 4xx and 5xx response, except the readiness check's 503,
-    is a `Problem` (ADR 0005).
+    is a `Problem` (ADR 0005). Any operation can also answer 500 INTERNAL_ERROR. No operation
+    lists it, because the contract check accepts every status that is listed (ADR 0001).
     packages/contracts/openapi.yaml is the source of truth for the running API. A story's
     specs/NNN-*/contracts/openapi.yaml is its approved proposal.
 servers:
@@ -13,6 +14,8 @@ servers:
 tags:
   - name: health
     description: Liveness and readiness checks for operators and orchestrators.
+  - name: auth
+    description: Accounts and how to get into them.
 paths:
   /health/live:
     get:
@@ -72,7 +75,82 @@ paths:
                   database:
                     status: down
                     error: unreachable
+  /auth/register:
+    post:
+      operationId: register
+      summary: Register a customer account
+      description: >-
+        Creates an account with the customer role. It does not log the caller in
+        (AC-07.1 to AC-07.4).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              email: ana@example.com
+              password: correct-horse-1
+      responses:
+        '201':
+          description: The account was created.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: >-
+            An account with this email exists already. Code EMAIL_ALREADY_REGISTERED.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
 components:
+  responses:
+    BadRequest:
+      description: >-
+        VALIDATION_FAILED: the body is not valid JSON or breaks a rule, and `errors` names each
+        invalid field. REQUEST_REJECTED: a compressed body cannot be unpacked.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: The body is larger than 100 KB. Code PAYLOAD_TOO_LARGE.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnsupportedMediaType:
+      description: >-
+        The character set or compression of the body is not supported. Code REQUEST_REJECTED.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   headers:
     XCorrelationId:
       description: >-
@@ -135,6 +213,42 @@ components:
         message:
           type: string
           description: What is wrong with the field. Never repeats the rejected value.
+    Role:
+      type: string
+      enum: [customer, organizer, admin]
+    UserAccount:
+      type: object
+      additionalProperties: false
+      required: [id, email, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          description: Trimmed and in lower case, which can differ from what was sent.
+        role:
+          $ref: '#/components/schemas/Role'
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: >-
+            Surrounding spaces are removed and letters become lower case. The result must be an
+            email address of at most 254 characters. There is no `format: email` here, because
+            an address with spaces around it is accepted.
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: >-
+            Any characters, counted as sent. Two Unicode forms of the same text are the same
+            password. Never returned and never logged.
     LivenessResponse:
       type: object
       additionalProperties: false
