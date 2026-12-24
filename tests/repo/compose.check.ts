@@ -4,7 +4,7 @@ import pg from 'pg';
 
 import { readEnvFile } from './support/env-file.js';
 import { getFreePort } from './support/free-port.js';
-import { run } from './support/run.js';
+import { expectSuccess, run } from './support/run.js';
 
 // Uses its own Compose project and a free port, so it never touches a developer's stack.
 
@@ -20,10 +20,7 @@ describe('local infrastructure (US-01)', () => {
   const project = `sp-check-${randomUUID().slice(0, 8)}`;
 
   afterAll(async () => {
-    const down = await run(`docker compose -p ${project} down -v`);
-    if (down.exitCode !== 0) {
-      throw new Error(`docker compose down failed for ${project}:\n${down.stderr}`);
-    }
+    expectSuccess(await run(`docker compose -p ${project} down -v`));
   });
 
   it('AC-01.5: one command starts Postgres from the example settings, and it accepts connections', async () => {
@@ -32,7 +29,7 @@ describe('local infrastructure (US-01)', () => {
     env.POSTGRES_PORT = String(port);
 
     const up = await run(`docker compose -p ${project} up -d --wait`, { env });
-    expect(up.exitCode).toBe(0);
+    expectSuccess(up);
 
     const client = new pg.Client({
       host: '127.0.0.1',

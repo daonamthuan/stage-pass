@@ -1,12 +1,8 @@
-import { run } from './support/run.js';
+import { outputOf, run } from './support/run.js';
 
 // The real gates ignore the fixtures, so each check points its tool at one explicitly.
 
 const FIXTURES = 'tests/repo/fixtures';
-
-function outputOf(result: { stdout: string; stderr: string }): string {
-  return `${result.stdout}\n${result.stderr}`;
-}
 
 describe('quality gates (US-01)', () => {
   it('AC-01.11: lint fails on a coding-standard violation and names the file and rule', async () => {

@@ -8,13 +8,14 @@ const shared = {
   moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
 } satisfies Config;
 
+// No `<rootDir>` in `testMatch`: on Windows it never matches below a dot folder (`.claude/`).
 const config: Config = {
   projects: [
-    { ...shared, displayName: 'unit', testMatch: ['<rootDir>/src/**/*.spec.ts'] },
+    { ...shared, displayName: 'unit', testMatch: ['**/src/**/*.spec.ts'] },
     {
       ...shared,
       displayName: 'integration',
-      testMatch: ['<rootDir>/test/**/*.int-spec.ts'],
+      testMatch: ['**/test/**/*.int-spec.ts'],
       setupFilesAfterEnv: ['<rootDir>/test/setup-integration.ts'],
     },
   ],

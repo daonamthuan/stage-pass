@@ -139,7 +139,10 @@ export default tseslint.config(
       ...jest.configs['flat/recommended'].rules,
       'jest/no-focused-tests': 'error',
       'jest/valid-title': 'error',
-      'jest/expect-expect': ['warn', { assertFunctionNames: ['expect', 'expectProblem'] }],
+      'jest/expect-expect': [
+        'warn',
+        { assertFunctionNames: ['expect', 'expectProblem', 'expectSuccess'] },
+      ],
       '@typescript-eslint/unbound-method': 'off',
       'jest/unbound-method': 'error',
       '@typescript-eslint/no-unsafe-assignment': 'warn',
