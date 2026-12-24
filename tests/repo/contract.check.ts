@@ -1,7 +1,7 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 
 import { getFreePort } from './support/free-port.js';
-import { run } from './support/run.js';
+import { expectSuccess, outputOf, run, type RunResult } from './support/run.js';
 import { type RunningServer, startServer } from './support/server.js';
 
 // `test:repo` builds every package first, so `apps/api/dist/main.js` exists.
@@ -14,9 +14,8 @@ describe('contract check (US-01)', () => {
   let api: RunningServer | undefined;
   let apiUrl: string;
 
-  async function contractCheck(contract: string): Promise<{ exitCode: number; output: string }> {
-    const result = await run(`node scripts/contract-check.mjs --url ${apiUrl} ${contract}`);
-    return { exitCode: result.exitCode, output: `${result.stdout}\n${result.stderr}` };
+  async function contractCheck(contract: string): Promise<RunResult> {
+    return run(`node scripts/contract-check.mjs --url ${apiUrl} ${contract}`);
   }
 
   beforeAll(async () => {
@@ -40,17 +39,18 @@ describe('contract check (US-01)', () => {
   });
 
   it('AC-01.15: fails and reports the mismatch when the API no longer matches the contract', async () => {
-    const { exitCode, output } = await contractCheck(DRIFTED_CONTRACT);
+    const result = await contractCheck(DRIFTED_CONTRACT);
 
-    expect(exitCode).not.toBe(0);
+    expect(result.exitCode).not.toBe(0);
+    const output = outputOf(result);
     // The drifted contract dropped `checks` from the readiness response.
     expect(output).toContain('/health/ready');
     expect(output).toContain("'checks' was unexpected");
   });
 
   it('AC-01.15: passes when the API matches the real contract (control)', async () => {
-    const { exitCode, output } = await contractCheck(REAL_CONTRACT);
+    const result = await contractCheck(REAL_CONTRACT);
 
-    expect({ exitCode, output }).toMatchObject({ exitCode: 0 });
+    expectSuccess(result);
   });
 });

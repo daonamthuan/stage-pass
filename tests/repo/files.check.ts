@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { readEnvFile } from './support/env-file.js';
-import { REPO_ROOT, run } from './support/run.js';
+import { expectSuccess, REPO_ROOT, run } from './support/run.js';
 
 function readRepoFile(file: string): string {
   return readFileSync(path.join(REPO_ROOT, file), 'utf8');
@@ -17,7 +17,7 @@ function severityOf(setting: unknown): unknown {
 /** Leaves out rules turned down to `warn` or `off`, so weakened enforcement fails the checks. */
 async function eslintErrorRulesFor(file: string): Promise<string[]> {
   const result = await run(`pnpm exec eslint --print-config ${file}`);
-  expect(result.exitCode).toBe(0);
+  expectSuccess(result);
   const config = JSON.parse(result.stdout) as { rules?: Record<string, unknown> };
   return Object.entries(config.rules ?? {})
     .filter(([, setting]) => ERROR_SEVERITIES.includes(severityOf(setting)))
@@ -36,7 +36,7 @@ describe('files and style (US-01)', () => {
     expect(readRepoFile('.gitattributes')).toMatch(/^\* text=auto eol=lf$/m);
 
     const result = await run('git ls-files --eol');
-    expect(result.exitCode).toBe(0);
+    expectSuccess(result);
     // `i/mixed` counts too: a file committed before `.gitattributes` can keep some CRLF lines.
     const notLfFiles = result.stdout
       .split('\n')
@@ -46,7 +46,7 @@ describe('files and style (US-01)', () => {
 
   it('AC-01.19: the format check passes and leaves generated, vendored and owned files alone', async () => {
     const result = await run('pnpm exec prettier --check .');
-    expect(result.exitCode).toBe(0);
+    expectSuccess(result);
 
     const ignored = readRepoFile('.prettierignore')
       .split(/\r?\n/)

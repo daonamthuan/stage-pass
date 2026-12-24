@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { REPO_ROOT, run } from './support/run.js';
+import { expectSuccess, REPO_ROOT, run } from './support/run.js';
 
 const WORKSPACE_FOLDERS = ['apps', 'packages', 'tests'];
 
@@ -34,14 +34,14 @@ describe('workspace (US-01)', () => {
     const before = readFileSync(lockfile, 'utf8');
 
     const install = await run('pnpm install --frozen-lockfile');
-    expect(install.exitCode).toBe(0);
+    expectSuccess(install);
 
     expect(readFileSync(lockfile, 'utf8')).toBe(before);
   });
 
   it('AC-01.2: the root build builds the contracts package, the API and the web app', async () => {
     const build = await run('pnpm exec turbo run build');
-    expect(build.exitCode).toBe(0);
+    expectSuccess(build);
 
     for (const output of [
       'packages/contracts/dist/index.js',
@@ -64,7 +64,7 @@ describe('workspace (US-01)', () => {
     const test = await run(
       'pnpm exec turbo run test --no-color --log-order=stream --log-prefix=task',
     );
-    expect(test.exitCode).toBe(0);
+    expectSuccess(test);
     for (const name of withTests) {
       expect(test.stdout).toMatch(new RegExp(`^${escapeRegExp(name)}:test: `, 'm'));
     }
@@ -74,10 +74,10 @@ describe('workspace (US-01)', () => {
   it('AC-01.4: an unchanged rebuild reuses every cached result', async () => {
     const command = 'pnpm exec turbo run build --filter=@stagepass/contracts --no-color';
     const first = await run(`${command} --force`);
-    expect(first.exitCode).toBe(0);
+    expectSuccess(first);
 
     const second = await run(command);
-    expect(second.exitCode).toBe(0);
+    expectSuccess(second);
     expect(second.stdout).toContain('FULL TURBO');
 
     process.stdout.write(
