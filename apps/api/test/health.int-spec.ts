@@ -9,11 +9,14 @@ import type { components } from '@stagepass/contracts';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import request from 'supertest';
 
+import { APP_CONFIG } from '../src/config/config.module.js';
+import type { AppConfig } from '../src/config/env.schema.js';
 import {
   POOL_CONNECTION_TIMEOUT_MS,
   POOL_MAX,
   PrismaService,
   QUERY_TIMEOUT_MS,
+  TRANSACTION_TIMEOUT_MS,
 } from '../src/database/prisma.service.js';
 import { startApp } from './support/app.js';
 import { toDatabaseUrl } from './support/database.js';
@@ -152,21 +155,31 @@ describe('health checks (US-01)', () => {
   });
 
   it('FR-008: queries that outlive the pool query timeout fail and give back every connection', async () => {
-    const startedAt = performance.now();
+    const config = app.get<AppConfig>(APP_CONFIG, { strict: false });
+    // Without its own limit, Postgres never ends these queries before the client does.
+    const clientLimitOnly = new PrismaService({
+      ...config,
+      databaseUrl: `${config.databaseUrl}?options=-c%20transaction_timeout%3D0`,
+    });
+    try {
+      const startedAt = performance.now();
 
-    // Together these hold the whole pool past the 5 s query timeout.
-    const hung = Array.from(
-      { length: POOL_MAX },
-      async () => prisma.$queryRaw`SELECT pg_sleep(10)`,
-    );
-    const results = await Promise.allSettled(hung);
+      // Together these hold the whole pool past the 5 s query timeout.
+      const hung = Array.from(
+        { length: POOL_MAX },
+        async () => clientLimitOnly.$queryRaw`SELECT pg_sleep(10)`,
+      );
+      const results = await Promise.allSettled(hung);
 
-    expect(results.map((result) => result.status)).toEqual(Array(POOL_MAX).fill('rejected'));
-    const ms = performance.now() - startedAt;
-    expect(ms).toBeGreaterThanOrEqual(QUERY_TIMEOUT_MS - TIMER_SLACK_MS);
-    expect(ms).toBeLessThan(QUERY_TIMEOUT_MS + TIMER_SLACK_MS);
-    // A connection still checked out would leave the last transaction waiting.
-    expect(await connectionsHeldAtOnce(prisma, POOL_MAX, HOLD_WITHIN_MS)).toBe(POOL_MAX);
+      expect(results.map((result) => result.status)).toEqual(Array(POOL_MAX).fill('rejected'));
+      const ms = performance.now() - startedAt;
+      expect(ms).toBeGreaterThan((TRANSACTION_TIMEOUT_MS + QUERY_TIMEOUT_MS) / 2);
+      expect(ms).toBeLessThan(QUERY_TIMEOUT_MS + TIMER_SLACK_MS);
+      // A connection still checked out would leave the last transaction waiting.
+      expect(await connectionsHeldAtOnce(clientLimitOnly, POOL_MAX, HOLD_WITHIN_MS)).toBe(POOL_MAX);
+    } finally {
+      await clientLimitOnly.$disconnect();
+    }
   });
 
   it('AC-01.7: readiness returns 503 and names the database when it is down, within 5 s', async () => {

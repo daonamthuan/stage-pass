@@ -12,6 +12,9 @@ const execFileAsync = promisify(execFile);
 
 export interface TestDatabase {
   url: string;
+  /** A paused database keeps its connections open but answers nothing. */
+  pause: () => Promise<void>;
+  unpause: () => Promise<void>;
   stop: () => Promise<void>;
 }
 
@@ -36,5 +39,13 @@ export async function startDatabase(): Promise<TestDatabase> {
     await stop();
     throw error;
   }
-  return { url, stop };
+  const docker = async (command: 'pause' | 'unpause'): Promise<void> => {
+    await execFileAsync('docker', [command, container.getId()]);
+  };
+  return {
+    url,
+    pause: async () => docker('pause'),
+    unpause: async () => docker('unpause'),
+    stop,
+  };
 }
