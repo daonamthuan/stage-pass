@@ -11,10 +11,11 @@ engineStrict: true
 # Allowed: Prisma (the project's ORM) downloads the engines that migrations use.
 # Denied, not needed: ssh2 and cpu-features are optional native speed-ups for Docker
 # over SSH (Testcontainers), protobufjs only prints a notice, and @parcel/watcher
-# ships prebuilt binaries.
+# and argon2 ship prebuilt binaries.
 allowBuilds:
   '@parcel/watcher': false
   '@prisma/engines': true
+  argon2: false
   cpu-features: false
   prisma: true
   protobufjs: false

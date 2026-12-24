@@ -31,6 +31,16 @@ export class NotFoundException extends ProblemException {
   }
 }
 
+export class EmailAlreadyRegisteredException extends ProblemException {
+  constructor() {
+    super({
+      status: HttpStatus.CONFLICT,
+      title: 'An account with this email already exists.',
+      code: 'EMAIL_ALREADY_REGISTERED',
+    });
+  }
+}
+
 export class PayloadTooLargeException extends ProblemException {
   constructor() {
     super({

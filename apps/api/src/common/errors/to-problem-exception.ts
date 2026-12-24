@@ -1,5 +1,6 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 
+import { VALIDATION_MESSAGES } from '../validation/validation-messages.js';
 import {
   InternalErrorException,
   NotFoundException,
@@ -32,7 +33,7 @@ export function toProblemException(exception: unknown): ProblemException {
   if (isInvalidJson(exception)) {
     // The parser refuses bare values too, so "valid JSON" alone would mislead.
     return new ValidationFailedException([
-      { field: '', message: 'must be a valid JSON object or list' },
+      { field: '', message: VALIDATION_MESSAGES.jsonObjectOrList },
     ]);
   }
   const status = exception.getStatus();

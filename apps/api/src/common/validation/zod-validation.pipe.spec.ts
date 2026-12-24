@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ValidationFailedException } from '../errors/problem.exception.js';
+import type { FieldError } from '../errors/problem.js';
 import { ZodValidationPipe } from './zod-validation.pipe.js';
 
 const schema = z
@@ -12,16 +13,20 @@ const schema = z
   .strict();
 const VALID = { email: 'ana@example.com', address: { city: 'Hue' }, tags: ['vip'] };
 
-function invalidFieldsOf(value: unknown): string[] {
+function errorsOf(value: unknown): FieldError[] {
   try {
     new ZodValidationPipe(schema).transform(value);
   } catch (error) {
     if (error instanceof ValidationFailedException) {
-      return (error.problem.errors ?? []).map(({ field }) => field);
+      return error.problem.errors ?? [];
     }
     throw error;
   }
   throw new Error('Expected the pipe to throw.');
+}
+
+function invalidFieldsOf(value: unknown): string[] {
+  return errorsOf(value).map(({ field }) => field);
 }
 
 describe('ZodValidationPipe', () => {
@@ -48,6 +53,13 @@ describe('ZodValidationPipe', () => {
     expect(schema.shape.email.safeParse(email).error?.issues).toHaveLength(2);
 
     expect(invalidFieldsOf({ ...VALID, email })).toEqual(['email']);
+  });
+
+  it('AC-07.3: gives each broken rule its text, although the schema has none', () => {
+    expect(errorsOf({ email: 'ana@example.com', address: {}, tags: ['vip'], role: 1 })).toEqual([
+      { field: 'address.city', message: 'is required' },
+      { field: 'role', message: 'is not allowed' },
+    ]);
   });
 
   it.each([undefined, null, 'text', []])(

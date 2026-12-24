@@ -20,7 +20,7 @@ Every piece of work is a task with its own number, whatever kind of work it is (
 | TASK-004 | Plan the web app first, and small specs for feature 002 | docs | – | – | 003 | p1 | done |
 | TASK-005 | Clean up comments and check the local database over TCP | chore | 0 | – | 003 | p1 | done |
 | TASK-006 | Answer every error in one format | story | 0 | [006](../specs/006-error-format/spec.md) | 005 | p1 | done |
-| TASK-007 | Register an account | story | 0 | [007](../specs/007-register-account/spec.md) | 006 | p1 | to do |
+| TASK-007 | Register an account | story | 0 | [007](../specs/007-register-account/spec.md) | 006 | p1 | done |
 | TASK-008 | Log in | story | 0 | to write | 007 | p1 | to do |
 | TASK-009 | See your own account, and refuse calls without a token | story | 0 | to write | 008 | p1 | to do |
 | TASK-010 | Let an admin change a role | story | 0 | to write | 009 | p1 | to do |
@@ -32,5 +32,6 @@ Every piece of work is a task with its own number, whatever kind of work it is (
 | TASK-016 | Let the owner approve a spec in the chat | docs | – | – | 003 | p2 | done |
 | TASK-017 | Show which test broke in the repository checks | chore | 0 | – | – | p2 | done |
 | TASK-018 | Merge pull requests with a rebase | docs | – | – | 016 | p2 | done |
+| TASK-019 | Let an admin disable an account | story | 0 | to write | 012 | p2 | to do |
 
 <!-- prettier-ignore-end -->

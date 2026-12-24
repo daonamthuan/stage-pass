@@ -49,8 +49,8 @@ The code comes from `feature/002-impl` and is adapted where "Changes to the old 
 
 1. `ZodValidationPipe` with `RegisterRequestSchema` (`auth/auth.schemas.ts`), a strict object, so an unknown field is an error of its own (AC-07.4).
    - Email: at most 320 characters as sent, then trimmed and in lower case, then a valid address of at most 254 characters.
-   - Password: 8 to 128 characters, counted as Unicode characters like the contract does, not as JavaScript string units.
-   - Every message says which rule was broken and never repeats the value.
+   - Password: 8 to 128 characters, counted as Unicode characters like the contract does, not as JavaScript string units. Zod's `min` and `max` count the same way (4.6.7), and the tests hold it with an emoji.
+   - Every message says which rule was broken and never repeats the value. A schema declares only rules. `validationMessage` (`common/validation/validation-messages.ts`) gives each broken rule its text, with the limits of the rule in it. `ZodValidationPipe` and the configuration pass it to Zod when they parse, so nobody has to register it first. A rule that needs its own text can still bring one.
 2. `RegistrationService` hashes the password and creates the user with the role `customer`.
 3. `UsersRepository.create` inserts the row. Prisma's `P2002` (unique violation) becomes `EmailAlreadyRegisteredException`, a new subclass of `ProblemException`. The email is the only unique value a caller sends, so the code does not look at the name of the index.
 4. The answer is built from `id`, `email` and `role` only, and never from the whole row.
@@ -61,19 +61,20 @@ The code comes from `feature/002-impl` and is adapted where "Changes to the old 
 
 ```prisma
 model User {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  /// Trimmed and lower-cased.
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  role         Role     @default(customer)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email     String   @unique
+  password  String
+  role      Role     @default(customer)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("users")
 }
 ```
 
 `Role` is a database enum with `customer`, `organizer` and `admin`. It has all three from the start, because the contract's `Role` and TASK-010 need them, and a new enum value would be another migration.
+
+The column is called `password`, as the owner asked on 2026-12-24 at the code review: that it holds a hash goes without saying. The code uses the same name, so there is one name for one thing. Only `RegistrationService` turns a password into the hash that goes into the column, and the test of AC-07.5 fails if anything else is stored.
 
 Rejected: the Postgres type `citext` for emails. It needs an extension, and the API normalizes the address anyway because it returns it.
 
@@ -83,7 +84,7 @@ Rejected: the Postgres type `citext` for emails. It needs an extension, and the 
 
 ### What the logger hides
 
-Request bodies are never logged. As a safety net, the logger hides `password` and `passwordHash`, at the top level of a line and one level down, next to the two headers it hides already. The list moves to `logging/redacted-paths.ts`. The stories that bring tokens add their names.
+Request bodies are never logged. As a safety net, the logger hides `password`, at the top level of a line and one level down, next to the two headers it hides already. The list moves to `logging/redacted-paths.ts`. The stories that bring tokens add their names.
 
 ### Migrations
 
@@ -91,7 +92,7 @@ Request bodies are never logged. As a safety net, the logger hides `password` an
 
 - **Tests**: `startDatabase()` in `test/support/database.ts` starts a Postgres container and applies the migrations, so the tests run on the real ones.
 - **CI**: one step in the `contract` job, before the API starts.
-- **Repository checks**: the same step in `tests/repo/contract.check.ts`, which starts an API of its own on an empty database. On `main` (`693ba62`) it has no such step. The owner allowed this change on 2026-12-24, although TASK-017 works in the same folder; whichever of the two is merged second takes in the other.
+- **Repository checks**: the same step in `tests/repo/contract.check.ts`, which starts an API of its own on an empty database. The owner allowed this change on 2026-12-24.
 - **Developers**: a step in the README and in the quickstart of feature 001, with the hint to repeat it when a pull brings a new migration.
 
 The API does not check at start-up whether the tables exist. Without them it starts, the health checks succeed and a registration gets a 500.
@@ -135,7 +136,7 @@ The old documents assumed most of this. Checked with throwaway scripts on the ol
 | AC-07.2 | `test/auth/register.int-spec.ts`                                                                           | The same address with other case and spaces: 409, one row, and its hash is unchanged                                                                                                                                                                                                                                                                                                        |
 | AC-07.3 | `test/auth/register.int-spec.ts`, `src/auth/auth.schemas.spec.ts`                                          | Each kind of invalid field, both missing, and 10,000 characters: the fields are named, the answer repeats no value, the hasher is not called, no row. An invalid password with a taken email: still 400, without a word about the email. Unit: the exact limits of email and password, what counts as one character, spaces kept in a password, and the unusual addresses of the edge cases |
 | AC-07.4 | `test/auth/register.int-spec.ts`                                                                           | `role: admin`: 400 that names `role`, no row                                                                                                                                                                                                                                                                                                                                                |
-| AC-07.5 | `test/auth/register.int-spec.ts`, `src/auth/password-hasher.spec.ts`, `src/logging/redacted-paths.spec.ts` | Two accounts with one password: different argon2id hashes; again with a constraint that refuses the row. The last test of the file searches its whole log and all its answers for the passwords and hashes (SC-002). Unit: the parameters of SEC-DATA-001; the hidden fields                                                                                                                |
+| AC-07.5 | `test/auth/register.int-spec.ts`, `src/auth/password-hasher.spec.ts`, `src/logging/redacted-paths.spec.ts` | Two accounts with one password: different argon2id hashes; again with a constraint that refuses the row. The last test of the file searches its whole log and all its answers for the passwords and hashes (SC-002). The logger of the API hides the fields and headers. Unit: the parameters of SEC-DATA-001; the hidden fields                                                            |
 | AC-07.6 | `test/auth/register.int-spec.ts`                                                                           | 20 requests at once: one 201, 19 times 409, one row (SC-001)                                                                                                                                                                                                                                                                                                                                |
 | AC-07.7 | `test/auth/register.int-spec.ts`                                                                           | Register with each form; the stored hash matches the other form                                                                                                                                                                                                                                                                                                                             |
 
@@ -166,7 +167,13 @@ apps/api/src/
 │   ├── users.repository.ts
 │   ├── user-account.ts                        # from a row to the answer
 │   └── email.ts                               # normalize and check
-├── common/errors/problem.exception.ts         # + EmailAlreadyRegisteredException
+├── common/errors/
+│   ├── problem.exception.ts                   # + EmailAlreadyRegisteredException
+│   └── to-problem-exception.ts                # its text moves
+├── common/validation/
+│   ├── validation-messages.ts                 # the text of every broken rule, + .spec.ts
+│   └── zod-validation.pipe.ts                 # its texts move
+├── config/env.schema.ts                       # its texts move
 └── logging/
     ├── redacted-paths.ts                      # + .spec.ts
     └── logging.module.ts                      # uses the list
@@ -184,12 +191,15 @@ README.md, specs/001-monorepo-foundation/quickstart.md
 2. **The answer to a bad request also covers `REQUEST_REJECTED`**, which a compressed body that cannot be unpacked gets (AC-06.3).
 3. **The request has an example** in the contract.
 4. **The answer repeats nothing the visitor typed** is now part of AC-07.3 and tested.
-5. **Left for their own stories**: checking a password and the hash for unknown emails (TASK-008), the list of roles (TASK-010), creating an account only if it is absent (TASK-011), time limits on the server side of the database (TASK-012), and the names of tokens in the list of hidden fields.
-6. **Left out**: the tests of the repository and of the email and password helpers alone. The tests above cover the same cases.
+5. **The pattern for email addresses** is our own. Zod's refuses an international last part (`.xn--p1ai`) and an apostrophe right before the `@`, and accepts a domain part that ends with a hyphen.
+6. **The column is `password`**, not `password_hash`, and schemas carry no error texts. TASK-008 and TASK-011 take over both when they adapt the old code.
+7. **Left for their own stories**: checking a password and the hash for unknown emails (TASK-008), the list of roles (TASK-010), creating an account only if it is absent (TASK-011), time limits on the server side of the database (TASK-012), and the names of tokens in the list of hidden fields.
+8. **Left out**: the tests of the repository and of the email and password helpers alone. The tests above cover the same cases.
 
 ## Risks
 
-- **`argon2` without a ready-made binary** for a contributor's system. ADR 0004 names `@node-rs/argon2`, with the same hash format, as the way out.
-- **TASK-017 is not merged when the code starts.** Until then, Jest finds no tests in a worktree on Windows, so the tests run only in CI. I ask the owner instead of working around it.
+- **`argon2` without a ready-made binary** for a contributor's system. Version 0.45.3 has none for Macs with an Intel processor; the owner decided on 2026-12-24 not to support them. For any other system, ADR 0004 names `@node-rs/argon2`, with the same hash format, as the way out.
 - **A later migration forgotten on a laptop** shows up as a 500. The README names the step, and CI always starts from an empty database.
+- **A plain password in the column.** The request and the row both call it `password`, so a writer that forgets to hash still compiles. Three tests cover registration. TASK-011 is the second writer and needs a test that the column holds a hash.
+- **An email stored without `normalizeEmail`.** The unique index compares the exact text, so one account for each address also needs every writer to normalize first. Registration is the only one now. TASK-011 is the second and needs a test for it, or a `CHECK` in the database.
 - **`P2002` from another unique column.** If `users` ever gets a second one that a caller can fill, `UsersRepository.create` must tell them apart.

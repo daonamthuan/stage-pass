@@ -1,0 +1,43 @@
+import { z } from 'zod';
+
+import { validationMessage } from './validation-messages.js';
+
+function messagesOf(schema: z.ZodType, value: unknown): (string | undefined)[] {
+  const { error } = schema.safeParse(value, { error: validationMessage });
+  return error?.issues.map(({ message }) => message) ?? [];
+}
+
+describe('validationMessage', () => {
+  it.each([
+    ['is required', z.string(), undefined],
+    ['must be a string', z.string(), 1],
+    ['must be a number', z.number(), 'x9'],
+    ['must be a whole number', z.int(), 1.5],
+    ['must be an object', z.object({}), []],
+    ['must be at least 3 characters long', z.string().min(3), 'x9'],
+    ['must be at most 1 characters long', z.string().max(1), 'x9'],
+    ['must be at least 3', z.number().min(3), 2],
+    ['must be at most 1', z.number().max(1), 2],
+    ['must be a valid email address', z.email(), 'x9'],
+    ['must be one of on, off', z.enum(['on', 'off']), 'x9'],
+    ['is not allowed', z.strictObject({}), { x9: 1 }],
+  ])('AC-07.3: a rule needs no text of its own: %s', (message, schema, value) => {
+    expect(messagesOf(schema, value)).toEqual([message]);
+  });
+
+  it('AC-07.3: prefers the text that a rule brings itself', () => {
+    const schema = z.string().max(1, { error: 'is too long for a seat row' });
+
+    expect(messagesOf(schema, 'AB')).toEqual(['is too long for a seat row']);
+  });
+
+  it.each([
+    ['a limit that is not included', z.number().positive(), -77],
+    ['a list that is too short', z.array(z.string()).min(77), []],
+    ['a format without a text of ours', z.uuid(), 'x9'],
+  ])("AC-07.3: leaves %s to Zod's own text", (_case, schema, value) => {
+    const [message] = messagesOf(schema, value);
+
+    expect(message).toBe(schema.safeParse(value).error?.issues[0]?.message);
+  });
+});

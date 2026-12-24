@@ -36,10 +36,11 @@ Expected: every task is a cache hit (Turborepo prints `FULL TURBO`), and the run
 Copy-Item .env.example .env
 Copy-Item apps/api/.env.example apps/api/.env
 pnpm infra:up
+pnpm --filter @stagepass/api run prisma migrate deploy
 pnpm --filter @stagepass/api start
 ```
 
-The root `.env` is read by Docker Compose; `apps/api/.env` is read by the API.
+The root `.env` is read by Docker Compose; `apps/api/.env` is read by the API. The migrate step creates the database tables that registration needs (since TASK-007).
 
 In a second terminal:
 
@@ -88,7 +89,7 @@ pnpm test
 pnpm contract:check
 ```
 
-Expected: all pass. `pnpm test` runs the API unit and integration tests and then the repository checks, and the output names each package. `pnpm contract:check` needs the API running (step 3).
+Expected: all pass. `pnpm test` runs the API unit and integration tests and then the repository checks, and the output names each package. `pnpm contract:check` needs the API running (step 3). It also registers accounts and does not remove them, so run it against a database you can throw away.
 
 ## 6. GitHub-only behaviour (AC-01.16, FR-015, FR-022)
 

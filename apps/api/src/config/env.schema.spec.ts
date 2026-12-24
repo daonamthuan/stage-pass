@@ -44,8 +44,9 @@ describe('parseEnv', () => {
     expect(error).toBeInstanceOf(EnvValidationError);
     const { variables } = error as EnvValidationError;
     expect([...variables].sort()).toEqual(['API_PORT', 'DATABASE_URL']);
-    expect((error as Error).message).toContain('API_PORT');
-    expect((error as Error).message).toContain('DATABASE_URL');
+    expect((error as Error).message).toBe(
+      'Invalid configuration: DATABASE_URL is required; API_PORT must be at most 65535',
+    );
   });
 
   it('FR-007: rejects a DATABASE_URL that is not a postgresql:// URL', () => {
