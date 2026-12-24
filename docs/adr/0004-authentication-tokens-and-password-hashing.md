@@ -2,7 +2,8 @@
 
 - **Status**: Accepted
 - **Date**: 2026-12-13
-- **Feature**: [002-user-auth](../../specs/002-user-auth/plan.md)
+- **Feature**: [002-user-auth](../../specs/002-user-auth/plan.md), delivered in parts; password hashing by [007-register-account](../../specs/007-register-account/plan.md)
+- **Updated**: 2026-12-24 by TASK-007: the Unicode form of passwords, and the alternatives for hashing them
 
 ## Context
 
@@ -10,11 +11,17 @@ The constitution requires JWT authentication and server-side role checks, and [S
 
 ## Decision
 
-- **Passwords**: argon2id (`argon2` package) with OWASP's minimum parameters: 19 MiB memory, 2 iterations, parallelism 1. Hashes are stored as PHC strings, so the parameters can be raised later per hash. Unknown-email logins verify against a dummy hash so both failure cases cost the same.
+- **Passwords**: argon2id (`argon2` package) with OWASP's minimum parameters: 19 MiB memory, 2 iterations, parallelism 1. Hashes are stored as PHC strings, so the parameters can be raised later per hash. Passwords are normalized to Unicode NFC first, because devices send the same accented text in different forms. This form cannot change once real accounts exist: every account whose password it affects would be locked out. Unknown-email logins verify against a dummy hash so both failure cases cost the same.
 - **Access tokens**: JWT signed with HS256 (`@nestjs/jwt`), 15 minutes, claims `sub`, `role`, `sid`, `iss`, `aud`. Verification pins the algorithm, issuer and audience. A global guard verifies the token without a database read; endpoints are protected unless marked `@Public()`.
 - **Sessions and refresh tokens**: one `sessions` row per login (absolute 7-day expiry) and one `refresh_tokens` row per issued token, storing only its SHA-256 digest. Rotation is a conditional update (`used_at IS NULL`) in a transaction, which also settles concurrent refreshes. Presenting a used token revokes the session.
 
-Details and rejected alternatives: [research R1–R4](../../specs/002-user-auth/research.md).
+Rejected for passwords:
+
+- **bcrypt** ignores everything after 72 bytes, and passwords may have 128 characters.
+- **scrypt** needs no package, but with OWASP's parameters it takes 128 MiB for each hash, too much for many logins at once.
+- **Unicode NFKC** also merges characters that look different. NFC is the form that RFC 8265 prescribes for passwords.
+
+Details and rejected alternatives for tokens and sessions: [research R2–R4](../../specs/002-user-auth/research.md).
 
 ## Consequences
 
