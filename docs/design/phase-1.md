@@ -40,7 +40,7 @@ erDiagram
         text venue
         timestamptz starts_at
         event_status status "draft, published"
-        seat_selection seat_selection "seat, section"
+        selling_mode selling_mode "by_seat, by_section"
         int max_seats_per_order "set by the organizer"
     }
     sections {
@@ -92,7 +92,7 @@ Rules that keep it simple:
 - **It is optional.** An event can be published and sold without one. A client lists every section that the layout does not show, for example one that was added later.
 - **It is numbers and short texts, never SVG or HTML**, so a browser can draw it safely. TASK-031 limits the points, shapes, texts and coordinates, refuses unknown fields, and keeps the request at 1 MB or less.
 - An order takes seats of one event only, and keeps the price that applied when it was made.
-- **The organizer decides how an event is sold**, when creating it. With `seat`, customers pick exact seats on the map. With `section`, for large events, they choose a section and a number of seats, and the API picks the seats. Either way an order holds numbered seats, so both share the same tables and the same guarantee.
+- **The organizer decides how an event is sold**, when creating it. With `by_seat`, customers pick exact seats on the map. With `by_section`, for large events, they choose a section and a number of seats, and the API picks the seats. Either way an order holds numbered seats, so both share the same tables and the same guarantee.
 - **The organizer also sets the most seats one order may take**, from 1 to 10.
 - **Limits**: 5,000 seats for an event sold by seat, because the whole map is one answer (about 0.4 MB), which every refused client reads again. 50,000 for an event sold by section, whose answer never lists seats. The number of sections needs no limit of its own, because every section has at least one seat. TASK-029 also sets a limit of seats per section, and shows that the largest one is created well within the 4 seconds that a transaction may take (§4).
 
