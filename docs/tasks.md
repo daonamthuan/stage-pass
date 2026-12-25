@@ -4,11 +4,29 @@ Every piece of work is a task with its own number, whatever kind of work it is (
 
 - **Number**: three digits, one higher than the highest number in this list and in the `feature/*` branches on GitHub. Never reused.
 - **Row**: stories get theirs when the design of their phase is approved. Any other task adds its own row in its first commit.
-- **Kind**: a `story` has a spec and passes both gates. A `fix`, `chore` or `docs` task has no spec of its own and passes gate 2 only.
-- **Spec**: `to write` until the spec is on `main`. The pull request of a story links it. The specs of tasks 006 to 013 are written from [the old documents of feature 002](../specs/002-user-auth/tasks.md).
+- **Kind**: a `story` has a spec and passes both gates. A `bug`, `chore` or `docs` task has no spec of its own and passes gate 2 only. A `bug` is committed as `fix(NNN): …`.
+- **Spec**: `to write` until the spec is on `main`. The pull request of a story links it. A bug links the spec it breaks, if there is one. The specs of tasks 006 to 013 are written from [the old documents of feature 002](../specs/002-user-auth/tasks.md).
 - **Needs**: tasks that must be on `main` first.
 - **Priority**: `p1` blocks another task, `p2` belongs to the current phase, `p3` can wait.
 - **Status**: `to do` or `done`. The pull request of a task sets its own row to `done`. When this file conflicts, keep the changes of both sides.
+
+## When you find a bug
+
+The same rules hold for the owner and for an agent. What happens depends on where the bug is and what it breaks.
+
+**In code that is not on `main` yet**: fix it in the branch that brings it, folded into the commit it corrects. It gets no number. This holds for a security hole too, because nobody runs that code yet. If that is not the branch you are working on, don't touch it: tell the owner which branch it is and what is wrong. A security hole that is not fixed before the merge goes to the owner first.
+
+**On `main`, first ask whether someone could use it to attack the system.** If so, or if you are not sure, an agent tells the owner in the chat only and writes nothing about it on GitHub: the repository is public, and a commit, a test or a pull request gives a hole away as much as an issue does. The owner decides where it is recorded and how the fix is published. For everything else on `main`:
+
+1. **It breaks a merged spec or is a plain error** such as an unexpected 500, now or as soon as a planned task uses the code: open a GitHub issue at once with the [bug form](../.github/ISSUE_TEMPLATE/bug.yml), unless one exists. The issue keeps the bug until the owner asks for the fix. Then it becomes a task of kind `bug` with the next number, its own row here and its own branch, and its pull request says `Closes #<issue>`. A fix that starts right away needs no issue.
+2. **Otherwise, if the code does what its spec says, or no spec covers it**: it is not a bug. Tell the owner, who decides whether it becomes a story.
+3. **An unreliable test, a script, CI or a document**: it is a `chore` or `docs` task. Tell the owner, who decides when it is done.
+
+Don't fix a bug from `main` inside another task. If that task cannot go on without the fix, stop and tell the owner. Once they agree, the bug goes first, and the waiting task lists it under "Needs".
+
+`gh issue list --label bug` shows the bugs that wait.
+
+## List
 
 <!-- prettier-ignore-start -->
 
@@ -33,6 +51,7 @@ Every piece of work is a task with its own number, whatever kind of work it is (
 | TASK-017 | Show which test broke in the repository checks | chore | 0 | – | – | p2 | done |
 | TASK-018 | Merge pull requests with a rebase | docs | – | – | 016 | p2 | done |
 | TASK-019 | Let an admin disable an account | story | 0 | to write | 012 | p2 | to do |
-| TASK-021 | Let Postgres end a stalled transaction | fix | 0 | – | 007 | p1 | done |
+| TASK-021 | Let Postgres end a stalled transaction | bug | 0 | [007](../specs/007-register-account/spec.md) | 007 | p1 | done |
+| TASK-022 | Say what happens when someone finds a bug | docs | – | – | – | p2 | done |
 
 <!-- prettier-ignore-end -->

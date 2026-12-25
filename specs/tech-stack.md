@@ -93,7 +93,7 @@ Data models are **not** fixed here. The phase design (`docs/design/phase-N.md`) 
 - **Branches:** always `feature/NNN`, where `NNN` is the number of the task in [docs/tasks.md](../docs/tasks.md). For example, `TASK-007` ↔ `feature/007`.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/), e.g. `feat(booking): hold seats with Redis lock (AC-07.2)`.
 - **`main` is protected:** changes go in through a PR only, and the five CI checks (`lint`, `format`, `typecheck`, `test`, `contract`) are required.
-- **Tasks:** [docs/tasks.md](../docs/tasks.md) is the only list of work.
+- **Tasks:** [docs/tasks.md](../docs/tasks.md) is the only list of tasks. A bug on `main` waits as a GitHub issue with the label `bug` until its fix starts, unless it could be a security hole, which is reported to the owner only.
 - **Releases:** release-please tags `v0.x.0` at the end of each phase and `v1.0.0` at the final release. `CHANGELOG.md` is generated from the commits.
 
 ### Environments
