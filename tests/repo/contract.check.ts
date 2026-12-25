@@ -31,7 +31,12 @@ describe('contract check (US-01)', () => {
     api = await startServer({
       script: 'dist/main.js',
       cwd: 'apps/api',
-      env: { DATABASE_URL: databaseUrl, API_PORT: String(port), LOG_LEVEL: 'warn' },
+      env: {
+        DATABASE_URL: databaseUrl,
+        API_PORT: String(port),
+        LOG_LEVEL: 'warn',
+        JWT_ACCESS_SECRET: 'contract-check-only-jwt-access-secret',
+      },
       readyUrl: `http://127.0.0.1:${String(port)}/health/live`,
     });
   });

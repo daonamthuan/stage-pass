@@ -119,6 +119,53 @@ paths:
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
+  /auth/login:
+    post:
+      operationId: login
+      summary: Log in
+      description: >-
+        Starts a session and returns an access token for 15 minutes and a refresh token. A wrong
+        password and an email without an account get the same 401 (AC-08.1 to AC-08.4).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: ana@example.com
+              password: correct-horse-1
+      responses:
+        '200':
+          description: The caller is logged in.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: >-
+            The email or the password is wrong. The answer does not say which. Code
+            INVALID_CREDENTIALS.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
 components:
   responses:
     BadRequest:
@@ -161,6 +208,12 @@ components:
       schema:
         type: string
         minLength: 1
+    NoStore:
+      description: The answer holds tokens, so no cache may store it.
+      required: true
+      schema:
+        type: string
+        const: no-store
   schemas:
     Problem:
       description: RFC 9457 problem details, sent as `application/problem+json` (ADR 0005).
@@ -249,6 +302,46 @@ components:
           description: >-
             Any characters, counted as sent. Two Unicode forms of the same text are the same
             password. Never returned and never logged.
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: >-
+            The rules of RegisterRequest: surrounding spaces are removed, letters become lower
+            case, and the result must be an email address of at most 254 characters.
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: Counted as sent. Never returned and never logged.
+    TokenPair:
+      type: object
+      additionalProperties: false
+      required: [tokenType, accessToken, accessTokenExpiresAt, refreshToken, sessionExpiresAt]
+      properties:
+        tokenType:
+          type: string
+          const: Bearer
+        accessToken:
+          type: string
+          description: A signed JWT. Clients treat it as opaque.
+        accessTokenExpiresAt:
+          type: string
+          format: date-time
+          description: 15 minutes after the login.
+        refreshToken:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          description: Opaque and random. The server stores only a digest of it.
+        sessionExpiresAt:
+          type: string
+          format: date-time
+          description: 7 days after the login. The refresh token is of no use after it.
     LivenessResponse:
       type: object
       additionalProperties: false

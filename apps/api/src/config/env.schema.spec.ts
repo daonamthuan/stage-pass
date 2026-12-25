@@ -1,13 +1,23 @@
+import { readFileSync } from 'node:fs';
+
 import { EnvValidationError, parseEnv } from './env.schema.js';
 
 // FR-007: configuration is validated at start-up, and every bad variable is named.
 // No AC covers it, so the tests carry the FR code (plan.md).
+
+const SECRET = 'unit-tests-only-jwt-access-secret-value';
 
 const VALID_ENV = {
   DATABASE_URL: 'postgresql://stagepass:change-me@localhost:5432/stagepass',
   API_PORT: '3000',
   LOG_LEVEL: 'info',
   NODE_ENV: 'development',
+  JWT_ACCESS_SECRET: SECRET,
+};
+
+const REQUIRED_ENV = {
+  DATABASE_URL: VALID_ENV.DATABASE_URL,
+  JWT_ACCESS_SECRET: SECRET,
 };
 
 function catchError(fn: () => unknown): unknown {
@@ -26,20 +36,22 @@ describe('parseEnv', () => {
       apiPort: 3000,
       logLevel: 'info',
       nodeEnv: 'development',
+      jwtAccessSecret: SECRET,
     });
   });
 
   it('FR-007: applies the documented defaults when optional variables are missing', () => {
-    expect(parseEnv({ DATABASE_URL: VALID_ENV.DATABASE_URL })).toEqual({
+    expect(parseEnv(REQUIRED_ENV)).toEqual({
       databaseUrl: VALID_ENV.DATABASE_URL,
       apiPort: 3000,
       logLevel: 'info',
       nodeEnv: 'development',
+      jwtAccessSecret: SECRET,
     });
   });
 
   it('FR-007: reports a missing DATABASE_URL and an out-of-range API_PORT by name in one error', () => {
-    const error = catchError(() => parseEnv({ API_PORT: '70000' }));
+    const error = catchError(() => parseEnv({ API_PORT: '70000', JWT_ACCESS_SECRET: SECRET }));
 
     expect(error).toBeInstanceOf(EnvValidationError);
     const { variables } = error as EnvValidationError;
@@ -50,7 +62,9 @@ describe('parseEnv', () => {
   });
 
   it('FR-007: rejects a DATABASE_URL that is not a postgresql:// URL', () => {
-    const error = catchError(() => parseEnv({ DATABASE_URL: 'mysql://user:pass@localhost/db' }));
+    const error = catchError(() =>
+      parseEnv({ ...VALID_ENV, DATABASE_URL: 'mysql://user:pass@localhost/db' }),
+    );
 
     expect((error as EnvValidationError).variables).toEqual(['DATABASE_URL']);
   });
@@ -79,5 +93,32 @@ describe('parseEnv', () => {
 
     expect((error as Error).message).not.toContain('super-secret');
     expect(JSON.stringify(error)).not.toContain('super-secret');
+  });
+
+  it.each([
+    ['missing', undefined, 'is required'],
+    ['31 characters long', 'k'.repeat(31), 'must be at least 32 characters long'],
+  ])(
+    'AC-08.7: refuses a secret that is %s, with the name and without the value',
+    (_case, secret, message) => {
+      const error = catchError(() => parseEnv({ ...VALID_ENV, JWT_ACCESS_SECRET: secret }));
+
+      expect((error as Error).message).toBe(`Invalid configuration: JWT_ACCESS_SECRET ${message}`);
+    },
+  );
+
+  it('AC-08.7: accepts a secret of 32 characters', () => {
+    const secret = 'k'.repeat(32);
+
+    expect(parseEnv({ ...VALID_ENV, JWT_ACCESS_SECRET: secret }).jwtAccessSecret).toBe(secret);
+  });
+
+  it('AC-08.7: refuses the placeholder of .env.example', () => {
+    const example = readFileSync(new URL('../../.env.example', import.meta.url), 'utf8');
+    const placeholder = /^JWT_ACCESS_SECRET=(.*)$/m.exec(example)?.[1];
+
+    expect(placeholder).toBeDefined();
+    const error = catchError(() => parseEnv({ ...VALID_ENV, JWT_ACCESS_SECRET: placeholder }));
+    expect((error as EnvValidationError).variables).toEqual(['JWT_ACCESS_SECRET']);
   });
 });

@@ -40,7 +40,7 @@ pnpm --filter @stagepass/api run prisma migrate deploy
 pnpm --filter @stagepass/api start
 ```
 
-The root `.env` is read by Docker Compose; `apps/api/.env` is read by the API. The migrate step creates the database tables that registration needs (since TASK-007).
+The root `.env` is read by Docker Compose; `apps/api/.env` is read by the API. The migrate step creates the database tables that registration needs (since TASK-007). Before the start, give `JWT_ACCESS_SECRET` in `apps/api/.env` a value, as the [README](../../README.md#get-started) shows (since TASK-008).
 
 In a second terminal:
 
@@ -67,7 +67,7 @@ curl.exe -i http://localhost:3000/health/live
 
 Expected: readiness answers `503` within 5 seconds with `"database":{"status":"down",…}`; liveness still answers `200`.
 
-Missing config: stop the API, rename `apps/api/.env`, start it again. Expected: it exits and the error names `DATABASE_URL`.
+Missing config: stop the API, rename `apps/api/.env`, start it again. Expected: it exits and the error names `DATABASE_URL` and `JWT_ACCESS_SECRET`.
 
 Port conflict: set `POSTGRES_PORT=55432` in the root `.env` and the same port in `DATABASE_URL` in `apps/api/.env`, then `pnpm infra:up` again.
 

@@ -31,6 +31,16 @@ export class NotFoundException extends ProblemException {
   }
 }
 
+export class InvalidCredentialsException extends ProblemException {
+  constructor() {
+    super({
+      status: HttpStatus.UNAUTHORIZED,
+      title: 'The email or the password is wrong.',
+      code: 'INVALID_CREDENTIALS',
+    });
+  }
+}
+
 export class EmailAlreadyRegisteredException extends ProblemException {
   constructor() {
     super({

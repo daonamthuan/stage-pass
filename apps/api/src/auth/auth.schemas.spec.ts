@@ -1,5 +1,5 @@
 import { validationMessage } from '../common/validation/validation-messages.js';
-import { RegisterRequestSchema } from './auth.schemas.js';
+import { LoginRequestSchema, RegisterRequestSchema } from './auth.schemas.js';
 
 const VALID = { email: 'ana@example.com', password: 'a valid password' };
 
@@ -35,10 +35,12 @@ describe('RegisterRequestSchema', () => {
     ['an accented letter', 'ân@example.com'],
     ['a sign that is not allowed', 'a!na@example.com'],
     ['a NUL character', 'a\0na@example.com'],
-  ])('AC-07.3: refuses an email with %s, with one error', (_case, email) => {
-    const { error } = RegisterRequestSchema.safeParse({ ...VALID, email });
+  ])('AC-07.3, AC-08.3: refuses an email with %s, with one error', (_case, email) => {
+    for (const schema of [RegisterRequestSchema, LoginRequestSchema]) {
+      const { error } = schema.safeParse({ ...VALID, email });
 
-    expect(error?.issues.map(({ path }) => path)).toEqual([['email']]);
+      expect(error?.issues.map(({ path }) => path)).toEqual([['email']]);
+    }
   });
 
   it.each([
@@ -77,5 +79,33 @@ describe('RegisterRequestSchema', () => {
     const password = ' Secret ';
 
     expect(RegisterRequestSchema.parse({ ...VALID, password }).password).toBe(password);
+  });
+});
+
+describe('LoginRequestSchema', () => {
+  function isLoginAccepted(change: Partial<typeof VALID>): boolean {
+    return LoginRequestSchema.safeParse({ ...VALID, ...change }).success;
+  }
+
+  it.each([
+    [0, false],
+    [1, true],
+    [128, true],
+    [129, false],
+  ])('AC-08.3: a password of %i characters is accepted: %s', (length, expected) => {
+    expect(isLoginAccepted({ password: 'a'.repeat(length) })).toBe(expected);
+    // One character, but two UTF-16 units.
+    expect(isLoginAccepted({ password: '🎫'.repeat(length) })).toBe(expected);
+  });
+
+  it('AC-08.1: accepts a 320-character email and normalizes it like a registration', () => {
+    const address = addressOfLength(254);
+    const sent = address.toUpperCase().padStart(300).padEnd(320);
+
+    expect(LoginRequestSchema.parse({ ...VALID, email: sent }).email).toBe(address);
+  });
+
+  it('AC-08.3: refuses a field it does not know', () => {
+    expect(LoginRequestSchema.safeParse({ ...VALID, role: 'admin' }).success).toBe(false);
   });
 });

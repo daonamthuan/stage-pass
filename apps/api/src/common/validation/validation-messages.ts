@@ -4,6 +4,7 @@ import type { z } from 'zod';
 export const VALIDATION_MESSAGES = {
   jsonObjectOrList: 'must be a valid JSON object or list',
   notValid: 'is not valid',
+  notEmpty: 'must not be empty',
   postgresUrl: 'must be a postgresql:// URL with a host',
 };
 
@@ -28,6 +29,16 @@ function limitMessage(
   return unit === undefined || inclusive !== true ? undefined : `must be ${limit}${unit}`;
 }
 
+function minimumMessage(issue: {
+  origin: string;
+  inclusive?: boolean | undefined;
+  minimum: number | bigint;
+}): string | undefined {
+  return issue.origin === 'string' && issue.minimum === 1
+    ? VALIDATION_MESSAGES.notEmpty
+    : limitMessage(issue, `at least ${String(issue.minimum)}`);
+}
+
 /**
  * Pass it to `safeParse`, so that schemas declare only rules. A text that a rule brings itself wins,
  * and `undefined` keeps Zod's own. None of them repeats the value that was sent.
@@ -37,7 +48,7 @@ export function validationMessage(issue: z.core.$ZodRawIssue): string | undefine
     return issue.input === undefined ? 'is required' : TYPE_MESSAGES[issue.expected];
   }
   if (issue.code === 'too_small') {
-    return limitMessage(issue, `at least ${String(issue.minimum)}`);
+    return minimumMessage(issue);
   }
   if (issue.code === 'too_big') {
     return limitMessage(issue, `at most ${String(issue.maximum)}`);

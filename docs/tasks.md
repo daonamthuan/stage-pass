@@ -39,7 +39,7 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-005 | Clean up comments and check the local database over TCP | chore | 0 | – | 003 | p1 | done |
 | TASK-006 | Answer every error in one format | story | 0 | [006](../specs/006-error-format/spec.md) | 005 | p1 | done |
 | TASK-007 | Register an account | story | 0 | [007](../specs/007-register-account/spec.md) | 006 | p1 | done |
-| TASK-008 | Log in | story | 0 | [008](../specs/008-log-in/spec.md) | 007, 021 | p1 | to do |
+| TASK-008 | Log in | story | 0 | [008](../specs/008-log-in/spec.md) | 007, 021 | p1 | done |
 | TASK-009 | See your own account, and refuse calls without a token | story | 0 | to write | 008 | p1 | to do |
 | TASK-010 | Let an admin change a role | story | 0 | to write | 009 | p1 | to do |
 | TASK-011 | Create the first admin from configuration | story | 0 | to write | 008 | p1 | to do |
