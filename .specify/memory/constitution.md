@@ -1,6 +1,6 @@
 # StagePass Constitution
 
-StagePass is an online ticketing platform for live events with reserved seating. It is built to stay fair, fast and trustworthy during high-demand on-sales.
+StagePass is an online ticketing platform for live events, with numbered seats and standing sections. It is built to stay fair, fast and trustworthy during high-demand on-sales.
 
 This file holds the non-negotiable principles and governance. Three companion documents are **part of this constitution** and carry the same authority. Every Spec Kit command (`/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement`, …) MUST read them together with this file:
 
@@ -26,7 +26,7 @@ REST endpoints are defined in OpenAPI (`packages/contracts/openapi.yaml`) and ev
 Acceptance criteria are written as Given/When/Then and carry a code `AC-NN.M` (feature `007` → `AC-07.1`). Each AC has at least one test whose name contains its code, and that test MUST pass before merge. The only exception is an AC that a later feature replaces: it is marked as superseded in its spec, and its test is removed in the pull request that replaces it. Writing tests before or after the code is allowed. Test-first is recommended for concurrency and saga behaviour. Concurrency tests run against real Postgres/Redis/Kafka (Testcontainers); never mock the database in them.
 
 ### IV. Correctness Before Performance (NON-NEGOTIABLE)
-A seat is sold at most once and a customer is never charged twice, under any load (NFR-01). No optimisation may weaken these guarantees. Performance work starts only after correctness is proven and measured.
+A seat is sold at most once, a standing section never sells more places than it has, and a customer is never charged twice, under any load (NFR-01). No optimisation may weaken these guarantees. Performance work starts only after correctness is proven and measured.
 
 ### V. Evolve the Architecture in Stages
 Start as a NestJS modular monolith. Split into services, add infrastructure and adopt technologies only in the roadmap phase that calls for them. Use only technologies listed in `specs/tech-stack.md`. Anything else requires an amendment.
@@ -82,4 +82,4 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
   - PATCH: wording or clarification only
 - Every plan's Constitution Check and every PR review verifies compliance. A deviation must be justified in the plan's Complexity Tracking table, or rejected.
 
-**Version**: 2.2.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-24
+**Version**: 2.3.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-26

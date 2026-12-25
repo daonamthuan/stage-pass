@@ -41,7 +41,7 @@ Each phase after Phase 0 starts with a short design, `docs/design/phase-N.md`, t
 
 ### Phase 1 — Booking on a monolith · `v0.2.0`
 
-- **Features:** events, seats with prices, booking modules; selling by seat or by section, and a layout for each event; seat hold with a **pessimistic DB lock** (`SELECT … FOR UPDATE`); order state machine up to `held` and `cancelled`.
+- **Features:** events, seats with prices, booking modules; selling by seat or by section, with seated and standing sections, and a layout for each event; seat hold with a **pessimistic DB lock** (`SELECT … FOR UPDATE`); order state machine up to `held` and `cancelled`.
 - **Prepares for the split:** the 100-request test takes the address of the API and uses only its public endpoints, so Phase 5 can run it unchanged.
 - **Architecture:** the same monolith, with modules for auth, events, seats, layouts and booking.
 - **Milestone:** a test fires 100 parallel booking requests for one seat; exactly 1 succeeds.

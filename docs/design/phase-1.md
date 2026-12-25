@@ -1,6 +1,6 @@
 # Phase 1 design: booking on a monolith
 
-- **Status**: Approved by the owner in the chat on 2026-12-24, with the decisions in [§8](#8-decisions)
+- **Status**: Approved by the owner in the chat on 2026-12-24, with the decisions in [§8](#8-decisions). Changed by TASK-024: sections are seated or standing ([ADR 0010](../adr/0010-standing-and-seated-sections.md))
 - **Date**: 2026-12-24
 - **Roadmap**: [Phase 1](../../specs/roadmap.md#phase-1--booking-on-a-monolith--v020)
 
@@ -48,13 +48,14 @@ erDiagram
         uuid event_id
         text name
         int price "of every seat in it"
+        seating_type seating_type "seated, standing"
     }
     seats {
         uuid id PK
         uuid section_id FK
-        text row "label: A to Z, AA, AB, …"
-        int row_position "1 is the front row"
-        int number
+        text row "label: A to Z, AA, AB, …; empty if standing"
+        int row_position "1 is the front row; empty if standing"
+        int number "empty if standing"
         seat_status status "available, held"
     }
     orders {
@@ -78,13 +79,19 @@ erDiagram
 
 Constraints that the database enforces:
 
-- **A seat has at most one row in `order_seats` that is not released.** This unique index is the second guard behind the lock: if locking code is ever wrong, the database refuses the second sale instead of storing it. It stays in place for the other locking variants of Phase 2.
+- **A seat has at most one row in `order_seats` that is not released.** This unique index is the second guard behind the lock: if locking code is ever wrong, the database refuses the second sale instead of storing it. It stays in place for the other locking variants of Phase 2. Prisma generates it from the schema, with the preview feature `partialIndexes`. TASK-026 turns that on and tests that the database itself refuses the second row.
 - A section name is unique within its event, and a row and number are unique within their section.
+
+Constraints that TASK-029 enforces, because it is the only story that writes these rows and Prisma cannot generate a `CHECK` ([DB-MIG-001](../coding-standards.md#db-mig-001-migrations-are-generated-by-prisma)):
+
+- A seat has a row, a row position and a number, or none of the three. Position and number start at 1.
 - A price is a whole number above 0.
 
 Rules that keep it simple:
 
-- **A section is the ticket type**: every seat in it has the same price. The organizer names the section, its price and the number of seats in each row, front row first. Rows can have different lengths. The API creates the seats A1, A2, … So the request stays small.
+- **A section is seated or standing, and a standing place is a seat without a row and a number.** It has the same states and the same lock, and it may be in one active order only, so the guarantee is the same. Below, "seat" means both, unless it says otherwise. Only an event sold by section can have standing sections ([ADR 0010](../adr/0010-standing-and-seated-sections.md)).
+- **A section is the ticket type**: every seat in it has the same price. The organizer names the section, its price and the number of seats in each row, front row first. Rows can have different lengths. The API creates the seats A1, A2, … So the request stays small. For a standing section, they give the number of places instead of the rows.
+- **Only the rows of `seats` say how many places a standing section has.** Nothing in the database would notice places that were added twice. So TASK-029 adds a section and all its seats in one transaction, never adds any to a section that exists, and tests the exact number.
 - **Sections, seats and prices never change after they are created.** An organizer who made a mistake leaves that draft unpublished and creates a new event. More sections can be added at any time.
 - **Every event can have its own layout, in any shape.** It holds an outline for each section, as a list of points, so a section is not limited to rectangles or circles. In an event sold by seat it also holds a position for each seat. Labelled shapes such as the stage can be added.
 - **The layout is only a drawing.** It cannot add or remove a seat, and it says nothing about price or availability. So the organizer can draw it again at any time, also while seats are being sold.
@@ -92,9 +99,9 @@ Rules that keep it simple:
 - **It is optional.** An event can be published and sold without one. A client lists every section that the layout does not show, for example one that was added later.
 - **It is numbers and short texts, never SVG or HTML**, so a browser can draw it safely. TASK-031 limits the points, shapes, texts and coordinates, refuses unknown fields, and keeps the request at 1 MB or less.
 - An order takes seats of one event only, and keeps the price that applied when it was made.
-- **The organizer decides how an event is sold**, when creating it. With `by_seat`, customers pick exact seats on the map. With `by_section`, for large events, they choose a section and a number of seats, and the API picks the seats. Either way an order holds numbered seats, so both share the same tables and the same guarantee.
+- **The organizer decides how an event is sold**, when creating it. With `by_seat`, customers pick exact seats on the map. With `by_section`, for large events, they choose a section and a number of seats, and the API picks the seats. Either way an order holds rows of `seats`, so both share the same tables and the same guarantee.
 - **The organizer also sets the most seats one order may take**, from 1 to 10.
-- **Limits**: 5,000 seats for an event sold by seat, because the whole map is one answer (about 0.4 MB), which every refused client reads again. 50,000 for an event sold by section, whose answer never lists seats. The number of sections needs no limit of its own, because every section has at least one seat. TASK-029 also sets a limit of seats per section, and shows that the largest one is created well within the 4 seconds that a transaction may take (§4).
+- **Limits**: 5,000 seats for an event sold by seat, because the whole map is one answer (about 0.5 MB), which every refused client reads again. 50,000 for an event sold by section, whose answer never lists seats. 200 sections for every event, and 100 characters for the name of a section, because the same answer lists all of them. TASK-029 also sets a limit of seats per section, and shows that the largest one is created well within the 4 seconds that a transaction may take (§4).
 
 ## 3. States
 
@@ -150,6 +157,8 @@ Publishing a published event changes nothing and returns it. A draft may be publ
 
 - `SKIP LOCKED` passes over seats that another request is taking right now, so customers of one section do not queue behind each other.
 - Customers do not see in advance which seats they get. The order that comes back names them. They are often next to each other, without a promise.
+- **A standing section uses the same query.** Its places have no order, so any free ones will do, and the order that comes back names only the section.
+- **The query needs an index in its order**, on section, status, row position and number, which TASK-024 adds. Without it, every hold sorts all free seats of the section: on a throwaway database with 50,000 of them, about 370 holds per second instead of 3,500.
 - **Two requests can each lock some of the last seats and both be refused**, although there were enough for one of them. No seat is lost, and a later try can succeed. With one seat per order, every free seat is sold. With more, the test of TASK-035 checks that no seat is held twice, not how many orders win.
 
 **From the start of an event on, every hold is refused**, also one that was sent in time but had to wait. That is why step 5 comes after all waiting. It reads the clock of the database, the same for every instance of the API, with `clock_timestamp()`: `now()` would return the time at which the transaction began.
@@ -185,8 +194,9 @@ All locking is behind one function of `seats`. The optimistic variant of Phase 2
 - **Roles are separate**: an organizer or admin cannot hold seats, and an admin cannot act for an organizer. The mission gives each role its own work, and an account has exactly one role. Reading and cancelling an order asks only that it is yours: a customer who becomes an organizer could otherwise never free their seats.
 - **What is not yours does not exist.** Someone else's order, someone else's event and a draft that is asked for by anyone all answer `404 NOT_FOUND`. A role that may not use an endpoint at all gets `403 FORBIDDEN`.
 - The seat map shows that a seat is held, never by whom.
-- **`GET /events/{eventId}/seats` lists the sections**, each with its price and `available`: whether at least one seat is free. In an event sold by seat, each section also lists its seats. In an event sold by section it does not, and no answer tells how many are left. A section can become available again when an order is cancelled.
+- **`GET /events/{eventId}/seats` lists the sections**, each with its price, whether it is seated or standing, and `available`: whether at least one seat is free. In an event sold by seat, each section also lists its seats. In an event sold by section it does not, and no answer tells how many are left. A section can become available again when an order is cancelled.
 - **The layout is an answer of its own**, because it is large and rarely changes, while the availability is small and is read again and again. Without a layout it answers `404 NOT_FOUND`.
+- **A standing place has no row and no number in any answer.** TASK-026 designs the answer for an order so that a seat in it may lack them, although it sells only numbered seats itself. Otherwise TASK-035 would break every client that relies on them.
 - `POST /orders` takes the event and a list of seat IDs from the start. TASK-026 allows exactly one seat and TASK-028 as many as the event allows, so TASK-028 breaks no client. TASK-035 adds a second form, a section and a number of seats. The form that does not fit the event, and more seats than the event allows, get `400 VALIDATION_FAILED`.
 - **Lists** take `limit` (20 by default, 100 at most) and `cursor`, and return `items` and `nextCursor`. Events come earliest start first, orders newest first, and the ID decides between equal times. The cursor keeps the full precision of the column, so no entry is skipped.
 - **Money** is a whole number in the smallest unit of the currency. **Times** are ISO 8601 in UTC.
@@ -229,18 +239,18 @@ The API has 10 database connections, and a request waits at most 2 seconds for o
 | Task     | Story                                                        | What it adds                                                                                                                                                                     | ACs | Needs                                  |
 | -------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | -------------------------------------- |
 | TASK-023 | Browse upcoming events                                       | The list, in pages, and one event. Drafts are hidden, past events are not in the list                                                                                            | 6   | TASK-007                               |
-| TASK-024 | See the seat map of an event                                 | Sections with their price and whether seats are left; the seats too, if the event is sold by seat. Its service can also give the sections and seats of a draft to another module | 6   | TASK-023                               |
+| TASK-024 | See the seat map of an event                                 | Sections with their price, seated or standing, and whether seats are left; the seats too, if they are sold by seat. Its service can also give those of a draft to another module | 6   | TASK-023                               |
 | TASK-025 | Create an event as a draft                                   | Name, venue, start time, how it is sold, most seats per order; only organizers                                                                                                   | 6   | TASK-010, TASK-023                     |
 | TASK-026 | Hold a seat                                                  | An order with one seat, the lock, the proof with 100 customers; refuses an event sold by section                                                                                 | 6   | TASK-010, TASK-021, TASK-024, TASK-036 |
 | TASK-027 | Publish an event                                             | The event appears in the list; the check "this event is mine"                                                                                                                    | 4   | TASK-025                               |
 | TASK-028 | Hold several seats at once, or none                          | As many as the event allows, no deadlock, refused once the event has started, the log line per change                                                                            | 6   | TASK-026                               |
-| TASK-029 | Add a section of seats with a price                          | Creates the seats row by row; limits and unique names                                                                                                                            | 6   | TASK-024, TASK-027                     |
+| TASK-029 | Add a section of seats with a price                          | Creates the seats row by row, or the places of a standing section; limits and unique names; no standing section in an event sold by seat                                         | 6   | TASK-024, TASK-027                     |
 | TASK-030 | See my orders                                                | The list, in pages, and one order                                                                                                                                                | 4   | TASK-026                               |
 | TASK-031 | Draw the layout of an event                                  | Save it, draw it again, read it; every section and seat exactly once; a larger request limit for this endpoint only                                                              | 6   | TASK-029                               |
 | TASK-032 | Cancel an order and free its seats                           | The seats can be held again, also when both happen at once                                                                                                                       | 5   | TASK-026                               |
 | TASK-033 | Prove from the outside that one of 100 requests wins         | The test of §6                                                                                                                                                                   | 3   | TASK-011, TASK-026, TASK-027, TASK-029 |
 | TASK-034 | Check the contract as a customer and as an organizer (chore) | Two more logins in the contract check, and a published event with free seats to work on                                                                                          | –   | TASK-013, TASK-026, TASK-027, TASK-029 |
-| TASK-035 | Hold seats in a section                                      | A section and a number; the API picks the seats, and 100 customers never get the same one. Adds such an event to the contract check                                              | 6   | TASK-028, TASK-034                     |
+| TASK-035 | Hold seats in a section                                      | A section, seated or standing, and a number; the API picks the seats, and 100 customers never get the same one. Adds an event with both to the contract check                    | 6   | TASK-028, TASK-034                     |
 
 By module: `events` has TASK-023, TASK-025 and TASK-027; `seats` has TASK-024 and TASK-029; `layouts` has TASK-031; `booking` has TASK-026, TASK-028, TASK-030, TASK-032 and TASK-035. The booking stories except TASK-030 also change `seats`, where the lock is.
 
@@ -295,9 +305,10 @@ Approved by the owner in the chat on 2026-12-24:
 - **Selling by section is part of Phase 1** (TASK-035). The API picks the seats from the front row on.
 - **Every event can have its own layout, in any shape** (§2, TASK-031). It is optional, and it can change while seats are being sold. A venue is only a text on the event.
 - **From the start of an event on, every hold is refused**, also one that was sent just before it (§4). Decided on 2026-12-25.
+- **In an event sold by section, each section is seated or standing**, and buyers never see how many places are left. An event is still sold in one way only. Decided on 2026-12-26; [ADR 0010](../adr/0010-standing-and-seated-sections.md) records how a standing place is stored.
 - **Phase 1 leaves out** editing, deleting or withdrawing an event, reading your own drafts again, and orders for admins. Phase 3 adds the drafts, because the editor has to open them again. No phase of the roadmap has the others yet. The mission mentions only that organizers manage events and that admins monitor orders.
 - **Organizers draw the layout in the web app, in Phase 3**, together with the screens to create an event, add its sections and publish it. The editor saves through the endpoint of TASK-031. Until then a layout is sent through the API.
 
-**The mission, the roadmap and one sentence of Principle IX change with this design**, because fans no longer always pick exact seats, and organizers get screens of their own. [ADR 0008](../adr/0008-selling-by-seat-or-by-section.md) records it, in this pull request, because TASK-023, TASK-024 and TASK-025 already build on it. Every order still holds numbered seats, so "reserved seating" stays true.
+**The mission, the roadmap and one sentence of Principle IX change with this design**, because fans no longer always pick exact seats, and organizers get screens of their own. [ADR 0008](../adr/0008-selling-by-seat-or-by-section.md) records it, in this pull request, because TASK-023, TASK-024 and TASK-025 already build on it. [ADR 0010](../adr/0010-standing-and-seated-sections.md) changes the mission, the roadmap and Principle IV, because a standing place has no number.
 
 The limits in §2 and the ceiling of 10 seats per order are technical and can change in a spec.
