@@ -1,10 +1,13 @@
 import { Writable } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import type { Response } from 'supertest';
+
 export type LogLine = Record<string, unknown>;
 
 const LOG_WAIT_MS = 1000;
 const LOG_POLL_MS = 20;
+const PINO_FIELDS = new Set(['level', 'time', 'pid', 'hostname', 'msg', 'correlationId']);
 
 export class LogCapture {
   private text = '';
@@ -26,6 +29,14 @@ export class LogCapture {
 
   linesFor(correlationId: string): LogLine[] {
     return this.lines().filter((line) => line.correlationId === correlationId);
+  }
+
+  securityEventsOf(response: Response): LogLine[] {
+    return this.linesFor(String(response.headers['x-correlation-id']))
+      .filter((line) => 'event' in line)
+      .map((line) =>
+        Object.fromEntries(Object.entries(line).filter(([field]) => !PINO_FIELDS.has(field))),
+      );
   }
 
   /** The line is written when the response finishes, which can trail the client, so this waits. */

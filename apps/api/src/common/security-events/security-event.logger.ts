@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 
+import type { Role } from '../../generated/prisma/client.js';
+
 export interface LoginSucceeded {
   userId: string;
   sessionId: string;
@@ -8,6 +10,13 @@ export interface LoginSucceeded {
 
 export type LoginFailed =
   { reason: 'unknown_email' } | { reason: 'wrong_password'; userId: string };
+
+export interface RoleChanged {
+  adminId: string;
+  userId: string;
+  oldRole: Role;
+  newRole: Role;
+}
 
 interface SecurityEventFields {
   event: `auth.${string}`;
@@ -28,6 +37,13 @@ export class SecurityEventLogger {
 
   loginFailed(failure: LoginFailed): void {
     this.write({ event: 'auth.login.failed', outcome: 'failure', ...failure }, 'Login failed');
+  }
+
+  roleChanged({ adminId, userId, oldRole, newRole }: RoleChanged): void {
+    this.write(
+      { event: 'auth.role.changed', outcome: 'success', adminId, userId, oldRole, newRole },
+      'Role changed',
+    );
   }
 
   private write(fields: SecurityEventFields, message: string): void {

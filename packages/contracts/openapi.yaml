@@ -192,6 +192,73 @@ paths:
                 $ref: '#/components/schemas/UserAccount'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /users/{userId}/role:
+    put:
+      operationId: changeRole
+      summary: Change the role of an account
+      description: >-
+        Only for admins, who must also be admins in the stored accounts at that moment. A role
+        that the account has already gets the same answer and changes nothing. The new role
+        counts from the next login on. A valid token whose account does not exist any more gets
+        403 here, not 401 (AC-10.1 to AC-10.6).
+      tags: [users]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRoleRequest'
+            example:
+              role: organizer
+      responses:
+        '200':
+          description: The account with the role that was asked for.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '400':
+          description: >-
+            VALIDATION_FAILED: the ID or the body breaks a rule, or the body is not valid JSON.
+            `errors` names what is invalid. REQUEST_REJECTED: a compressed body cannot be
+            unpacked.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The account is the only admin, and the change would leave none. Code LAST_ADMIN.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
   /events:
     get:
       operationId: listEvents
@@ -281,6 +348,16 @@ components:
       headers:
         WWW-Authenticate:
           $ref: '#/components/headers/BearerChallenge'
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: >-
+        The caller is logged in, but their role may not use this operation. Code FORBIDDEN.
+      headers:
         X-Correlation-Id:
           $ref: '#/components/headers/XCorrelationId'
       content:
@@ -425,6 +502,13 @@ components:
         email:
           type: string
           description: Trimmed and in lower case, which can differ from what was sent.
+        role:
+          $ref: '#/components/schemas/Role'
+    ChangeRoleRequest:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
         role:
           $ref: '#/components/schemas/Role'
     RegisterRequest:

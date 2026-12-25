@@ -47,6 +47,16 @@ export class UnauthorizedException extends ProblemException {
   }
 }
 
+export class ForbiddenException extends ProblemException {
+  constructor() {
+    super({
+      status: HttpStatus.FORBIDDEN,
+      title: 'Your role does not allow this.',
+      code: 'FORBIDDEN',
+    });
+  }
+}
+
 export class InvalidCredentialsException extends ProblemException {
   constructor() {
     super({
@@ -63,6 +73,16 @@ export class EmailAlreadyRegisteredException extends ProblemException {
       status: HttpStatus.CONFLICT,
       title: 'An account with this email already exists.',
       code: 'EMAIL_ALREADY_REGISTERED',
+    });
+  }
+}
+
+export class LastAdminException extends ProblemException {
+  constructor() {
+    super({
+      status: HttpStatus.CONFLICT,
+      title: 'The only admin must stay an admin.',
+      code: 'LAST_ADMIN',
     });
   }
 }

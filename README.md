@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events with reserved seating — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in and see their own account, and everyone can browse upcoming events.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in and see their own account, admins can change roles, and everyone can browse upcoming events.
 
 ## Prerequisites
 
@@ -82,6 +82,22 @@ curl.exe -i -H "Authorization: Bearer $($login.accessToken)" http://localhost:30
 ```
 
 The API answers 200 with the ID, email and role of the account. Without a token, or with one that is wrong or older than 15 minutes, it answers 401 with `"code":"UNAUTHORIZED"`.
+
+### Change a role
+
+An account is a `customer`, an `organizer` or an `admin`, and only an admin can change that. Until the API can create the first admin itself (TASK-011), make your own account one in the local database, then run the `$login = …` line above again, because a token keeps the role it was issued with:
+
+```powershell
+docker compose exec postgres psql -U stagepass -d stagepass -c "UPDATE users SET role = 'admin' WHERE email = 'ana@example.com'"
+```
+
+Then change the role of another account. Its ID is in the answer to its registration, and `/users/me` shows it too:
+
+```powershell
+'{"role":"organizer"}' | curl.exe -i -X PUT -H "Content-Type: application/json" -H "Authorization: Bearer $($login.accessToken)" --data "@-" http://localhost:3000/users/<id>/role
+```
+
+The API answers 200 with the account and its new role, which counts from its next login on. Everyone who is no admin gets 403 with `"code":"FORBIDDEN"`. The only admin cannot give up the role: 409 with `"code":"LAST_ADMIN"`.
 
 ## Environment files
 
