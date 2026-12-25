@@ -41,7 +41,7 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-007 | Register an account | story | 0 | [007](../specs/007-register-account/spec.md) | 006 | p1 | done |
 | TASK-008 | Log in | story | 0 | [008](../specs/008-log-in/spec.md) | 007, 021 | p1 | done |
 | TASK-009 | See your own account, and refuse calls without a token | story | 0 | [009](../specs/009-see-own-account/spec.md) | 008 | p1 | done |
-| TASK-010 | Let an admin change a role | story | 0 | to write | 009 | p1 | to do |
+| TASK-010 | Let an admin change a role | story | 0 | [010](../specs/010-change-role/spec.md) | 009 | p1 | to do |
 | TASK-011 | Create the first admin from configuration | story | 0 | to write | 008 | p1 | to do |
 | TASK-012 | Stay logged in and log out | story | 0 | to write | 010 | p1 | to do |
 | TASK-013 | Prove that logs hold no secrets and login is fast enough | story | 0 | to write | 011, 012 | p2 | to do |
