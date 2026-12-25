@@ -7,6 +7,7 @@ export const VALIDATION_MESSAGES = {
   notEmpty: 'must not be empty',
   wholeNumber: 'must be a whole number',
   postgresUrl: 'must be a postgresql:// URL with a host',
+  requiredWith: (variable: string): string => `is required when ${variable} is set`,
 };
 
 const TYPE_MESSAGES: Partial<Record<string, string>> = {
