@@ -5,7 +5,10 @@ import type { FieldError, Problem } from './problem.js';
 export type ProblemDetails = Omit<Problem, 'correlationId'>;
 
 export abstract class ProblemException extends HttpException {
-  protected constructor(readonly problem: ProblemDetails) {
+  protected constructor(
+    readonly problem: ProblemDetails,
+    readonly headers: Readonly<Record<string, string>> = {},
+  ) {
     super(problem, problem.status);
   }
 }
@@ -28,6 +31,19 @@ export class NotFoundException extends ProblemException {
       title: 'The resource does not exist.',
       code: 'NOT_FOUND',
     });
+  }
+}
+
+export class UnauthorizedException extends ProblemException {
+  constructor() {
+    super(
+      {
+        status: HttpStatus.UNAUTHORIZED,
+        title: 'A valid access token is required.',
+        code: 'UNAUTHORIZED',
+      },
+      { 'WWW-Authenticate': 'Bearer' },
+    );
   }
 }
 

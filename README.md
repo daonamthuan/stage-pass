@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events with reserved seating — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account and log in.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in and see their own account.
 
 ## Prerequisites
 
@@ -67,7 +67,21 @@ The API answers 201 with the ID, email and role of the new account. The same ema
 '{"email":"ana@example.com","password":"correct-horse-1"}' | curl.exe -i -H "Content-Type: application/json" --data "@-" http://localhost:3000/auth/login
 ```
 
-The API answers 200 with an access token for 15 minutes, a refresh token, and the time the session of 7 days ends. A wrong password and an email without an account both get 401 with `"code":"INVALID_CREDENTIALS"`. No operation asks for the tokens yet.
+The API answers 200 with an access token for 15 minutes, a refresh token, and the time the session of 7 days ends. A wrong password and an email without an account both get 401 with `"code":"INVALID_CREDENTIALS"`.
+
+### See your own account
+
+Every operation except the health checks, registering and logging in needs the access token, as `Authorization: Bearer <token>`. The first line logs in and keeps the answer:
+
+```powershell
+$login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/login -ContentType application/json -Body '{"email":"ana@example.com","password":"correct-horse-1"}'
+```
+
+```powershell
+curl.exe -i -H "Authorization: Bearer $($login.accessToken)" http://localhost:3000/users/me
+```
+
+The API answers 200 with the ID, email and role of the account. Without a token, or with one that is wrong or older than 15 minutes, it answers 401 with `"code":"UNAUTHORIZED"`.
 
 ## Environment files
 
