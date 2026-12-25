@@ -2,7 +2,7 @@
 
 <!-- Link the feature spec, e.g. specs/007-seat-hold/spec.md, and the issue it closes. -->
 
-- [ ] gate 1: the owner approved the spec, plan and tasks before the code was written <!-- say which commit, where and when: "commit abc1234, in the chat, on YYYY-MM-DD", or link the owner's comment; a task without a spec skips this -->
+- [ ] gate 1: the owner approved the spec, plan and tasks before the code was written <!-- say which commit, where and when: "commit abc1234, in the chat, on YYYY-MM-DD", or link the owner's comment; a task without a spec: tick it and say so -->
 
 ## Acceptance criteria covered
 
@@ -14,7 +14,7 @@
 
 ## Definition of Done
 
-<!-- From .specify/memory/constitution.md. Tick each item, or say why it doesn't apply. -->
+<!-- From .specify/memory/constitution.md. Tick each item; if one doesn't apply, tick it and say why. All of them are ticked before the merge. -->
 
 - [ ] every AC that is not superseded has a passing test
 - [ ] CI is green: lint, format check, typecheck, tests and the contract check

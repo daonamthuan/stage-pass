@@ -29,6 +29,8 @@ description: 'Task list template for feature implementation'
     research.md.
   - Once every item is ticked, CI is green without waiting for another story.
     What happens after that (gate 2) is tracked in the pull request, not here.
+    Only "Check it yourself", and with it the task itself, can stay open until
+    then: the owner's "merge" confirms it, and both are ticked before the merge.
   - If the work items add up to more than about 30 files or 800 added lines
     of code and tests, stop and propose a second task. spec.md keeps one story.
   - Never call anything here a "phase". Phases exist only in specs/roadmap.md.

@@ -2,7 +2,7 @@
 
 Every piece of work is a task with its own number, whatever kind of work it is ([ADR 0006](adr/0006-one-story-per-feature.md)). `TASK-007` is done on the branch `feature/007` and delivered in one pull request.
 
-- **Number**: three digits, one higher than the highest number in this list and in the `feature/*` branches on GitHub. Never reused.
+- **Number**: three digits, one higher than the highest number in this list on the latest `origin/main` and in the `feature/*` branches on GitHub. Never reused.
 - **Row**: stories get theirs when the design of their phase is approved. Any other task adds its own row in its first commit.
 - **Kind**: a `story` has a spec and passes both gates. A `bug`, `chore` or `docs` task has no spec of its own and passes gate 2 only. A `bug` is committed as `fix(NNN): …`.
 - **Spec**: `to write` until the spec is on `main`. The pull request of a story links it. A bug links the spec it breaks, if there is one. The specs of tasks 006 to 013 are written from [the old documents of feature 002](../specs/002-user-auth/tasks.md).
@@ -69,5 +69,6 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-035 | Hold seats in a section | story | 1 | to write | 028, 034 | p2 | to do |
 | TASK-036 | Use UTC on every database connection | bug | 0 | [008](../specs/008-log-in/spec.md) | 008 | p1 | done |
 | TASK-037 | Stop a login test from failing by chance | chore | 0 | – | 008 | p2 | done |
+| TASK-038 | Tick every box and delete the branch when a pull request is merged | docs | – | – | 018 | p2 | done |
 
 <!-- prettier-ignore-end -->
