@@ -4,4 +4,8 @@ export const REDACTED_PATHS = [
   'req.headers.cookie',
   'password',
   '*.password',
+  'accessToken',
+  '*.accessToken',
+  'refreshToken',
+  '*.refreshToken',
 ];

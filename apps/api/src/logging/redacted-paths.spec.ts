@@ -19,6 +19,16 @@ describe('REDACTED_PATHS', () => {
     expect(text).toContain('visible');
   });
 
+  it.each(['accessToken', 'refreshToken'])(
+    'AC-08.5: hides a field called %s at the top level of a line and one level down',
+    (field) => {
+      const text = logged({ [field]: 'secret-1', pair: { [field]: 'secret-2', kept: 'visible' } });
+
+      expect(text).not.toContain('secret');
+      expect(text).toContain('visible');
+    },
+  );
+
   it('AC-07.5: still hides the credentials in request headers', () => {
     const headers = { authorization: 'Bearer secret', cookie: 'secret', host: 'visible' };
 

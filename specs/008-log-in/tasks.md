@@ -22,36 +22,41 @@
 '{"email":"ana@example.com","password":"wrong-horse-1"}' | curl.exe -i -H "Content-Type: application/json" --data "@-" http://localhost:3000/auth/login
 ```
 
-- [ ] TASK-008 Log in, in `apps/api/src/auth/`
+- [x] TASK-008 Log in, in `apps/api/src/auth/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over [contracts/openapi.yaml](contracts/openapi.yaml), which adds `POST /auth/login`; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over [contracts/openapi.yaml](contracts/openapi.yaml), which adds `POST /auth/login`; then generate and build the types
 
   Tests (take them from `feature/002-impl` where they exist, and replace the old codes):
-  - [ ] `apps/api/test/support/app.ts`: set a `JWT_ACCESS_SECRET` that only tests use
-  - [ ] `apps/api/test/auth/login.int-spec.ts`: AC-08.1 to AC-08.6, as the plan lists them under "Tests"
-  - [ ] `apps/api/test/auth/security-events-log-level.int-spec.ts`: AC-08.6 at `LOG_LEVEL=fatal`
-  - [ ] `apps/api/src/auth/tokens/access-token.service.spec.ts`: AC-08.1 for the claims and the 15 minutes
-  - [ ] `apps/api/src/auth/auth.schemas.spec.ts`: AC-08.3 at the exact limits of the contract
-  - [ ] `apps/api/src/logging/redacted-paths.spec.ts`: AC-08.5 for the hidden fields, at both levels
-  - [ ] `apps/api/src/config/env.schema.spec.ts`: AC-08.7, also for the placeholder of `.env.example`
+  - [x] `apps/api/test/support/app.ts`: set a `JWT_ACCESS_SECRET` that only tests use
+  - [x] `apps/api/test/auth/login.int-spec.ts`: AC-08.1 to AC-08.6, as the plan lists them under "Tests"
+  - [x] `apps/api/test/auth/security-events-log-level.int-spec.ts`: AC-08.6 at `LOG_LEVEL=fatal`
+  - [x] `apps/api/src/auth/tokens/access-token.service.spec.ts`: AC-08.1 for the claims and the 15 minutes
+  - [x] `apps/api/src/auth/auth.schemas.spec.ts`: AC-08.3 at the exact limits of the contract
+  - [x] `apps/api/src/logging/redacted-paths.spec.ts`: AC-08.5 for the hidden fields, at both levels
+  - [x] `apps/api/src/config/env.schema.spec.ts`: AC-08.7, also for the placeholder of `.env.example`
 
   Then build:
-  - [ ] `apps/api/package.json`: add `@nestjs/jwt`
-  - [ ] `apps/api/src/config/env.schema.ts` and `apps/api/.env.example`: `JWT_ACCESS_SECRET` (FR-008; plan, "Configuration")
-  - [ ] `apps/api/prisma/schema.prisma` and the migration `sessions` (plan, "Tables `sessions` and `refresh_tokens`")
-  - [ ] `apps/api/src/logging/redacted-paths.ts`: the two tokens (FR-005)
-  - [ ] `apps/api/src/common/errors/problem.exception.ts`: `InvalidCredentialsException` (FR-009)
-  - [ ] `apps/api/src/common/security-events/`: `security-event.logger.ts` and `security-events.module.ts` (FR-007; plan, "Security events")
-  - [ ] `apps/api/src/users/users.repository.ts`: `findByEmail` (FR-002)
-  - [ ] `apps/api/src/auth/password-hasher.ts`: `verify`, also without a hash (FR-002, FR-004)
-  - [ ] `apps/api/src/auth/sessions/`: `refresh-token.ts` and `sessions.repository.ts` (FR-003, FR-006)
-  - [ ] `apps/api/src/auth/tokens/access-token.service.ts`: sign (FR-001; plan, "Tokens")
-  - [ ] `apps/api/src/auth/`: `auth.schemas.ts`, `login.service.ts`, `auth.controller.ts` and `auth.module.ts` (FR-001, FR-004)
-  - [ ] `.github/workflows/ci.yml` and `tests/repo/contract.check.ts`: a secret for the API that they start
+  - [x] `apps/api/package.json`: add `@nestjs/jwt`
+  - [x] `apps/api/src/config/env.schema.ts` and `apps/api/.env.example`: `JWT_ACCESS_SECRET` (FR-008; plan, "Configuration")
+  - [x] `apps/api/prisma/schema.prisma` and the migration `sessions` (plan, "Tables `sessions` and `refresh_tokens`")
+  - [x] `apps/api/src/logging/redacted-paths.ts`: the two tokens (FR-005)
+  - [x] `apps/api/src/common/errors/problem.exception.ts`: `InvalidCredentialsException` (FR-009)
+  - [x] `apps/api/src/common/security-events/`: `security-event.logger.ts` and `security-events.module.ts` (FR-007; plan, "Security events")
+  - [x] `apps/api/src/users/users.repository.ts`: `findByEmail` (FR-002)
+  - [x] `apps/api/src/auth/password-hasher.ts`: `verify`, also without a hash (FR-002, FR-004)
+  - [x] `apps/api/src/auth/sessions/`: `refresh-token.ts` and `sessions.repository.ts` (FR-003, FR-006)
+  - [x] `apps/api/src/auth/tokens/access-token.service.ts`: sign (FR-001; plan, "Tokens")
+  - [x] `apps/api/src/auth/`: `auth.schemas.ts`, `login.service.ts`, `auth.controller.ts` and `auth.module.ts` (FR-001, FR-004)
+  - [x] `.github/workflows/ci.yml` and `tests/repo/contract.check.ts`: a secret for the API that they start
 
   Finish:
-  - [ ] `README.md` and `specs/001-monorepo-foundation/quickstart.md`: the secret, also for those who have an `apps/api/.env` already, and how to log in (SC-001)
-  - [ ] `docs/tasks.md`: set TASK-008 to `done`
-  - [ ] Run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, and `pnpm contract:check` against the running API
-  - [ ] Do "Check it yourself" by hand
+  - [x] `README.md` and `specs/001-monorepo-foundation/quickstart.md`: the secret, also for those who have an `apps/api/.env` already, and how to log in (SC-001)
+  - [x] `docs/tasks.md`: set TASK-008 to `done`
+  - [x] Run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, and `pnpm contract:check` against the running API
+  - [x] Do "Check it yourself" by hand
+
+## Convergence
+
+- [x] Search the log for the email address as it was sent too, per AC-08.5 and SC-003 (partial)
+- [x] Keep "must not be empty" for an empty password, which no artifact asks for: the shared rule would otherwise answer "must be at least 1 characters long" (unrequested)

@@ -12,6 +12,7 @@ export const NODE_ENVS = ['development', 'test', 'production'] as const;
 
 const DEFAULT_API_PORT = 3000;
 const MAX_PORT = 65_535;
+const MIN_SECRET_LENGTH = 32;
 
 export type LogLevel = (typeof LOG_LEVELS)[number];
 export type NodeEnv = (typeof NODE_ENVS)[number];
@@ -21,6 +22,7 @@ export interface AppConfig {
   apiPort: number;
   logLevel: LogLevel;
   nodeEnv: NodeEnv;
+  jwtAccessSecret: string;
 }
 
 export interface EnvIssue {
@@ -60,12 +62,14 @@ const envSchema = z
     API_PORT: z.coerce.number().int().min(1).max(MAX_PORT).default(DEFAULT_API_PORT),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     NODE_ENV: z.enum(NODE_ENVS).default('development'),
+    JWT_ACCESS_SECRET: z.string().min(MIN_SECRET_LENGTH),
   })
   .transform((env): AppConfig => ({
     databaseUrl: env.DATABASE_URL,
     apiPort: env.API_PORT,
     logLevel: env.LOG_LEVEL,
     nodeEnv: env.NODE_ENV,
+    jwtAccessSecret: env.JWT_ACCESS_SECRET,
   }));
 
 export function parseEnv(env: Readonly<Record<string, string | undefined>>): AppConfig {

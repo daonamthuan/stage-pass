@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events with reserved seating — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account; logging in comes next.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account and log in.
 
 ## Prerequisites
 
@@ -30,7 +30,13 @@ pnpm --filter @stagepass/api run prisma migrate deploy
 pnpm build
 ```
 
-The migrate step creates the database tables. Run it again whenever a pull brings a new migration: without it, the API starts and registering answers with a 500.
+The migrate step creates the database tables. Run it again whenever a pull brings a new migration: without it, the API starts and registering or logging in answers with a 500.
+
+Set `JWT_ACCESS_SECRET` in `apps/api/.env`, also if the file is from before there was a login. It signs access tokens and needs at least 32 characters; the placeholder is too short on purpose, and the API does not start with it. This prints a value:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
 
 Then start the apps, each in its own terminal:
 
@@ -55,12 +61,20 @@ pnpm --filter @stagepass/web start
 
 The API answers 201 with the ID, email and role of the new account. The same email again gets 409 with `"code":"EMAIL_ALREADY_REGISTERED"`.
 
+### Log in
+
+```powershell
+'{"email":"ana@example.com","password":"correct-horse-1"}' | curl.exe -i -H "Content-Type: application/json" --data "@-" http://localhost:3000/auth/login
+```
+
+The API answers 200 with an access token for 15 minutes, a refresh token, and the time the session of 7 days ends. A wrong password and an email without an account both get 401 with `"code":"INVALID_CREDENTIALS"`. No operation asks for the tokens yet.
+
 ## Environment files
 
-| File                                  | Read by        | Holds                                                                |
-| ------------------------------------- | -------------- | -------------------------------------------------------------------- |
-| `.env` (copy of `.env.example`)       | Docker Compose | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` |
-| `apps/api/.env` (copy of its example) | the API        | `DATABASE_URL`, `API_PORT`, `LOG_LEVEL`, `NODE_ENV`                  |
+| File                                  | Read by        | Holds                                                                    |
+| ------------------------------------- | -------------- | ------------------------------------------------------------------------ |
+| `.env` (copy of `.env.example`)       | Docker Compose | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT`     |
+| `apps/api/.env` (copy of its example) | the API        | `DATABASE_URL`, `API_PORT`, `LOG_LEVEL`, `NODE_ENV`, `JWT_ACCESS_SECRET` |
 
 Only the `.env.example` files are committed; never commit a real `.env`. Variables already set in the environment win over the file, so CI needs no `.env`. The API refuses to start and names each missing or invalid variable.
 

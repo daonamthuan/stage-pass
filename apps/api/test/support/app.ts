@@ -13,6 +13,8 @@ import { LogCapture } from './log-capture.js';
 /** A closed port: start-up must not depend on the database. */
 const UNREACHABLE_DATABASE_URL = 'postgresql://stagepass:unused@127.0.0.1:1/stagepass';
 
+export const TEST_JWT_ACCESS_SECRET = 'integration-tests-only-jwt-access-secret';
+
 export interface StartAppOptions {
   databaseUrl?: string;
   logLevel?: LogLevel;
@@ -34,6 +36,7 @@ export async function startApp({
   process.env.DATABASE_URL = databaseUrl;
   process.env.LOG_LEVEL = logLevel;
   process.env.NODE_ENV = 'test';
+  process.env.JWT_ACCESS_SECRET = TEST_JWT_ACCESS_SECRET;
 
   const logs = new LogCapture();
   const moduleRef = await Test.createTestingModule({

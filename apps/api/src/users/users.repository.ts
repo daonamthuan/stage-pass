@@ -20,6 +20,11 @@ function isUniqueViolation(error: unknown): boolean {
 export class UsersRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Expects a normalized address. */
+  async findByEmail(email: string): Promise<User | null> {
+    return this.prisma.user.findUnique({ where: { email } });
+  }
+
   async create(user: NewUser): Promise<User> {
     try {
       return await this.prisma.user.create({ data: user });

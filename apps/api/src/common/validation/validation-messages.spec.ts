@@ -15,6 +15,7 @@ describe('validationMessage', () => {
     ['must be a whole number', z.int(), 1.5],
     ['must be an object', z.object({}), []],
     ['must be at least 3 characters long', z.string().min(3), 'x9'],
+    ['must not be empty', z.string().min(1), ''],
     ['must be at most 1 characters long', z.string().max(1), 'x9'],
     ['must be at least 3', z.number().min(3), 2],
     ['must be at most 1', z.number().max(1), 2],
