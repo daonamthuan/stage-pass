@@ -8,9 +8,18 @@ import { ConfigModule } from './config/config.module.js';
 import { EventsModule } from './events/events.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LoggingModule } from './logging/logging.module.js';
+import { SeatsModule } from './seats/seats.module.js';
 
 @Module({
-  imports: [ConfigModule, LoggingModule, BodyParsingModule, AuthModule, EventsModule, HealthModule],
+  imports: [
+    ConfigModule,
+    LoggingModule,
+    BodyParsingModule,
+    AuthModule,
+    EventsModule,
+    SeatsModule,
+    HealthModule,
+  ],
   providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
 })
 export class AppModule {}

@@ -11,6 +11,7 @@ import { expectProblem } from '../support/problem.js';
 const APPROVED_PUBLIC_OPERATIONS = [
   'GET /events',
   'GET /events/:eventId',
+  'GET /events/:eventId/seats',
   'GET /health/live',
   'GET /health/ready',
   'POST /auth/login',
