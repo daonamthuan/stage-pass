@@ -4,6 +4,7 @@ import { Controller, type INestApplication, Post } from '@nestjs/common';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import request from 'supertest';
 
+import { Public } from '../src/common/access/public.decorator.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import { CORRELATION_HEADER } from '../src/logging/correlation-id.js';
 import { startApp } from './support/app.js';
@@ -18,11 +19,13 @@ const SECRET = 'ana@example.com';
 class DatabaseController {
   constructor(private readonly prisma: PrismaService) {}
 
+  @Public()
   @Post('refused-row')
   async writeRefusedRow(): Promise<void> {
     await this.prisma.$executeRaw`INSERT INTO test_item (email, price) VALUES (${SECRET}, -1)`;
   }
 
+  @Public()
   @Post('unconvertible-value')
   async writeUnconvertibleValue(): Promise<void> {
     await this.prisma.$executeRaw`INSERT INTO test_item (id) VALUES (${SECRET}::uuid)`;

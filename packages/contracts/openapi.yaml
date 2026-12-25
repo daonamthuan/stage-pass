@@ -11,11 +11,15 @@ info:
 servers:
   - url: http://localhost:3000
     description: Local development
+security:
+  - bearerAuth: []
 tags:
   - name: health
     description: Liveness and readiness checks for operators and orchestrators.
   - name: auth
     description: Accounts and how to get into them.
+  - name: users
+    description: What an account holds.
 paths:
   /health/live:
     get:
@@ -166,8 +170,47 @@ paths:
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
+  /users/me:
+    get:
+      operationId: getCurrentUser
+      summary: See your own account
+      description: >-
+        Returns the account that the access token belongs to, as it is stored now (AC-09.1,
+        AC-09.2).
+      tags: [users]
+      responses:
+        '200':
+          description: The caller's account.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The access token of a login, valid for 15 minutes.
   responses:
+    Unauthorized:
+      description: >-
+        The access token is missing, not valid or no longer valid, or its account does not exist
+        any more. The answer does not say which. Code UNAUTHORIZED.
+      headers:
+        WWW-Authenticate:
+          $ref: '#/components/headers/BearerChallenge'
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     BadRequest:
       description: >-
         VALIDATION_FAILED: the body is not valid JSON or breaks a rule, and `errors` names each
@@ -208,6 +251,12 @@ components:
       schema:
         type: string
         minLength: 1
+    BearerChallenge:
+      description: Says that the operation needs a bearer token (RFC 6750).
+      required: true
+      schema:
+        type: string
+        const: Bearer
     NoStore:
       description: The answer holds tokens, so no cache may store it.
       required: true

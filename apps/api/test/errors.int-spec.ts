@@ -5,6 +5,7 @@ import type { Response as ServerResponse } from 'express';
 import request, { type Response } from 'supertest';
 import { z } from 'zod';
 
+import { Public } from '../src/common/access/public.decorator.js';
 import { ZodValidationPipe } from '../src/common/validation/zod-validation.pipe.js';
 import { CORRELATION_HEADER } from '../src/logging/correlation-id.js';
 import { startApp } from './support/app.js';
@@ -35,30 +36,35 @@ let createdItems = 0;
 
 @Controller('test')
 class TestController {
+  @Public()
   @Post('items')
   createItem(@Body(new ZodValidationPipe(itemSchema)) item: z.infer<typeof itemSchema>): unknown {
     createdItems += 1;
     return item;
   }
 
+  @Public()
   @Delete('items')
   deleteItem(@Body(new ZodValidationPipe(itemSchema)) item: z.infer<typeof itemSchema>): unknown {
     return item;
   }
 
+  @Public()
   @Post('anything')
   acceptAnything(): object {
     return {};
   }
 
+  @Public()
   @Get('failure')
   fail(): never {
     throw new Error(`the password is ${SECRET}`);
   }
 
+  @Public()
   @Get('failure-halfway')
-  failHalfway(@Res() response: ServerResponse): never {
-    response.write('[1, 2');
+  async failHalfway(@Res() response: ServerResponse): Promise<never> {
+    await new Promise((resolve) => response.write('[1, 2', resolve));
     throw new Error('no more rows');
   }
 }

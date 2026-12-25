@@ -35,6 +35,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     }
 
     const correlationId = correlationIdOf(http.getRequest<Request>(), response);
+    for (const [name, value] of Object.entries(answer.headers)) {
+      response.setHeader(name, value);
+    }
     response.setHeader('Content-Type', PROBLEM_CONTENT_TYPE);
     response
       .status(answer.problem.status)
