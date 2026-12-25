@@ -61,6 +61,11 @@ export class UsersRepository {
     }
   }
 
+  async createIfAbsent(user: NewUser): Promise<boolean> {
+    const { count } = await this.prisma.user.createMany({ data: user, skipDuplicates: true });
+    return count === 1;
+  }
+
   async changeRole({ adminId, userId, role }: RoleChange): Promise<UserWithOldRole> {
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ROLE_CHANGE_LOCK})`;

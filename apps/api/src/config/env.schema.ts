@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { RegisterRequestSchema } from '../auth/auth.schemas.js';
 import {
   VALIDATION_MESSAGES,
   validationMessage,
@@ -17,12 +18,18 @@ const MIN_SECRET_LENGTH = 32;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 export type NodeEnv = (typeof NODE_ENVS)[number];
 
+export interface InitialAdmin {
+  email: string;
+  password: string;
+}
+
 export interface AppConfig {
   databaseUrl: string;
   apiPort: number;
   logLevel: LogLevel;
   nodeEnv: NodeEnv;
   jwtAccessSecret: string;
+  initialAdmin?: InitialAdmin;
 }
 
 export interface EnvIssue {
@@ -63,13 +70,35 @@ const envSchema = z
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     NODE_ENV: z.enum(NODE_ENVS).default('development'),
     JWT_ACCESS_SECRET: z.string().min(MIN_SECRET_LENGTH),
+    INITIAL_ADMIN_EMAIL: RegisterRequestSchema.shape.email.optional(),
+    INITIAL_ADMIN_PASSWORD: RegisterRequestSchema.shape.password.optional(),
   })
+  .refine(
+    (env) => env.INITIAL_ADMIN_EMAIL === undefined || env.INITIAL_ADMIN_PASSWORD !== undefined,
+    {
+      path: ['INITIAL_ADMIN_PASSWORD'],
+      error: VALIDATION_MESSAGES.requiredWith('INITIAL_ADMIN_EMAIL'),
+      when: () => true,
+    },
+  )
+  .refine(
+    (env) => env.INITIAL_ADMIN_PASSWORD === undefined || env.INITIAL_ADMIN_EMAIL !== undefined,
+    {
+      path: ['INITIAL_ADMIN_EMAIL'],
+      error: VALIDATION_MESSAGES.requiredWith('INITIAL_ADMIN_PASSWORD'),
+      when: () => true,
+    },
+  )
   .transform((env): AppConfig => ({
     databaseUrl: env.DATABASE_URL,
     apiPort: env.API_PORT,
     logLevel: env.LOG_LEVEL,
     nodeEnv: env.NODE_ENV,
     jwtAccessSecret: env.JWT_ACCESS_SECRET,
+    ...(env.INITIAL_ADMIN_EMAIL !== undefined &&
+      env.INITIAL_ADMIN_PASSWORD !== undefined && {
+        initialAdmin: { email: env.INITIAL_ADMIN_EMAIL, password: env.INITIAL_ADMIN_PASSWORD },
+      }),
   }));
 
 export function parseEnv(env: Readonly<Record<string, string | undefined>>): AppConfig {

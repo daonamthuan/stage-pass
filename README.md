@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events with reserved seating — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in and see their own account, admins can change roles, and everyone can browse upcoming events.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in and see their own account, an operator can create the first admin, admins can change roles, and everyone can browse upcoming events.
 
 ## Prerequisites
 
@@ -83,15 +83,25 @@ curl.exe -i -H "Authorization: Bearer $($login.accessToken)" http://localhost:30
 
 The API answers 200 with the ID, email and role of the account. Without a token, or with one that is wrong or older than 15 minutes, it answers 401 with `"code":"UNAUTHORIZED"`.
 
-### Change a role
+### Create the first admin
 
-An account is a `customer`, an `organizer` or an `admin`, and only an admin can change that. Until the API can create the first admin itself (TASK-011), make your own account one in the local database, then run the `$login = …` line above again, because a token keeps the role it was issued with:
+Everyone who registers is a customer. For an admin, add both lines to `apps/api/.env`, with your own password of 8 to 128 characters, and restart the API. It does not start with this placeholder:
 
-```powershell
-docker compose exec postgres psql -U stagepass -d stagepass -c "UPDATE users SET role = 'admin' WHERE email = 'ana@example.com'"
+```dotenv
+INITIAL_ADMIN_EMAIL='admin@example.com'
+INITIAL_ADMIN_PASSWORD='change'
 ```
 
-Then change the role of another account. Its ID is in the answer to its registration, and `/users/me` shows it too:
+The log says `Initial admin created`, and you can log in. Keep the single quotes around the password: without them, a `#` cuts off the rest without a warning. A single quote cannot be part of it.
+
+- **A later start never changes an account.** Another password here does not reset the old one, and a customer who already has the email stays a customer; the log then has a warning.
+- **Another email creates another admin**, and the first one stays. So look twice at the address before you start.
+- **If the database cannot be used**, the API starts without the admin and logs an error. Start it again once the database works.
+- **You can remove both lines** after the first start. The account stays.
+
+### Change a role
+
+An account is a `customer`, an `organizer` or an `admin`, and only an admin can change that. Run the `$login = …` line above again, with the email and password of the admin. Then change the role of another account. Its ID is in the answer to its registration, and `/users/me` shows it too:
 
 ```powershell
 '{"role":"organizer"}' | curl.exe -i -X PUT -H "Content-Type: application/json" -H "Authorization: Bearer $($login.accessToken)" --data "@-" http://localhost:3000/users/<id>/role
@@ -101,10 +111,10 @@ The API answers 200 with the account and its new role, which counts from its nex
 
 ## Environment files
 
-| File                                  | Read by        | Holds                                                                    |
-| ------------------------------------- | -------------- | ------------------------------------------------------------------------ |
-| `.env` (copy of `.env.example`)       | Docker Compose | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT`     |
-| `apps/api/.env` (copy of its example) | the API        | `DATABASE_URL`, `API_PORT`, `LOG_LEVEL`, `NODE_ENV`, `JWT_ACCESS_SECRET` |
+| File                                  | Read by        | Holds                                                                                                                                                   |
+| ------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.env` (copy of `.env.example`)       | Docker Compose | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT`                                                                                    |
+| `apps/api/.env` (copy of its example) | the API        | `DATABASE_URL`, `API_PORT`, `LOG_LEVEL`, `NODE_ENV`, `JWT_ACCESS_SECRET`; optional, both or neither: `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` |
 
 Only the `.env.example` files are committed; never commit a real `.env`. Variables already set in the environment win over the file, so CI needs no `.env`. The API refuses to start and names each missing or invalid variable.
 
