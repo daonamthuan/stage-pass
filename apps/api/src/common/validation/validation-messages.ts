@@ -5,14 +5,20 @@ export const VALIDATION_MESSAGES = {
   jsonObjectOrList: 'must be a valid JSON object or list',
   notValid: 'is not valid',
   notEmpty: 'must not be empty',
+  wholeNumber: 'must be a whole number',
   postgresUrl: 'must be a postgresql:// URL with a host',
 };
 
 const TYPE_MESSAGES: Partial<Record<string, string>> = {
   string: 'must be a string',
   number: 'must be a number',
-  int: 'must be a whole number',
+  int: VALIDATION_MESSAGES.wholeNumber,
   object: 'must be an object',
+};
+
+const FORMAT_MESSAGES: Partial<Record<string, string>> = {
+  email: 'must be a valid email address',
+  guid: 'must be a valid ID',
 };
 
 const LIMIT_UNITS: Partial<Record<string, string>> = {
@@ -56,8 +62,8 @@ export function validationMessage(issue: z.core.$ZodRawIssue): string | undefine
   if (issue.code === 'invalid_value') {
     return `must be one of ${issue.values.map(String).join(', ')}`;
   }
-  if (issue.code === 'invalid_format' && issue.format === 'email') {
-    return 'must be a valid email address';
+  if (issue.code === 'invalid_format') {
+    return FORMAT_MESSAGES[issue.format];
   }
   return issue.code === 'unrecognized_keys' ? 'is not allowed' : undefined;
 }

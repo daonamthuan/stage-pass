@@ -20,6 +20,8 @@ tags:
     description: Accounts and how to get into them.
   - name: users
     description: What an account holds.
+  - name: events
+    description: Published events, open to everyone.
 paths:
   /health/live:
     get:
@@ -190,6 +192,61 @@ paths:
                 $ref: '#/components/schemas/UserAccount'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /events:
+    get:
+      operationId: listEvents
+      summary: Browse upcoming events
+      description: >-
+        Published events that have not started yet, the earliest first. Events that start at the
+        same moment are ordered by ID. A parameter that is not listed here gets a 400
+        (AC-23.1 to AC-23.4).
+      tags: [events]
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of events. It is empty when there are none.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '400':
+          $ref: '#/components/responses/InvalidParameters'
+  /events/{eventId}:
+    get:
+      operationId: getEvent
+      summary: See one event
+      description: >-
+        A published event, also after it has started. A draft does not exist for anyone
+        (AC-23.5, AC-23.6).
+      tags: [events]
+      security: []
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The event.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishedEvent'
+        '400':
+          $ref: '#/components/responses/InvalidParameters'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -197,6 +254,25 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: The access token of a login, valid for 15 minutes.
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: The most entries that one page holds.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      description: >-
+        The `nextCursor` of the page before. Clients treat it as opaque. Without it, the list
+        starts from the beginning.
+      schema:
+        type: string
+        minLength: 1
   responses:
     Unauthorized:
       description: >-
@@ -215,6 +291,26 @@ components:
       description: >-
         VALIDATION_FAILED: the body is not valid JSON or breaks a rule, and `errors` names each
         invalid field. REQUEST_REJECTED: a compressed body cannot be unpacked.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InvalidParameters:
+      description: >-
+        A parameter breaks a rule or is not known. `errors` names each of them. Code
+        VALIDATION_FAILED.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: It does not exist, or the caller may not know that it does. Code NOT_FOUND.
       headers:
         X-Correlation-Id:
           $ref: '#/components/headers/XCorrelationId'
@@ -391,6 +487,50 @@ components:
           type: string
           format: date-time
           description: 7 days after the login. The refresh token is of no use after it.
+    SellingMode:
+      description: >-
+        How an event is sold. `by_seat`: customers pick exact seats. `by_section`: they pick a
+        section, and the platform picks the seats in it.
+      type: string
+      enum: [by_seat, by_section]
+    PublishedEvent:
+      type: object
+      additionalProperties: false
+      required: [id, name, venue, startsAt, sellingMode, maxSeatsPerOrder]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Plain text from the organizer. A client that shows it as HTML must escape it.
+        venue:
+          type: string
+          description: Plain text, as the name.
+        startsAt:
+          type: string
+          format: date-time
+          description: In UTC.
+        sellingMode:
+          $ref: '#/components/schemas/SellingMode'
+        maxSeatsPerOrder:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: The most seats that one order may take.
+    EventPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PublishedEvent'
+        nextCursor:
+          type: [string, 'null']
+          description: Asks for the page after this one. Null on the last page.
     LivenessResponse:
       type: object
       additionalProperties: false
