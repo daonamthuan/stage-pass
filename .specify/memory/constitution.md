@@ -41,7 +41,7 @@ Events are published through a transactional outbox and consumed idempotently (`
 Every request carries a correlation ID across HTTP, Kafka and logs (NFR-04). Features ship with structured logs, traces and metrics for their critical paths.
 
 ### IX. Simplicity and Scope Discipline
-Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cut scope in the roadmap's agreed order; never extend the timeline. Keep the UI minimal and focused on the purchase flow.
+Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cut scope in the roadmap's agreed order; never extend the timeline. Keep the UI minimal: the purchase flow, and what an organizer needs to set up and draw an event.
 
 ## Security and Configuration
 
@@ -82,4 +82,4 @@ Prefer the simplest design that meets the ACs and NFRs. When behind schedule, cu
   - PATCH: wording or clarification only
 - Every plan's Constitution Check and every PR review verifies compliance. A deviation must be justified in the plan's Complexity Tracking table, or rejected.
 
-**Version**: 2.1.3 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-24
+**Version**: 2.2.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-24

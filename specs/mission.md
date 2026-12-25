@@ -7,7 +7,7 @@
 
 > **StagePass makes buying tickets for live events fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.**
 
-StagePass is an online ticketing platform for concerts, theatre, sports and other live events with reserved seating. Organizers publish events and seat maps. Fans pick exact seats, hold them while they pay, and get their tickets by email.
+StagePass is an online ticketing platform for concerts, theatre, sports and other live events with reserved seating. Organizers publish events, with a seat map that can be drawn for each one. Fans pick exact seats or, at large events, a section in which the platform picks the seats. They hold them while they pay, and get their tickets by email.
 
 ### The problem
 
@@ -18,11 +18,11 @@ High-demand on-sales are where most ticketing platforms fail their users:
 
 ### Our value
 
-| For            | StagePass offers                                                                                                                                     |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fans**       | A live seat map, a guaranteed hold on the chosen seats while they pay, a clear countdown, a fair queue when demand spikes, and instant confirmation. |
-| **Organizers** | Simple event, venue and pricing setup, plus confidence that every ticket sold is valid and the platform stays up on launch day.                      |
-| **Operators**  | A system that is observable, recovers on its own from failures, and scales for traffic peaks.                                                        |
+| For            | StagePass offers                                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fans**       | A live seat map, a guaranteed hold on their seats while they pay, a clear countdown, a fair queue when demand spikes, and instant confirmation. |
+| **Organizers** | Simple event, venue and pricing setup, plus confidence that every ticket sold is valid and the platform stays up on launch day.                 |
+| **Operators**  | A system that is observable, recovers on its own from failures, and scales for traffic peaks.                                                   |
 
 ### Product guarantees
 
@@ -33,21 +33,21 @@ High-demand on-sales are where most ticketing platforms fail their users:
 
 ## 2. Users and roles
 
-| Role          | Description                                                           |
-| ------------- | --------------------------------------------------------------------- |
-| **Customer**  | Browses events, picks seats, holds them, pays, and receives tickets.  |
-| **Organizer** | Creates and manages events, venues, seat maps and ticket types.       |
-| **Admin**     | Operates the platform: manages users and organizers, monitors orders. |
+| Role          | Description                                                                        |
+| ------------- | ---------------------------------------------------------------------------------- |
+| **Customer**  | Browses events, picks seats or a section, holds seats, pays, and receives tickets. |
+| **Organizer** | Creates and manages events, venues, seat maps and ticket types.                    |
+| **Admin**     | Operates the platform: manages users and organizers, monitors orders.              |
 
 ## 3. Core capabilities
 
 1. **Authentication & authorization** — registration, login (JWT), role-based access (customer / organizer / admin).
 2. **Event catalogue** — list and view events; fast, cached reads.
-3. **Real-time seat map** — seat availability updates live for every viewer.
+3. **Real-time seat map** — drawn from the layout of the event, if it has one. Availability updates live for every viewer: for each seat, or, when the event is sold by section, only whether a section still has seats.
 4. **Seat hold** — a customer holds seats for a limited time (10 minutes) with a visible countdown; unpaid holds expire and seats are released automatically.
 5. **Checkout & payment** — order creation, payment (simulated provider with latency and random failures), confirmation or compensation.
 6. **Notifications** — ticket confirmation and order status emails.
-7. **Organizer management** — create events, venues, seats and ticket types.
+7. **Organizer management** — create events, venues, seats, ticket types and the layout of each event, and choose whether customers pick seats or a section.
 8. **Flash-sale protection** — rate limiting, idempotent requests and a virtual waiting room for traffic spikes.
 
 ### Order lifecycle
@@ -112,7 +112,7 @@ Design choices that affect these targets, such as the seat-locking strategy, are
 ## 7. Non-goals and pitfalls to avoid
 
 - Adding a separate service before the roadmap phase that calls for it.
-- Spending time polishing the UI beyond the core purchase flow (browse → pick seats → hold → pay → ticket).
+- Spending time polishing the UI beyond the core purchase flow (browse → pick seats or a section → hold → pay → ticket) and the screens with which an organizer sets up and draws an event.
 - Huge, unreviewable pull requests. Keep every story small.
 - Skipping tests.
 - Committing secrets. Use `.env.example`; real secrets live in GitHub Secrets.

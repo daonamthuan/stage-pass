@@ -45,7 +45,7 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-011 | Create the first admin from configuration | story | 0 | to write | 008 | p1 | to do |
 | TASK-012 | Stay logged in and log out | story | 0 | to write | 010 | p1 | to do |
 | TASK-013 | Prove that logs hold no secrets and login is fast enough | story | 0 | to write | 011, 012 | p2 | to do |
-| TASK-014 | Design Phase 1 | docs | 1 | – | 004 | p1 | to do |
+| TASK-014 | Design Phase 1 | docs | 1 | – | 004 | p1 | done |
 | TASK-015 | Remove the old documents of feature 002 | chore | 0 | – | 013 | p3 | to do |
 | TASK-016 | Let the owner approve a spec in the chat | docs | – | – | 003 | p2 | done |
 | TASK-017 | Show which test broke in the repository checks | chore | 0 | – | – | p2 | done |
@@ -54,5 +54,18 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-020 | Log out on all devices at once | story | 0 | to write | 012 | p1 | to do |
 | TASK-021 | Let Postgres end a stalled transaction | bug | 0 | [007](../specs/007-register-account/spec.md) | 007 | p1 | done |
 | TASK-022 | Say what happens when someone finds a bug | docs | – | – | – | p2 | done |
+| TASK-023 | Browse upcoming events | story | 1 | to write | 007 | p1 | to do |
+| TASK-024 | See the seat map of an event | story | 1 | to write | 023 | p1 | to do |
+| TASK-025 | Create an event as a draft | story | 1 | to write | 010, 023 | p1 | to do |
+| TASK-026 | Hold a seat | story | 1 | to write | 010, 021, 024 | p1 | to do |
+| TASK-027 | Publish an event | story | 1 | to write | 025 | p1 | to do |
+| TASK-028 | Hold several seats at once, or none | story | 1 | to write | 026 | p1 | to do |
+| TASK-029 | Add a section of seats with a price | story | 1 | to write | 024, 027 | p1 | to do |
+| TASK-030 | See my orders | story | 1 | to write | 026 | p2 | to do |
+| TASK-031 | Draw the layout of an event | story | 1 | to write | 029 | p2 | to do |
+| TASK-032 | Cancel an order and free its seats | story | 1 | to write | 026 | p2 | to do |
+| TASK-033 | Prove from the outside that one of 100 requests wins | story | 1 | to write | 011, 026, 027, 029 | p2 | to do |
+| TASK-034 | Check the contract as a customer and as an organizer | chore | 1 | – | 013, 026, 027, 029 | p1 | to do |
+| TASK-035 | Hold seats in a section | story | 1 | to write | 028, 034 | p2 | to do |
 
 <!-- prettier-ignore-end -->
