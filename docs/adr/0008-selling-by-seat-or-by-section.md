@@ -1,6 +1,6 @@
 # ADR 0008: Selling by seat or by section, with a layout for each event
 
-- **Status**: Accepted, with the [design of Phase 1](../design/phase-1.md)
+- **Status**: Accepted, with the [design of Phase 1](../design/phase-1.md). Amended by [ADR 0010](0010-standing-and-seated-sections.md): a section of an event sold by section is seated or standing, so not every order holds numbered seats any more. It also measured that a counter is not faster, as the alternatives below assume
 - **Date**: 2026-12-24
 - **Constitution**: 2.1.3 → 2.2.0 (MINOR), the sentence on the UI in Principle IX, the vision, roles, capabilities and non-goals in [mission.md](../../specs/mission.md), and the features of Phases 1 and 3 in [roadmap.md](../../specs/roadmap.md). MINOR, because Principle IX keeps its meaning (simple design, cut scope, minimal UI) and only allows one more group of screens
 

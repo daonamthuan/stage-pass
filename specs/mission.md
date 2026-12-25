@@ -7,7 +7,9 @@
 
 > **StagePass makes buying tickets for live events fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.**
 
-StagePass is an online ticketing platform for concerts, theatre, sports and other live events with reserved seating. Organizers publish events, with a seat map that can be drawn for each one. Fans pick exact seats or, at large events, a section in which the platform picks the seats. They hold them while they pay, and get their tickets by email.
+StagePass is an online ticketing platform for concerts, theatre, sports and other live events, with numbered seats and standing sections. Organizers publish events, with a seat map that can be drawn for each one. Fans pick exact seats or, at large events, a section: in a seated section the platform picks the seats, and in a standing section a ticket is for a place without a number. They hold them while they pay, and get their tickets by email.
+
+**A place in a standing section counts as a seat** in these documents and in the API, unless they say otherwise. It is held, sold and released in the same way, and only has no row and no number ([ADR 0010](../docs/adr/0010-standing-and-seated-sections.md)).
 
 ### The problem
 
@@ -26,7 +28,7 @@ High-demand on-sales are where most ticketing platforms fail their users:
 
 ### Product guarantees
 
-1. **A seat is sold at most once.** No double booking, under any load (NFR-01).
+1. **A seat is sold at most once**, and a standing section never sells more places than it has. No double booking, under any load (NFR-01).
 2. **A held seat stays held** until the hold expires or the order ends.
 3. **A customer is never charged twice** for the same order, even when they retry.
 4. **No order is lost.** Every order reaches a final state (confirmed, expired or cancelled), even if part of the system fails (NFR-03).
@@ -47,7 +49,7 @@ High-demand on-sales are where most ticketing platforms fail their users:
 4. **Seat hold** — a customer holds seats for a limited time (10 minutes) with a visible countdown; unpaid holds expire and seats are released automatically.
 5. **Checkout & payment** — order creation, payment (simulated provider with latency and random failures), confirmation or compensation.
 6. **Notifications** — ticket confirmation and order status emails.
-7. **Organizer management** — create events, venues, seats, ticket types and the layout of each event, and choose whether customers pick seats or a section.
+7. **Organizer management** — create events, venues, seats, ticket types and the layout of each event, and choose whether customers pick seats or a section, and which of those sections are standing.
 8. **Flash-sale protection** — rate limiting, idempotent requests and a virtual waiting room for traffic spikes.
 
 ### Order lifecycle
