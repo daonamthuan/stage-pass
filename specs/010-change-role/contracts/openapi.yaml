@@ -1,0 +1,652 @@
+openapi: 3.1.0
+info:
+  title: StagePass API
+  version: 0.1.0
+  description: >-
+    StagePass public REST API. Every 4xx and 5xx response, except the readiness check's 503,
+    is a `Problem` (ADR 0005). Any operation can also answer 500 INTERNAL_ERROR. No operation
+    lists it, because the contract check accepts every status that is listed (ADR 0001).
+    packages/contracts/openapi.yaml is the source of truth for the running API. A story's
+    specs/NNN-*/contracts/openapi.yaml is its approved proposal.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+security:
+  - bearerAuth: []
+tags:
+  - name: health
+    description: Liveness and readiness checks for operators and orchestrators.
+  - name: auth
+    description: Accounts and how to get into them.
+  - name: users
+    description: What an account holds.
+  - name: events
+    description: Published events, open to everyone.
+paths:
+  /health/live:
+    get:
+      operationId: getLiveness
+      summary: Liveness check
+      description: >-
+        Reports that the API process is running. Never contacts the database,
+        so it succeeds even when dependencies are down (AC-01.23).
+      tags: [health]
+      security: []
+      responses:
+        '200':
+          description: The process is running.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivenessResponse'
+  /health/ready:
+    get:
+      operationId: getReadiness
+      summary: Readiness check
+      description: >-
+        Reports whether the API can serve traffic, including database reachability
+        (AC-01.6, AC-01.7).
+      tags: [health]
+      security: []
+      responses:
+        '200':
+          description: Every dependency is reachable.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+              example:
+                status: ready
+                checks:
+                  database:
+                    status: up
+        '503':
+          description: At least one dependency is unreachable.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+              example:
+                status: not_ready
+                checks:
+                  database:
+                    status: down
+                    error: unreachable
+  /auth/register:
+    post:
+      operationId: register
+      summary: Register a customer account
+      description: >-
+        Creates an account with the customer role. It does not log the caller in
+        (AC-07.1 to AC-07.4).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              email: ana@example.com
+              password: correct-horse-1
+      responses:
+        '201':
+          description: The account was created.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: >-
+            An account with this email exists already. Code EMAIL_ALREADY_REGISTERED.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+  /auth/login:
+    post:
+      operationId: login
+      summary: Log in
+      description: >-
+        Starts a session and returns an access token for 15 minutes and a refresh token. A wrong
+        password and an email without an account get the same 401 (AC-08.1 to AC-08.4).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: ana@example.com
+              password: correct-horse-1
+      responses:
+        '200':
+          description: The caller is logged in.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: >-
+            The email or the password is wrong. The answer does not say which. Code
+            INVALID_CREDENTIALS.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+  /users/me:
+    get:
+      operationId: getCurrentUser
+      summary: See your own account
+      description: >-
+        Returns the account that the access token belongs to, as it is stored now (AC-09.1,
+        AC-09.2).
+      tags: [users]
+      responses:
+        '200':
+          description: The caller's account.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /users/{userId}/role:
+    put:
+      operationId: changeRole
+      summary: Change the role of an account
+      description: >-
+        Only for admins, who must also be admins in the stored accounts at that moment. A role
+        that the account has already gets the same answer and changes nothing. The new role
+        counts from the next login on. A valid token whose account does not exist any more gets
+        403 here, not 401 (AC-10.1 to AC-10.6).
+      tags: [users]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRoleRequest'
+            example:
+              role: organizer
+      responses:
+        '200':
+          description: The account with the role that was asked for.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '400':
+          description: >-
+            VALIDATION_FAILED: the ID or the body breaks a rule, or the body is not valid JSON.
+            `errors` names what is invalid. REQUEST_REJECTED: a compressed body cannot be
+            unpacked.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The account is the only admin, and the change would leave none. Code LAST_ADMIN.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+  /events:
+    get:
+      operationId: listEvents
+      summary: Browse upcoming events
+      description: >-
+        Published events that have not started yet, the earliest first. Events that start at the
+        same moment are ordered by ID. A parameter that is not listed here gets a 400
+        (AC-23.1 to AC-23.4).
+      tags: [events]
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of events. It is empty when there are none.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '400':
+          $ref: '#/components/responses/InvalidParameters'
+  /events/{eventId}:
+    get:
+      operationId: getEvent
+      summary: See one event
+      description: >-
+        A published event, also after it has started. A draft does not exist for anyone
+        (AC-23.5, AC-23.6).
+      tags: [events]
+      security: []
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The event.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishedEvent'
+        '400':
+          $ref: '#/components/responses/InvalidParameters'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The access token of a login, valid for 15 minutes.
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: The most entries that one page holds.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      description: >-
+        The `nextCursor` of the page before. Clients treat it as opaque. Without it, the list
+        starts from the beginning.
+      schema:
+        type: string
+        minLength: 1
+  responses:
+    Unauthorized:
+      description: >-
+        The access token is missing, not valid or no longer valid, or its account does not exist
+        any more. The answer does not say which. Code UNAUTHORIZED.
+      headers:
+        WWW-Authenticate:
+          $ref: '#/components/headers/BearerChallenge'
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: >-
+        The caller is logged in, but their role may not use this operation. Code FORBIDDEN.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    BadRequest:
+      description: >-
+        VALIDATION_FAILED: the body is not valid JSON or breaks a rule, and `errors` names each
+        invalid field. REQUEST_REJECTED: a compressed body cannot be unpacked.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InvalidParameters:
+      description: >-
+        A parameter breaks a rule or is not known. `errors` names each of them. Code
+        VALIDATION_FAILED.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: It does not exist, or the caller may not know that it does. Code NOT_FOUND.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: The body is larger than 100 KB. Code PAYLOAD_TOO_LARGE.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnsupportedMediaType:
+      description: >-
+        The character set or compression of the body is not supported. Code REQUEST_REJECTED.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/XCorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  headers:
+    XCorrelationId:
+      description: >-
+        Correlation ID for this request: the caller's X-Correlation-Id value, unchanged
+        (the first one when the header is sent more than once), or a new UUID when the
+        caller sent none (AC-01.8).
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    BearerChallenge:
+      description: Says that the operation needs a bearer token (RFC 6750).
+      required: true
+      schema:
+        type: string
+        const: Bearer
+    NoStore:
+      description: The answer holds tokens, so no cache may store it.
+      required: true
+      schema:
+        type: string
+        const: no-store
+  schemas:
+    Problem:
+      description: RFC 9457 problem details, sent as `application/problem+json` (ADR 0005).
+      type: object
+      additionalProperties: false
+      required: [status, title, code, correlationId]
+      properties:
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: Same value as the HTTP status.
+        title:
+          type: string
+          description: Short, fixed text for this code. Clients must not depend on it.
+        code:
+          type: string
+          pattern: '^[A-Z][A-Z_]*$'
+          description: >-
+            Stable code that clients act on. Used by any operation: VALIDATION_FAILED (400),
+            NOT_FOUND (404), PAYLOAD_TOO_LARGE (413), REQUEST_REJECTED (any other 4xx the
+            framework raises), INTERNAL_ERROR (500). An operation documents its own codes.
+        detail:
+          type: string
+          description: >-
+            Explanation for a person. Never contains secrets, and is never sent with
+            INTERNAL_ERROR.
+        correlationId:
+          type: string
+          minLength: 1
+          description: Same value as the X-Correlation-Id response header.
+        errors:
+          type: array
+          minItems: 1
+          description: >-
+            One entry for each invalid field. Always present when the code is
+            VALIDATION_FAILED, and never otherwise.
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      additionalProperties: false
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          description: >-
+            Path of the invalid field, e.g. `address.city`. Empty when the entry concerns the
+            whole body.
+        message:
+          type: string
+          description: What is wrong with the field. Never repeats the rejected value.
+    Role:
+      type: string
+      enum: [customer, organizer, admin]
+    UserAccount:
+      type: object
+      additionalProperties: false
+      required: [id, email, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          description: Trimmed and in lower case, which can differ from what was sent.
+        role:
+          $ref: '#/components/schemas/Role'
+    ChangeRoleRequest:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role:
+          $ref: '#/components/schemas/Role'
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: >-
+            Surrounding spaces are removed and letters become lower case. The result must be an
+            email address of at most 254 characters. There is no `format: email` here, because
+            an address with spaces around it is accepted.
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: >-
+            Any characters, counted as sent. Two Unicode forms of the same text are the same
+            password. Never returned and never logged.
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: >-
+            The rules of RegisterRequest: surrounding spaces are removed, letters become lower
+            case, and the result must be an email address of at most 254 characters.
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: Counted as sent. Never returned and never logged.
+    TokenPair:
+      type: object
+      additionalProperties: false
+      required: [tokenType, accessToken, accessTokenExpiresAt, refreshToken, sessionExpiresAt]
+      properties:
+        tokenType:
+          type: string
+          const: Bearer
+        accessToken:
+          type: string
+          description: A signed JWT. Clients treat it as opaque.
+        accessTokenExpiresAt:
+          type: string
+          format: date-time
+          description: 15 minutes after the login.
+        refreshToken:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          description: Opaque and random. The server stores only a digest of it.
+        sessionExpiresAt:
+          type: string
+          format: date-time
+          description: 7 days after the login. The refresh token is of no use after it.
+    SellingMode:
+      description: >-
+        How an event is sold. `by_seat`: customers pick exact seats. `by_section`: they pick a
+        section, and the platform picks the seats in it.
+      type: string
+      enum: [by_seat, by_section]
+    PublishedEvent:
+      type: object
+      additionalProperties: false
+      required: [id, name, venue, startsAt, sellingMode, maxSeatsPerOrder]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Plain text from the organizer. A client that shows it as HTML must escape it.
+        venue:
+          type: string
+          description: Plain text, as the name.
+        startsAt:
+          type: string
+          format: date-time
+          description: In UTC.
+        sellingMode:
+          $ref: '#/components/schemas/SellingMode'
+        maxSeatsPerOrder:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: The most seats that one order may take.
+    EventPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PublishedEvent'
+        nextCursor:
+          type: [string, 'null']
+          description: Asks for the page after this one. Null on the last page.
+    LivenessResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: up
+    DependencyCheck:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [up, down]
+        error:
+          type: string
+          enum: [unreachable, timeout]
+          description: Present only when status is down.
+    ReadinessResponse:
+      type: object
+      additionalProperties: false
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        checks:
+          type: object
+          additionalProperties: false
+          required: [database]
+          properties:
+            database:
+              $ref: '#/components/schemas/DependencyCheck'

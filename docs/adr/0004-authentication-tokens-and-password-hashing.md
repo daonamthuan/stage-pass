@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-12-13
 - **Feature**: [002-user-auth](../../specs/002-user-auth/plan.md), delivered in parts; password hashing by [007-register-account](../../specs/007-register-account/plan.md), tokens and sessions from [008-log-in](../../specs/008-log-in/plan.md) on
-- **Updated**: 2026-12-24 by TASK-007: the Unicode form of passwords, and the alternatives for hashing them. 2026-12-24 by TASK-008: the form of the refresh token, the first transaction, and the alternatives for tokens and sessions
+- **Updated**: 2026-12-24 by TASK-007: the Unicode form of passwords, and the alternatives for hashing them. 2026-12-24 by TASK-008: the form of the refresh token, the first transaction, and the alternatives for tokens and sessions. 2026-12-26 by TASK-010: how roles are checked and changed
 
 ## Context
 
@@ -14,6 +14,8 @@ The constitution requires JWT authentication and server-side role checks, and [S
 - **Passwords**: argon2id (`argon2` package) with OWASP's minimum parameters: 19 MiB memory, 2 iterations, parallelism 1. Hashes are stored as PHC strings, so the parameters can be raised later per hash. Passwords are normalized to Unicode NFC first, because devices send the same accented text in different forms. This form cannot change once real accounts exist: every account whose password it affects would be locked out. Unknown-email logins verify against a dummy hash so both failure cases cost the same.
 - **Access tokens**: JWT signed with HS256 (`@nestjs/jwt`), 15 minutes, claims `sub`, `role`, `sid`, `iss`, `aud`. Verification pins the algorithm, issuer and audience. A global guard verifies the token without a database read; endpoints are protected unless marked `@Public()`.
 - **Sessions and refresh tokens**: one `sessions` row per login (absolute 7-day expiry) and one `refresh_tokens` row per issued token, storing only its SHA-256 digest. A refresh token is 32 random bytes, so a fast digest is enough: it cannot be guessed like a password. A login stores both rows in one transaction. Rotation is a conditional update (`used_at IS NULL`) in a transaction, which also settles concurrent refreshes. Presenting a used token revokes the session.
+- **Roles**: an operation names the roles that may use it with `@Roles()`. A second global guard compares them with the role in the token, also without a database read.
+- **Changing a role** is the exception, because its effect outlives the token: the caller must also be an admin in the stored accounts at that moment. Otherwise a former admin could use the last 15 minutes of a token to become an admin again. Role changes run one after the other behind one lock in the database, so that at least one admin always remains. Every later operation that can take an admin away, such as disabling an account, does both.
 
 Rejected for passwords:
 
@@ -34,7 +36,7 @@ More about refreshing: [research R3](../../specs/002-user-auth/research.md).
 
 ## Consequences
 
-- A revoked session or a role change takes effect within 15 minutes, not instantly, because access tokens are verified without state. The spec accepts this window (AC-02.15, AC-02.23). Instant revocation would need a per-request lookup, which can be added with Redis in Phase 2 if a need appears.
+- A revoked session or a role change takes effect within 15 minutes, not instantly, because access tokens are verified without state. The spec accepts this window (AC-02.15, AC-02.23). Only changing roles is closed to a former admin at once. Instant revocation would need a per-request lookup, which can be added with Redis in Phase 2 if a need appears.
 - HS256 means the verifier holds the signing secret. When services split in Phase 3, the gateway alone may verify; if services must verify too, switch to an asymmetric algorithm through a new ADR.
 - argon2 is a native module. Its prebuilt binaries must work on every contributor OS and in CI; `@node-rs/argon2` is the fallback with the same algorithm and hash format.
 - Reuse detection is strict: if a client refreshes, loses the response (for example to a network drop) and retries with the same token, the retry counts as reuse and the session is revoked, so the user must log in again. A grace window for retries would weaken detection of stolen tokens and needs its own state; the spec requires the strict rule (AC-02.21, AC-02.25). Clients should not retry a refresh blindly; on a failed refresh they log in again.
