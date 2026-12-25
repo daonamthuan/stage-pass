@@ -22,26 +22,26 @@
 curl.exe -i http://localhost:3000/events
 ```
 
-- [ ] TASK-023 Browse upcoming events, in `apps/api/src/events/`
+- [x] TASK-023 Browse upcoming events, in `apps/api/src/events/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over [contracts/openapi.yaml](contracts/openapi.yaml), which adds `GET /events` and `GET /events/{eventId}`; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over [contracts/openapi.yaml](contracts/openapi.yaml), which adds `GET /events` and `GET /events/{eventId}`; then generate and build the types
 
   Tests:
-  - [ ] `apps/api/test/support/events.ts`: put events into the database
-  - [ ] `apps/api/test/events/browse-events.int-spec.ts`: AC-23.1 to AC-23.6, as the plan lists them under "Tests"
-  - [ ] `apps/api/src/events/events.schemas.spec.ts`: AC-23.3 for the default and the limits of a page
-  - [ ] `apps/api/src/events/event-cursor.spec.ts`: AC-23.4 for texts that are no cursor
+  - [x] `apps/api/test/support/events.ts`: put events into the database
+  - [x] `apps/api/test/events/browse-events.int-spec.ts`: AC-23.1 to AC-23.6, as the plan lists them under "Tests"
+  - [x] `apps/api/src/events/events.schemas.spec.ts`: AC-23.3 for the default and the limits of a page
+  - [x] `apps/api/src/events/event-cursor.spec.ts`: AC-23.4 for texts that are no cursor
 
   Then build:
-  - [ ] `apps/api/prisma/schema.prisma` and the migration `events` (plan, "Table `events`")
-  - [ ] `apps/api/src/events/event-cursor.ts` and `events.schemas.ts` (FR-005, FR-006; plan, "Pages")
-  - [ ] `apps/api/src/events/events.repository.ts`: the upcoming events after a cursor, and one published event (FR-002, FR-003, FR-004)
-  - [ ] `apps/api/src/events/events.service.ts` and `published-event.ts`: the page with its next cursor, the 404, and the six fields (FR-001, FR-005, FR-007)
-  - [ ] `apps/api/src/events/events.controller.ts`, `events.module.ts` and `apps/api/src/app.module.ts` (FR-001, FR-008). If TASK-009 is on `main` by then: `@Public()` on both operations, and both in its list of approved public operations
+  - [x] `apps/api/prisma/schema.prisma` and the migration `events` (plan, "Table `events`")
+  - [x] `apps/api/src/events/event-cursor.ts` and `events.schemas.ts` (FR-005, FR-006; plan, "Pages")
+  - [x] `apps/api/src/events/events.repository.ts`: the upcoming events after a cursor, and one published event (FR-002, FR-003, FR-004)
+  - [x] `apps/api/src/events/events.service.ts` and `published-event.ts`: the page with its next cursor, the 404, and the six fields (FR-001, FR-005, FR-007)
+  - [x] `apps/api/src/events/events.controller.ts`, `events.module.ts` and `apps/api/src/app.module.ts` (FR-001, FR-008). If TASK-009 is on `main` by then: `@Public()` on both operations, and both in its list of approved public operations
 
   Finish:
-  - [ ] Measure the rows that the first and the last page of 10,000 events read (SC-003; plan, "Tests"); put the result into the pull request
-  - [ ] `docs/tasks.md`: set TASK-023 to `done`
-  - [ ] Run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, and `pnpm contract:check` against the running API
-  - [ ] Do "Check it yourself" by hand
+  - [x] Measure the rows that the first and the last page of 10,000 events read (SC-003; plan, "Tests"); put the result into the pull request
+  - [x] `docs/tasks.md`: set TASK-023 to `done`
+  - [x] Run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, and `pnpm contract:check` against the running API
+  - [x] Do "Check it yourself" by hand

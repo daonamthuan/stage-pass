@@ -9,6 +9,8 @@ import { startApp, TEST_JWT_ACCESS_SECRET } from '../support/app.js';
 import { expectProblem } from '../support/problem.js';
 
 const APPROVED_PUBLIC_OPERATIONS = [
+  'GET /events',
+  'GET /events/:eventId',
   'GET /health/live',
   'GET /health/ready',
   'POST /auth/login',
