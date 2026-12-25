@@ -11,7 +11,7 @@ import { PasswordHasher } from '../../src/auth/password-hasher.js';
 import { PrismaService } from '../../src/database/prisma.service.js';
 import { startApp, TEST_JWT_ACCESS_SECRET } from '../support/app.js';
 import { startDatabase, type TestDatabase } from '../support/database.js';
-import type { LogCapture, LogLine } from '../support/log-capture.js';
+import type { LogCapture } from '../support/log-capture.js';
 import { expectProblem } from '../support/problem.js';
 
 type TokenPair = components['schemas']['TokenPair'];
@@ -32,7 +32,6 @@ const TOLERANCE_MS = 5000;
 const REFRESH_TOKEN = /^[\w-]{43}$/;
 const INVALID = { status: 400, code: 'VALIDATION_FAILED' };
 const INVALID_CREDENTIALS = { status: 401, code: 'INVALID_CREDENTIALS' };
-const PINO_FIELDS = new Set(['level', 'time', 'pid', 'hostname', 'msg', 'correlationId']);
 
 describe('POST /auth/login (US-08)', () => {
   let database: TestDatabase;
@@ -78,15 +77,6 @@ describe('POST /auth/login (US-08)', () => {
       refusedAnswers.push(response.text);
     }
     return response;
-  }
-
-  function securityEvents(response: Response): LogLine[] {
-    return logs
-      .linesFor(String(response.headers['x-correlation-id']))
-      .filter((line) => 'event' in line)
-      .map((line) =>
-        Object.fromEntries(Object.entries(line).filter(([field]) => !PINO_FIELDS.has(field))),
-      );
   }
 
   function expectTimeFromNow(time: string, milliseconds: number): void {
@@ -178,7 +168,7 @@ describe('POST /auth/login (US-08)', () => {
       expect(response.text).not.toContain(value);
     }
     expect(verify).not.toHaveBeenCalled();
-    expect(securityEvents(response)).toEqual([]);
+    expect(logs.securityEventsOf(response)).toEqual([]);
   });
 
   it.each([
@@ -217,7 +207,7 @@ describe('POST /auth/login (US-08)', () => {
     const response = await logIn({ email: EMAIL, password: PASSWORD });
 
     const session = await prisma.session.findFirstOrThrow();
-    expect(securityEvents(response)).toEqual([
+    expect(logs.securityEventsOf(response)).toEqual([
       { event: 'auth.login.succeeded', outcome: 'success', userId, sessionId: session.id },
     ]);
   });
@@ -227,7 +217,7 @@ describe('POST /auth/login (US-08)', () => {
 
     const response = await logIn({ email: EMAIL, password: WRONG_PASSWORD });
 
-    expect(securityEvents(response)).toEqual([
+    expect(logs.securityEventsOf(response)).toEqual([
       { event: 'auth.login.failed', outcome: 'failure', reason: 'wrong_password', userId },
     ]);
   });
@@ -235,7 +225,7 @@ describe('POST /auth/login (US-08)', () => {
   it('AC-08.6: writes exactly one event for an email without an account', async () => {
     const response = await logIn({ email: UNKNOWN_EMAIL, password: PASSWORD });
 
-    expect(securityEvents(response)).toEqual([
+    expect(logs.securityEventsOf(response)).toEqual([
       { event: 'auth.login.failed', outcome: 'failure', reason: 'unknown_email' },
     ]);
   });
@@ -247,7 +237,7 @@ describe('POST /auth/login (US-08)', () => {
       const response = await logIn({ email: EMAIL, password: PASSWORD });
 
       expectProblem(response, { status: 500, code: 'INTERNAL_ERROR' });
-      expect(securityEvents(response)).toEqual([]);
+      expect(logs.securityEventsOf(response)).toEqual([]);
     } finally {
       await prisma.$executeRaw`ALTER TABLE refresh_tokens DROP CONSTRAINT refuse_all`;
     }

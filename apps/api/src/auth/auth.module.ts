@@ -12,6 +12,7 @@ import { AuthController } from './auth.controller.js';
 import { LoginService } from './login.service.js';
 import { PasswordHasher } from './password-hasher.js';
 import { RegistrationService } from './registration.service.js';
+import { RolesGuard } from './roles.guard.js';
 import { SessionsRepository } from './sessions/sessions.repository.js';
 import { AccessTokenService } from './tokens/access-token.service.js';
 
@@ -33,6 +34,7 @@ import { AccessTokenService } from './tokens/access-token.service.js';
     SessionsRepository,
     AccessTokenService,
     { provide: APP_GUARD, useClass: AccessTokenGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AuthModule {}

@@ -89,6 +89,7 @@ The rules are in the repository, because they are only true inside the transacti
 Step 1 is `pg_advisory_xact_lock` with a fixed number. Postgres gives this lock to one transaction at a time, whichever instance of the API asks, and takes it back when the transaction ends, also if the instance crashes. So the second of two changes reads only after the first has committed. It finds a caller who is no admin any more (403), or no other admin (409).
 
 - **The lock is a statement of its own.** Each statement sees what was committed when it started. If the lock and a read shared one statement, the read would still see the old roles.
+- **The transaction asks for `READ COMMITTED` itself.** It is the default of Postgres, but an operator can change that. With `REPEATABLE READ`, the second change would keep reading the old roles after its wait, and no admin would be left. The tests run on a database with that default.
 - **Waiting is limited.** Postgres ends a transaction after 4 seconds (TASK-021). The caller then gets a 500 and nothing has changed.
 - **Only an admin's token gets as far as the lock**, so nobody else can keep the connections busy with waiting.
 - **Every later write that can take an admin away must take the same lock**, for example disabling an account (TASK-019). Creating an admin (TASK-011) needs no lock.
@@ -163,6 +164,8 @@ apps/api/src/
     └── users.module.ts                        # + SecurityEventsModule
 apps/api/test/
 ├── support/accounts.ts                        # + log in with a role
+├── support/log-capture.ts                     # + the events of a request, from login.int-spec.ts
+├── auth/login.int-spec.ts                     # uses it
 ├── auth/roles.int-spec.ts
 ├── auth/security-events-log-level.int-spec.ts # + a role change
 └── users/change-role.int-spec.ts

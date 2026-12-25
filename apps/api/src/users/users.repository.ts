@@ -1,15 +1,35 @@
 import { Injectable } from '@nestjs/common';
 
-import { EmailAlreadyRegisteredException } from '../common/errors/problem.exception.js';
+import {
+  EmailAlreadyRegisteredException,
+  ForbiddenException,
+  LastAdminException,
+  NotFoundException,
+} from '../common/errors/problem.exception.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { Prisma, type Role, type User } from '../generated/prisma/client.js';
 
 const UNIQUE_VIOLATION = 'P2002';
 
+const ROLE_CHANGE_LOCK = 10;
+
+const ROLE_CHANGE_ISOLATION = { isolationLevel: 'ReadCommitted' } as const;
+
 export interface NewUser {
   email: string;
   password: string;
   role: Role;
+}
+
+export interface RoleChange {
+  adminId: string;
+  userId: string;
+  role: Role;
+}
+
+export interface UserWithOldRole {
+  user: User;
+  oldRole: Role;
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -39,5 +59,30 @@ export class UsersRepository {
       }
       throw error;
     }
+  }
+
+  async changeRole({ adminId, userId, role }: RoleChange): Promise<UserWithOldRole> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ROLE_CHANGE_LOCK})`;
+      const admin = await tx.user.findUnique({ where: { id: adminId } });
+      if (admin?.role !== 'admin') {
+        throw new ForbiddenException();
+      }
+      const user = await tx.user.findUnique({ where: { id: userId } });
+      if (user === null) {
+        throw new NotFoundException();
+      }
+      const { id, role: oldRole } = user;
+      if (role === oldRole) {
+        return { user, oldRole };
+      }
+      const isOnlyAdmin =
+        oldRole === 'admin' &&
+        (await tx.user.count({ where: { role: 'admin', id: { not: id } } })) === 0;
+      if (isOnlyAdmin) {
+        throw new LastAdminException();
+      }
+      return { user: await tx.user.update({ where: { id }, data: { role } }), oldRole };
+    }, ROLE_CHANGE_ISOLATION);
   }
 }

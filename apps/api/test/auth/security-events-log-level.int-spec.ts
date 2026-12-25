@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import request, { type Response } from 'supertest';
 
+import { logInWithRole } from '../support/accounts.js';
 import { startApp } from '../support/app.js';
 import { startDatabase, type TestDatabase } from '../support/database.js';
 import type { LogCapture } from '../support/log-capture.js';
@@ -10,7 +11,7 @@ import type { LogCapture } from '../support/log-capture.js';
 const CREDENTIALS = { email: 'ana@example.com', password: 'correct-horse-1' };
 
 // In its own file: only the first app of a process logs to its own capture (support/app.ts).
-describe('security events at LOG_LEVEL=fatal (US-08)', () => {
+describe('security events at LOG_LEVEL=fatal (US-08, US-10)', () => {
   let database: TestDatabase;
   let app: INestApplication<Server>;
   let logs: LogCapture;
@@ -43,5 +44,24 @@ describe('security events at LOG_LEVEL=fatal (US-08)', () => {
       ]);
     }
     expect(logs.lines()).toHaveLength(2);
+  });
+
+  it('AC-10.7: a role change is still written, with its correlation ID', async () => {
+    const { account, accessToken } = await logInWithRole(app, {
+      email: 'admin@example.com',
+      password: CREDENTIALS.password,
+      role: 'admin',
+    });
+    const registered = await post('/auth/register', { ...CREDENTIALS, email: 'binh@example.com' });
+    const { id } = registered.body as { id: string };
+
+    const response = await request(app.getHttpServer())
+      .put(`/users/${id}/role`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ role: 'organizer' });
+
+    expect(logs.securityEventsOf(response)).toMatchObject([
+      { event: 'auth.role.changed', adminId: account.id, userId: id },
+    ]);
   });
 });

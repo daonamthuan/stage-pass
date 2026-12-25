@@ -4,24 +4,52 @@ import type { INestApplication } from '@nestjs/common';
 import type { components } from '@stagepass/contracts';
 import request from 'supertest';
 
+import { PrismaService } from '../../src/database/prisma.service.js';
+import type { Role } from '../../src/generated/prisma/client.js';
+
 type Credentials = components['schemas']['LoginRequest'];
 type TokenPair = components['schemas']['TokenPair'];
 type UserAccount = components['schemas']['UserAccount'];
 
-export interface LoggedInUser {
+export interface LoggedInUser extends TokenPair {
   account: UserAccount;
-  accessToken: string;
+}
+
+async function register(
+  app: INestApplication<Server>,
+  credentials: Credentials,
+): Promise<UserAccount> {
+  const response = await request(app.getHttpServer())
+    .post('/auth/register')
+    .send(credentials)
+    .expect(201);
+  return response.body as UserAccount;
+}
+
+export async function logIn(
+  app: INestApplication<Server>,
+  credentials: Credentials,
+): Promise<TokenPair> {
+  const response = await request(app.getHttpServer())
+    .post('/auth/login')
+    .send(credentials)
+    .expect(200);
+  return response.body as TokenPair;
 }
 
 export async function registerAndLogIn(
   app: INestApplication<Server>,
   credentials: Credentials,
 ): Promise<LoggedInUser> {
-  const server = app.getHttpServer();
-  const registration = await request(server).post('/auth/register').send(credentials).expect(201);
-  const login = await request(server).post('/auth/login').send(credentials).expect(200);
-  return {
-    account: registration.body as UserAccount,
-    accessToken: (login.body as TokenPair).accessToken,
-  };
+  const account = await register(app, credentials);
+  return { account, ...(await logIn(app, credentials)) };
+}
+
+export async function logInWithRole(
+  app: INestApplication<Server>,
+  { role, ...credentials }: Credentials & { role: Role },
+): Promise<LoggedInUser> {
+  const { id, email } = await register(app, credentials);
+  await app.get(PrismaService, { strict: false }).user.update({ where: { id }, data: { role } });
+  return { account: { id, email, role }, ...(await logIn(app, credentials)) };
 }
