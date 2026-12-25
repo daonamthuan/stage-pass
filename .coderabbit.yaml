@@ -38,8 +38,8 @@ reviews:
         logs, and a correlation ID on every log line.
     - path: 'apps/web/**'
       instructions: |
-        Keep the UI minimal and focused on the purchase flow. No business rules in the client
-        that the API does not also enforce.
+        Keep the UI minimal: the purchase flow, and what an organizer needs to set up and draw an
+        event. No business rules in the client that the API does not also enforce.
     - path: '**/{test,tests}/**'
       instructions: |
         Test names carry their acceptance-criterion code (AC-NN.M). The assertions must fail if

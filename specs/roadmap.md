@@ -41,9 +41,9 @@ Each phase after Phase 0 starts with a short design, `docs/design/phase-N.md`, t
 
 ### Phase 1 — Booking on a monolith · `v0.2.0`
 
-- **Features:** events, seats with prices, booking modules; seat hold with a **pessimistic DB lock** (`SELECT … FOR UPDATE`); order state machine up to `held` and `cancelled`.
+- **Features:** events, seats with prices, booking modules; selling by seat or by section, and a layout for each event; seat hold with a **pessimistic DB lock** (`SELECT … FOR UPDATE`); order state machine up to `held` and `cancelled`.
 - **Prepares for the split:** the 100-request test takes the address of the API and uses only its public endpoints, so Phase 5 can run it unchanged.
-- **Architecture:** the same monolith, with modules for auth, events, seats and booking.
+- **Architecture:** the same monolith, with modules for auth, events, seats, layouts and booking.
 - **Milestone:** a test fires 100 parallel booking requests for one seat; exactly 1 succeeds.
 
 ### Phase 2 — Redis & benchmarks · `v0.3.0`
@@ -54,7 +54,7 @@ Each phase after Phase 0 starts with a short design, `docs/design/phase-N.md`, t
 
 ### Phase 3 — Web app · `v0.4.0`
 
-- **Features:** register and log in, event list (SSR/ISR), real-time seat map, seat hold with countdown. The API client is generated from OpenAPI (Orval). UI kept minimal: customers only, organizers and admins use the API. The purchase flow ends at a held order until Phase 6.
+- **Features:** register and log in, event list (SSR/ISR), real-time seat map drawn from the layout of the event, for both ways of selling, seat hold with countdown. Organizers set up an event in the browser: create it, add its sections, draw its layout in an editor, publish it, and open their own drafts again. The API client is generated from OpenAPI (Orval). UI kept minimal: admins use the API. The purchase flow ends at a held order until Phase 6.
 - **Prepares for the split:** the browser uses only the public API in the contract, and seat updates reach the Socket.IO gateway through one interface, so only its source changes later.
 - **Its design decides** how the browser keeps the refresh token, which the API returns in the response body.
 - **Architecture:** + Next.js web app and a Socket.IO gateway with the Redis adapter. The API is still one application.
