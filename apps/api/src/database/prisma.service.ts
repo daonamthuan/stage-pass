@@ -44,7 +44,8 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         connectionTimeoutMillis: POOL_CONNECTION_TIMEOUT_MS,
         max: POOL_MAX,
         query_timeout: QUERY_TIMEOUT_MS,
-        options: `-c transaction_timeout=${String(TRANSACTION_TIMEOUT_MS)}`,
+        // The adapter sends and reads times without their offset, as if they were in UTC.
+        options: `-c transaction_timeout=${String(TRANSACTION_TIMEOUT_MS)} -c timezone=UTC`,
       },
       {
         // Without a listener, a dropped idle connection would crash the process.
