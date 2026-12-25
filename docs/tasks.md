@@ -68,5 +68,6 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-034 | Check the contract as a customer and as an organizer | chore | 1 | – | 013, 026, 027, 029 | p1 | to do |
 | TASK-035 | Hold seats in a section | story | 1 | to write | 028, 034 | p2 | to do |
 | TASK-036 | Use UTC on every database connection | bug | 0 | [008](../specs/008-log-in/spec.md) | 008 | p1 | done |
+| TASK-037 | Stop a login test from failing by chance | chore | 0 | – | 008 | p2 | done |
 
 <!-- prettier-ignore-end -->
