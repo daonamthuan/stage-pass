@@ -30,25 +30,25 @@ The concert shows only the section "Pit", standing and available, with no seats 
 curl.exe -i http://localhost:3000/events/00000000-0000-4000-8000-000000000242/seats
 ```
 
-- [ ] TASK-024 See the seat map of an event, in `apps/api/src/seats/`
+- [x] TASK-024 See the seat map of an event, in `apps/api/src/seats/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over [contracts/openapi.yaml](contracts/openapi.yaml), which adds `GET /events/{eventId}/seats`; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over [contracts/openapi.yaml](contracts/openapi.yaml), which adds `GET /events/{eventId}/seats`; then generate and build the types
 
   Tests:
-  - [ ] `apps/api/test/support/seats.ts`: put a seated section with its rows, or a standing one with its places, into the database
-  - [ ] `apps/api/test/seats/seat-map.int-spec.ts`: AC-24.1 to AC-24.6, the edge cases and SC-003, as the plan lists them under "Tests"
-  - [ ] `apps/api/test/auth/public-operations.int-spec.ts`: add the operation to the approved public ones (FR-001)
+  - [x] `apps/api/test/support/seats.ts`: put a seated section with its rows, or a standing one with its places, into the database
+  - [x] `apps/api/test/seats/seat-map.int-spec.ts`: AC-24.1 to AC-24.6, the edge cases and SC-003, as the plan lists them under "Tests"
+  - [x] `apps/api/test/auth/public-operations.int-spec.ts`: add the operation to the approved public ones (FR-001)
 
   Then build:
-  - [ ] `apps/api/prisma/schema.prisma` and the migration `seats` that Prisma generates from it (FR-008; plan, "Tables `sections` and `seats`")
-  - [ ] `apps/api/src/seats/seats.repository.ts`: the sections with all seats, and the sections with whether something is free (FR-002, FR-003, FR-004; plan, "Reading")
-  - [ ] `apps/api/src/seats/seat-map.ts` and `seats.service.ts`: the answer, the 404 through `events`, and `listSections` for other modules (FR-001, FR-004, FR-005, FR-006, FR-009)
-  - [ ] `apps/api/src/seats/seats.schemas.ts`, `seats.controller.ts` with `@Public()`, `seats.module.ts`, `apps/api/src/events/events.module.ts` and `apps/api/src/app.module.ts` (FR-001, FR-007, FR-009)
+  - [x] `apps/api/prisma/schema.prisma` and the migration `seats` that Prisma generates from it (FR-008; plan, "Tables `sections` and `seats`")
+  - [x] `apps/api/src/seats/seats.repository.ts`: the sections with all seats, and the sections with whether something is free (FR-002, FR-003, FR-004; plan, "Reading")
+  - [x] `apps/api/src/seats/seat-map.ts` and `seats.service.ts`: the answer, the 404 through `events`, and `listSections` for other modules (FR-001, FR-004, FR-005, FR-006, FR-009)
+  - [x] `apps/api/src/seats/seats.schemas.ts`, `seats.controller.ts` with `@Public()`, `seats.module.ts`, `apps/api/src/events/events.module.ts` and `apps/api/src/app.module.ts` (FR-001, FR-007, FR-009)
 
   Finish:
-  - [ ] Measure SC-001 and SC-002 on the running API (plan, "Tests"); put the result into the pull request
-  - [ ] `README.md`: the status line says that everyone can see the seat map
-  - [ ] `docs/tasks.md`: set TASK-024 to `done`
-  - [ ] Run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, the unit tests and the integration tests of the changed files, and `pnpm contract:check` against the running API. CI runs the whole suite
-  - [ ] Do "Check it yourself" by hand
+  - [x] Measure SC-001 and SC-002 on the running API (plan, "Tests"); put the result into the pull request
+  - [x] `README.md`: the status line says that everyone can see the seat map
+  - [x] `docs/tasks.md`: set TASK-024 to `done`
+  - [x] Run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, the unit tests and the integration tests of the changed files, and `pnpm contract:check` against the running API. CI runs the whole suite
+  - [x] Do "Check it yourself" by hand

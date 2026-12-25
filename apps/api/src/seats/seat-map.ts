@@ -1,0 +1,38 @@
+import type { components } from '@stagepass/contracts';
+
+import type { Seat, Section } from '../generated/prisma/client.js';
+
+export type SeatMap = components['schemas']['SeatMap'];
+export type SeatMapSection = components['schemas']['SeatMapSection'];
+type SeatMapSeat = components['schemas']['SeatMapSeat'];
+
+export type SectionWithAvailability = Pick<Section, 'id' | 'name' | 'price' | 'seatingType'> & {
+  available: boolean;
+};
+export type SectionWithSeats = Section & { seats: Seat[] };
+
+export function toSectionWithoutSeats(section: SectionWithAvailability): SeatMapSection {
+  const { id, name, price, seatingType } = section;
+  return {
+    id,
+    name,
+    price: { amount: price, currency: 'VND' },
+    seatingType,
+    available: section.available,
+  };
+}
+
+export function toSectionWithSeats(section: SectionWithSeats): SeatMapSection {
+  const hasFreeSeat = section.seats.some(({ status }) => status === 'available');
+  return {
+    ...toSectionWithoutSeats({ ...section, available: hasFreeSeat }),
+    seats: section.seats.map(toSeat),
+  };
+}
+
+function toSeat({ id, row, number, status }: Seat): SeatMapSeat {
+  if (row === null || number === null) {
+    throw new Error(`Seat ${id} belongs to an event sold by seat but has no row and number.`);
+  }
+  return { id, row, number, status };
+}

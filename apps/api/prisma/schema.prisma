@@ -82,3 +82,43 @@ model Event {
   @@index([status, startsAt, id])
   @@map("events")
 }
+
+enum SeatingType {
+  seated
+  standing
+
+  @@map("seating_type")
+}
+
+enum SeatStatus {
+  available
+  held
+
+  @@map("seat_status")
+}
+
+model Section {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId     String      @map("event_id") @db.Uuid
+  name        String
+  price       Int
+  seatingType SeatingType @map("seating_type")
+  seats       Seat[]
+
+  @@unique([eventId, name])
+  @@map("sections")
+}
+
+model Seat {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sectionId   String     @map("section_id") @db.Uuid
+  row         String?
+  rowPosition Int?       @map("row_position")
+  number      Int?
+  status      SeatStatus @default(available)
+  section     Section    @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+
+  @@unique([sectionId, row, number])
+  @@index([sectionId, status, rowPosition, number])
+  @@map("seats")
+}

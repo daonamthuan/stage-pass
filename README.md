@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events, with numbered seats and standing sections — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in and see their own account, an operator can create the first admin, admins can change roles, and everyone can browse upcoming events.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in and see their own account, an operator can create the first admin, admins can change roles, and everyone can browse upcoming events and see the seat map of each one.
 
 ## Prerequisites
 
@@ -71,7 +71,7 @@ The API answers 200 with an access token for 15 minutes, a refresh token, and th
 
 ### See your own account
 
-Every operation except the health checks, registering, logging in and browsing events needs the access token, as `Authorization: Bearer <token>`. The first line logs in and keeps the answer:
+Every operation except the health checks, registering, logging in, browsing events and seeing their seat maps needs the access token, as `Authorization: Bearer <token>`. The first line logs in and keeps the answer:
 
 ```powershell
 $login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/login -ContentType application/json -Body '{"email":"ana@example.com","password":"correct-horse-1"}'

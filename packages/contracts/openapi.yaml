@@ -22,6 +22,8 @@ tags:
     description: What an account holds.
   - name: events
     description: Published events, open to everyone.
+  - name: seats
+    description: The sections of an event, their prices and what is still free.
 paths:
   /health/live:
     get:
@@ -314,6 +316,39 @@ paths:
           $ref: '#/components/responses/InvalidParameters'
         '404':
           $ref: '#/components/responses/NotFound'
+  /events/{eventId}/seats:
+    get:
+      operationId: getSeatMap
+      summary: See the seat map of an event
+      description: >-
+        The sections of a published event, ordered by name, also after it has started. In an event
+        sold `by_seat`, each section also lists its seats. In an event sold `by_section` it never
+        does, and nothing tells how many are left. A draft does not exist for anyone
+        (AC-24.1 to AC-24.5). The answer can be out of date as soon as it arrives: only holding a
+        seat decides who gets it.
+      tags: [seats]
+      security: []
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The sections. The list is empty while the event has none.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeatMap'
+        '400':
+          $ref: '#/components/responses/InvalidParameters'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -574,7 +609,7 @@ components:
     SellingMode:
       description: >-
         How an event is sold. `by_seat`: customers pick exact seats. `by_section`: they pick a
-        section, and the platform picks the seats in it.
+        section, and the platform picks the seats in it, or places if people stand there.
       type: string
       enum: [by_seat, by_section]
     PublishedEvent:
@@ -601,7 +636,7 @@ components:
           type: integer
           minimum: 1
           maximum: 10
-          description: The most seats that one order may take.
+          description: The most seats that one order may take. A standing place counts as a seat.
     EventPage:
       type: object
       additionalProperties: false
@@ -615,6 +650,84 @@ components:
         nextCursor:
           type: [string, 'null']
           description: Asks for the page after this one. Null on the last page.
+    Money:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount:
+          type: integer
+          minimum: 1
+          description: In the smallest unit of the currency. VND has no smaller unit than 1 đồng.
+        currency:
+          type: string
+          enum: [VND]
+    SeatingType:
+      description: >-
+        `seated`: every seat has a row and a number. `standing`: people stand, and nobody has a
+        number. Only an event sold `by_section` has standing sections.
+      type: string
+      enum: [seated, standing]
+    SeatStatus:
+      description: >-
+        `held`: an order has the seat. Clients treat every value except `available` as taken,
+        because later versions add more.
+      type: string
+      enum: [available, held]
+    SeatMap:
+      type: object
+      additionalProperties: false
+      required: [sections]
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeatMapSection'
+    SeatMapSection:
+      type: object
+      additionalProperties: false
+      required: [id, name, price, seatingType, available]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: >-
+            Plain text from the organizer, unique in the event. A client that shows it as HTML must
+            escape it.
+        price:
+          $ref: '#/components/schemas/Money'
+          description: Of every single seat in the section.
+        seatingType:
+          $ref: '#/components/schemas/SeatingType'
+        available:
+          type: boolean
+          description: Whether at least one seat is free. Never how many.
+        seats:
+          type: array
+          description: >-
+            Only in an event sold `by_seat`, and always there: every seat of the section, the front
+            row first, and by number within a row.
+          items:
+            $ref: '#/components/schemas/SeatMapSeat'
+    SeatMapSeat:
+      type: object
+      additionalProperties: false
+      required: [id, row, number, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        row:
+          type: string
+          minLength: 1
+          description: The label of the row, `A` for the front row, then `B` to `Z`, `AA`, `AB` and so on.
+        number:
+          type: integer
+          minimum: 1
+        status:
+          $ref: '#/components/schemas/SeatStatus'
     LivenessResponse:
       type: object
       additionalProperties: false
