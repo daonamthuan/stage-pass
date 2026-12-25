@@ -2,8 +2,8 @@
 
 - **Status**: Accepted
 - **Date**: 2026-12-13
-- **Feature**: [002-user-auth](../../specs/002-user-auth/plan.md), delivered in parts; password hashing by [007-register-account](../../specs/007-register-account/plan.md)
-- **Updated**: 2026-12-24 by TASK-007: the Unicode form of passwords, and the alternatives for hashing them
+- **Feature**: [002-user-auth](../../specs/002-user-auth/plan.md), delivered in parts; password hashing by [007-register-account](../../specs/007-register-account/plan.md), tokens and sessions from [008-log-in](../../specs/008-log-in/plan.md) on
+- **Updated**: 2026-12-24 by TASK-007: the Unicode form of passwords, and the alternatives for hashing them. 2026-12-24 by TASK-008: the form of the refresh token, the first transaction, and the alternatives for tokens and sessions
 
 ## Context
 
@@ -13,7 +13,7 @@ The constitution requires JWT authentication and server-side role checks, and [S
 
 - **Passwords**: argon2id (`argon2` package) with OWASP's minimum parameters: 19 MiB memory, 2 iterations, parallelism 1. Hashes are stored as PHC strings, so the parameters can be raised later per hash. Passwords are normalized to Unicode NFC first, because devices send the same accented text in different forms. This form cannot change once real accounts exist: every account whose password it affects would be locked out. Unknown-email logins verify against a dummy hash so both failure cases cost the same.
 - **Access tokens**: JWT signed with HS256 (`@nestjs/jwt`), 15 minutes, claims `sub`, `role`, `sid`, `iss`, `aud`. Verification pins the algorithm, issuer and audience. A global guard verifies the token without a database read; endpoints are protected unless marked `@Public()`.
-- **Sessions and refresh tokens**: one `sessions` row per login (absolute 7-day expiry) and one `refresh_tokens` row per issued token, storing only its SHA-256 digest. Rotation is a conditional update (`used_at IS NULL`) in a transaction, which also settles concurrent refreshes. Presenting a used token revokes the session.
+- **Sessions and refresh tokens**: one `sessions` row per login (absolute 7-day expiry) and one `refresh_tokens` row per issued token, storing only its SHA-256 digest. A refresh token is 32 random bytes, so a fast digest is enough: it cannot be guessed like a password. A login stores both rows in one transaction. Rotation is a conditional update (`used_at IS NULL`) in a transaction, which also settles concurrent refreshes. Presenting a used token revokes the session.
 
 Rejected for passwords:
 
@@ -21,7 +21,16 @@ Rejected for passwords:
 - **scrypt** needs no package, but with OWASP's parameters it takes 128 MiB for each hash, too much for many logins at once.
 - **Unicode NFKC** also merges characters that look different. NFC is the form that RFC 8265 prescribes for passwords.
 
-Details and rejected alternatives for tokens and sessions: [research R2–R4](../../specs/002-user-auth/research.md).
+Rejected for tokens and sessions:
+
+- **Passport** is two more libraries and a layer of strategies for what one guard does in a few lines.
+- **A database read for each request**, to end access tokens at once, costs a read on the way to every booking. Redis can make it cheap in Phase 2 if it is needed.
+- **RS256** needs a pair of keys to manage while one service both signs and verifies.
+- **A JWT as the refresh token** still needs a row in the database to be used once and revoked, so the signature adds nothing.
+- **One token column on the session** cannot tell a token that was used before from one that never existed.
+- **A session that every refresh extends** would let a stolen refresh token live forever.
+
+More about refreshing: [research R3](../../specs/002-user-auth/research.md).
 
 ## Consequences
 
