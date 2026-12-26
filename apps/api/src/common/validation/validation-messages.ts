@@ -1,6 +1,5 @@
 import type { z } from 'zod';
 
-/** Texts that no rule of a schema can give. */
 export const VALIDATION_MESSAGES = {
   jsonObjectOrList: 'must be a valid JSON object or list',
   notValid: 'is not valid',
@@ -50,10 +49,6 @@ function minimumMessage(issue: {
     : limitMessage(issue, `at least ${String(issue.minimum)}`);
 }
 
-/**
- * Pass it to `safeParse`, so that schemas declare only rules. A text that a rule brings itself wins,
- * and `undefined` keeps Zod's own. None of them repeats the value that was sent.
- */
 export function validationMessage(issue: z.core.$ZodRawIssue): string | undefined {
   if (issue.code === 'invalid_type') {
     return issue.input === undefined ? 'is required' : TYPE_MESSAGES[issue.expected];

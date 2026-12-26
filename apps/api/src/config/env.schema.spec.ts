@@ -2,9 +2,6 @@ import { readFileSync } from 'node:fs';
 
 import { EnvValidationError, parseEnv } from './env.schema.js';
 
-// FR-007: configuration is validated at start-up, and every bad variable is named.
-// No AC covers it, so the tests carry the FR code (plan.md).
-
 const SECRET = 'unit-tests-only-jwt-access-secret-value';
 const ADMIN_EMAIL = 'admin@example.com';
 const ADMIN_PASSWORD = 'first-password';

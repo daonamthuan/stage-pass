@@ -5,14 +5,12 @@ import { PrismaService } from '../database/prisma.service.js';
 
 type DependencyCheck = components['schemas']['DependencyCheck'];
 
-/** Reports a dead database within 5 s (feature 001, SC-005). */
 export const READINESS_TIMEOUT_MS = 3000;
 
 @Injectable()
 export class DatabaseHealthIndicator {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Never returns driver text. */
   async check(): Promise<DependencyCheck> {
     let timer: NodeJS.Timeout | undefined;
     const timedOut = new Promise<'timeout'>((resolve) => {

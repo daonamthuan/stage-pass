@@ -46,7 +46,6 @@ function withCauses(error: ErrorInChain): ErrorInChain[] {
   return [...chain];
 }
 
-/** What to log for an error whose own message quotes data; undefined when it quotes none. */
 function replacementFor({ name = 'Error', code, meta }: ErrorInChain): string | undefined {
   const sqlState = meta?.driverAdapterError?.cause?.originalCode;
   if (typeof sqlState === 'string' && sqlState.startsWith(DATA_EXCEPTION_CLASS)) {
@@ -67,7 +66,6 @@ function framesOf({ message, stack = '' }: ErrorInChain): string {
     .join('\n');
 }
 
-/** Takes the output of Pino's own serializer, which copies every property of an error. */
 export function serializeError(error: unknown): LoggedError {
   if (!isSerializedError(error)) {
     const message = typeof error === 'string' ? error : 'The thrown value is not an error.';

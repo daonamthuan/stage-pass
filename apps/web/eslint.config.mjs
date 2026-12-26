@@ -5,9 +5,6 @@ import globals from 'globals';
 
 import rootConfig from '../../eslint.config.mjs';
 
-// Extends the root config and does not replace it (coding standards §7).
-// ESLint 10 uses the config nearest to each file, so `eslint .` at the root picks this up.
-
 const NAMING_RULE = '@typescript-eslint/naming-convention';
 const rootNaming = rootConfig.find((config) => config.rules?.[NAMING_RULE])?.rules[NAMING_RULE];
 if (!Array.isArray(rootNaming)) {
@@ -23,7 +20,6 @@ export default [
     languageOptions: { globals: { ...globals.browser } },
     settings: {
       react: { version: '19' },
-      // Lint runs from the repo root; tell the Next rules where this app's `app/` folder is.
       next: { rootDir: import.meta.dirname },
     },
     rules: {

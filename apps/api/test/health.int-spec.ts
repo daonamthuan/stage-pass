@@ -21,22 +21,18 @@ import {
 import { startApp } from './support/app.js';
 import { toDatabaseUrl } from './support/database.js';
 
-// Tests that need the database down call `stopDatabase()`, so each also works alone with `-t`.
-
 type LivenessResponse = components['schemas']['LivenessResponse'];
 type ReadinessResponse = components['schemas']['ReadinessResponse'];
 
 const POSTGRES_IMAGE = 'postgres:18-alpine';
-const FAST_RESPONSE_MS = 1000; // SC-005: health checks answer within 1 s
-const DOWN_RESPONSE_MS = 5000; // SC-005: readiness reports a dead database within 5 s
+const FAST_RESPONSE_MS = 1000;
+const DOWN_RESPONSE_MS = 5000;
 const READINESS_ERRORS = ['unreachable', 'timeout'];
-const TIMER_SLACK_MS = 1000; // scheduling slack when timing a query timeout
-// Past the pool's 2 s wait for a free connection.
+const TIMER_SLACK_MS = 1000;
 const HOLD_WITHIN_MS = POOL_CONNECTION_TIMEOUT_MS + TIMER_SLACK_MS;
 
 const execFileAsync = promisify(execFile);
 
-/** Each transaction holds its connection until all do, so a leaked one makes this fall short. */
 async function connectionsHeldAtOnce(
   prisma: PrismaService,
   count: number,
@@ -87,7 +83,6 @@ async function isListedByDocker(containerId: string): Promise<boolean> {
   return stdout.trim() !== '';
 }
 
-/** Set once by initdb, so no other database shares it. */
 const CLUSTER_ID_SQL = 'SELECT system_identifier FROM pg_control_system()';
 
 async function clusterIdInside(container: StartedPostgreSqlContainer): Promise<string> {
@@ -156,7 +151,6 @@ describe('health checks (US-01)', () => {
 
   it('FR-008: queries that outlive the pool query timeout fail and give back every connection', async () => {
     const config = app.get<AppConfig>(APP_CONFIG, { strict: false });
-    // Without its own limit, Postgres never ends these queries before the client does.
     const clientLimitOnly = new PrismaService({
       ...config,
       databaseUrl: `${config.databaseUrl}?options=-c%20transaction_timeout%3D0`,
@@ -164,7 +158,6 @@ describe('health checks (US-01)', () => {
     try {
       const startedAt = performance.now();
 
-      // Together these hold the whole pool past the 5 s query timeout.
       const hung = Array.from(
         { length: POOL_MAX },
         async () => clientLimitOnly.$queryRaw`SELECT pg_sleep(10)`,
@@ -175,7 +168,6 @@ describe('health checks (US-01)', () => {
       const ms = performance.now() - startedAt;
       expect(ms).toBeGreaterThan((TRANSACTION_TIMEOUT_MS + QUERY_TIMEOUT_MS) / 2);
       expect(ms).toBeLessThan(QUERY_TIMEOUT_MS + TIMER_SLACK_MS);
-      // A connection still checked out would leave the last transaction waiting.
       expect(await connectionsHeldAtOnce(clientLimitOnly, POOL_MAX, HOLD_WITHIN_MS)).toBe(POOL_MAX);
     } finally {
       await clientLimitOnly.$disconnect();
@@ -209,7 +201,6 @@ describe('health checks (US-01)', () => {
     expect(ms).toBeLessThan(FAST_RESPONSE_MS);
     expect(queryRaw).not.toHaveBeenCalled();
 
-    // Control: the spy does see the probe that readiness runs.
     await timedGet('/health/ready');
     expect(queryRaw).toHaveBeenCalled();
     queryRaw.mockRestore();

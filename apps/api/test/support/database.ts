@@ -12,18 +12,15 @@ const execFileAsync = promisify(execFile);
 
 export interface TestDatabase {
   url: string;
-  /** A paused database keeps its connections open but answers nothing. */
   pause: () => Promise<void>;
   unpause: () => Promise<void>;
   stop: () => Promise<void>;
 }
 
-/** The API's config accepts only `postgresql://`; Testcontainers builds a `postgres://` URL. */
 export function toDatabaseUrl(container: StartedPostgreSqlContainer): string {
   return container.getConnectionUri().replace(/^postgres:/, 'postgresql:');
 }
 
-/** A database with the real migrations applied. */
 export async function startDatabase(): Promise<TestDatabase> {
   const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
   const stop = async (): Promise<void> => {

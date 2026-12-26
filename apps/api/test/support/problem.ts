@@ -5,7 +5,6 @@ import { CORRELATION_HEADER } from '../../src/logging/correlation-id.js';
 
 const NON_EMPTY = /./;
 
-/** The one check of the format that every error answer goes through (feature 006, SC-001). */
 export function expectProblem(
   response: Response,
   { status, code }: Pick<Problem, 'status' | 'code'>,

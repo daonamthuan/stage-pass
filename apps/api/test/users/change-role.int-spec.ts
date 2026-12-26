@@ -384,6 +384,7 @@ describe('PUT /users/:userId/role (US-10)', () => {
     expect((await changeRole(admin, ana.account.id, { role: 'organizer' })).status).toBe(200);
   });
 
+  // Keep this test last: it searches the log of all tests above it for secrets.
   it('AC-10.7: no log line holds a password, a token or an email address', () => {
     const output = logs.rawText();
 

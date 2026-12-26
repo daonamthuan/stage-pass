@@ -34,7 +34,6 @@ describe('AccessTokenService', () => {
   const accessTokens = new AccessTokenService(jwt);
 
   beforeAll(() => {
-    // jsonwebtoken answers on a later tick, which must stay real.
     jest.useFakeTimers({ now: ISSUED_AT, doNotFake: ['nextTick', 'setImmediate'] });
   });
 

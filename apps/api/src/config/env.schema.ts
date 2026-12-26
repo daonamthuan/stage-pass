@@ -6,8 +6,6 @@ import {
   validationMessage,
 } from '../common/validation/validation-messages.js';
 
-// Error messages never contain the values, which may be secrets.
-
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'] as const;
 export const NODE_ENVS = ['development', 'test', 'production'] as const;
 
@@ -51,7 +49,6 @@ export class EnvValidationError extends Error {
 
 const POSTGRES_URL_PREFIX = 'postgresql://';
 
-/** The prefix check matters: `new URL('postgresql:stagepass')` also parses, but has no host. */
 function isPostgresUrl(value: string): boolean {
   if (!value.startsWith(POSTGRES_URL_PREFIX)) {
     return false;

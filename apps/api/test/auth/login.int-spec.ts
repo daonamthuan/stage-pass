@@ -246,7 +246,7 @@ describe('POST /auth/login (US-08)', () => {
     await expect(prisma.session.count()).resolves.toBe(0);
   });
 
-  // Runs last: it searches the log and the answers of the whole file (SC-003).
+  // Keep this test last: it searches the log of all tests above it for secrets.
   it('AC-08.5: no log line holds a password, a token or an email address', () => {
     const passwords = [PASSWORD, WRONG_PASSWORD, SHORT_PASSWORD, LONG_PASSWORD];
     const accented = ['NFC', 'NFD'].map((form) => ACCENTED_PASSWORD.normalize(form));

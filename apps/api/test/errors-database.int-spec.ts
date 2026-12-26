@@ -37,9 +37,8 @@ describe('database errors that quote data (US-06)', () => {
   let app: INestApplication<Server>;
   let logs: LogCapture;
 
-  /** Returns the logged cause, after checking that nothing repeats the data. */
   async function causeOfFailure(path: string): Promise<unknown> {
-    // With a body, the cause keeps its correlation ID only if the parser keeps the logger's context.
+    // No handler reads the body: it tests that the parser keeps the correlation ID for the cause.
     const response = await request(app.getHttpServer())
       .post(path)
       .set(CORRELATION_HEADER, path)

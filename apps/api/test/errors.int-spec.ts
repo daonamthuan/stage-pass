@@ -235,7 +235,6 @@ describe('one format for every error (US-06)', () => {
     expect(createdItems).toBe(before + 1);
   });
 
-  // Node sends `Content-Length: 0` with an empty POST, and no length at all with an empty DELETE.
   it.each(['post', 'delete'] as const)(
     'AC-06.4: counts an empty JSON body as an object without fields (%s)',
     async (method) => {

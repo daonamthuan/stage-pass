@@ -31,10 +31,9 @@ describe('correlation ID above the info log level (US-01)', () => {
       .set(CORRELATION_HEADER, correlationId);
 
     expect(response.headers[CORRELATION_HEADER]).toBe(correlationId);
-    // The request line would trail the response; give it the same time the other tests do.
+    // Without the wait this can pass even if the line is logged: it can come after the answer.
     await sleep(LOG_WAIT_MS);
     expect(logs.rawText()).not.toContain(correlationId);
-    // Control: the capture does receive lines at `warn`.
     app.get(Logger).warn('control line');
     expect(logs.rawText()).toContain('control line');
   });

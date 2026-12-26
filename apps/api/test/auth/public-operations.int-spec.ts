@@ -18,7 +18,6 @@ const APPROVED_PUBLIC_OPERATIONS = [
   'POST /auth/register',
 ];
 
-/** The logger is mounted as a route, so Express lists it next to the operations. */
 const LOGGER_PATH = '/{*splat}';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';

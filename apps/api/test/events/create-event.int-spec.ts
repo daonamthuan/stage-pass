@@ -133,7 +133,6 @@ describe('POST /events (US-25)', () => {
       expect({ ...forDraft, correlationId: '' }).toEqual({ ...forUnknown, correlationId: '' });
     }
 
-    // Control: only the status hides it.
     await prisma.event.update({ where: { id }, data: { status: 'published' } });
     const list = await get('/events');
     expect((list.body as EventPage).items.map((event) => event.id)).toEqual([id]);

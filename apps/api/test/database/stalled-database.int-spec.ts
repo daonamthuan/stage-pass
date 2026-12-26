@@ -22,7 +22,6 @@ describe('a database that stalls inside a transaction', () => {
   let database: TestDatabase;
   let app: INestApplication<Server>;
   let prisma: PrismaService;
-  /** Connects without the pool and the time limits of the API. */
   let outsider: PrismaClient;
 
   beforeAll(async () => {
@@ -49,7 +48,6 @@ describe('a database that stalls inside a transaction', () => {
     return open.length;
   }
 
-  /** After a freeze, Postgres needs a moment to end what ran out of time meanwhile. */
   async function openTransactionsLeft(): Promise<number> {
     const deadline = performance.now() + SETTLE_WAIT_MS;
     let open = await countOpenTransactions();
@@ -99,7 +97,6 @@ describe('a database that stalls inside a transaction', () => {
   it('AC-07.1: accounts are stored after a transaction failed with slow statements still waiting', async () => {
     let statements: PromiseSettledResult<void>[] = [];
     const failed = prisma.$transaction(async (tx) => {
-      // Prisma holds back statements of the same moment, so the second one starts later.
       const slowStatement = async (startAfterMs: number): Promise<void> => {
         await sleep(startAfterMs);
         await tx.$queryRaw`SELECT 1 FROM pg_sleep(3)`;

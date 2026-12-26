@@ -10,7 +10,6 @@ function logged(err: unknown): { text: string; err: Record<string, unknown> } {
   const write = (line: string): void => {
     text += line;
   };
-  // pino-http applies Pino's own serializer first, so this does too.
   const serializers = { err: (value: Error) => serializeError(stdSerializers.err(value)) };
   pino({ serializers }, { write }).error({ err }, 'Unexpected error');
   return { text, err: (JSON.parse(text) as { err: Record<string, unknown> }).err };
@@ -43,7 +42,6 @@ describe('serializeError', () => {
   });
 
   it.each(WRAPPINGS)('AC-06.6: hides a value that cannot be converted, %s', (_case, wrap) => {
-    // Its second line looks like a stack frame.
     const message = `invalid input syntax for type uuid: "x\n    at ${SECRET}"`;
 
     const { text, err } = logged(wrap(databaseError(message, '22P02')));

@@ -224,18 +224,25 @@ Hungarian prefixes (`strName`) duplicate what TypeScript types already say.
 
 ## 3. Comments
 
-### [TS-DOC-001] Comment only a non-obvious why
+### [TS-DOC-001] Comment only what is complex or easy to misread
 
 - **Severity**: REQUIRED
 - **Enforced by**: Review
-- **Description**: A comment gives a reason that the code cannot show, in one line where possible. Leave out comments that restate a name, a type or a test title, and summaries at the top of a file. Lint exceptions go in `eslint.config.mjs`, not in `eslint-disable` comments.
+- **Description**: Write no comment on code that a developer who knows the stack understands by reading it, not even in tests. Write one where both are true:
+  1. The logic is complex, or a developer who knows the stack could easily misread it. Code that looks redundant or wrong but is right belongs here.
+  2. Getting it wrong does real harm, such as a security hole, a secret or personal data in the log, lost or wrong data, a seat sold twice, an outage, or a test that can no longer fail.
+- **How to write it**: Say why the code is like this or what breaks without it, not what it does. One line where possible, at most three, right at the code. The full story goes in `plan.md` or an ADR.
+- **No reason for a comment, unless both are true**: what a name, a type or a test title already says, what a decorator, a constant or a test helper is for, the usual behaviour of the framework or a library, a "Control:" note in a test, or a summary at the top of a file.
   ```typescript
-  /**
-   * Holds every seat or none. A Lua script makes the multi-key SET NX atomic,
-   * so two customers can never each hold part of the same group.
-   */
-  export async function holdSeats(input: HoldSeatsInput): Promise<HoldResult> { … }
+  // Bad: easy to understand, and no harm if someone misreads it
+  /** Tests override it with an in-memory stream. */
+  export const LOG_DESTINATION = Symbol('LOG_DESTINATION');
+
+  // Good: returning early without a hash looks like a harmless shortcut, but is a security hole
+  /** Without a hash it does the same work, so the time does not show who has an account. */
+  async verify(hash: string | undefined, password: string): Promise<boolean> { … }
   ```
+- **Lint exceptions**: Their reasons go in `eslint.config.mjs`, not in `eslint-disable` comments.
 
 ### ~~[TS-DOC-002]~~ Removed
 
@@ -304,7 +311,7 @@ The screen-name comments came from a Japanese-language project and don't apply h
 
 - **Severity**: REQUIRED
 - **Enforced by**: `@typescript-eslint/no-floating-promises`, `no-misused-promises`, `await-thenable`, `return-await`
-- **Description**: Every promise is awaited, returned, or explicitly handed off with `void` and a comment explaining why. A dropped promise in a saga step or the outbox relay silently loses an event.
+- **Description**: Every promise is awaited, returned, or explicitly handed off with `void`. A dropped promise in a saga step or the outbox relay silently loses an event.
   ```typescript
   // Bad
   this.outbox.publish(event);

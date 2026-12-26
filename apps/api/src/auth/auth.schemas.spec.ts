@@ -60,7 +60,6 @@ describe('RegisterRequestSchema', () => {
     [129, false],
   ])('AC-07.3: a password of %i characters is accepted: %s', (length, expected) => {
     expect(isAccepted({ password: 'a'.repeat(length) })).toBe(expected);
-    // One character, but two UTF-16 units.
     expect(isAccepted({ password: '🎫'.repeat(length) })).toBe(expected);
   });
 
@@ -94,7 +93,6 @@ describe('LoginRequestSchema', () => {
     [129, false],
   ])('AC-08.3: a password of %i characters is accepted: %s', (length, expected) => {
     expect(isLoginAccepted({ password: 'a'.repeat(length) })).toBe(expected);
-    // One character, but two UTF-16 units.
     expect(isLoginAccepted({ password: '🎫'.repeat(length) })).toBe(expected);
   });
 

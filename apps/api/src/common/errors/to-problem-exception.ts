@@ -31,7 +31,6 @@ export function toProblemException(exception: unknown): ProblemException {
     return new InternalErrorException();
   }
   if (isInvalidJson(exception)) {
-    // The parser refuses bare values too, so "valid JSON" alone would mislead.
     return new ValidationFailedException([
       { field: '', message: VALIDATION_MESSAGES.jsonObjectOrList },
     ]);

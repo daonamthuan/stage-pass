@@ -11,5 +11,4 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-/** Expects a normalized address. */
 export const EmailAddressSchema = z.email({ pattern: EMAIL_ADDRESS }).max(MAX_EMAIL_LENGTH);

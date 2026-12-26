@@ -7,7 +7,6 @@ import { InternalErrorException } from './problem.exception.js';
 import { type Problem, PROBLEM_CONTENT_TYPE } from './problem.js';
 import { toProblemException } from './to-problem-exception.js';
 
-/** An address with a broken percent code is refused before the logger gives the request an ID. */
 function correlationIdOf(request: Request, response: Response): string {
   const assigned = response.getHeader(CORRELATION_HEADER);
   return typeof assigned === 'string' ? assigned : genReqId(request, response);

@@ -92,6 +92,8 @@ model Event {
 
 Rejected: **`OFFSET`** repeats or skips events when the list changes in between, and reads everything before the page. **The cursor of Prisma** looks up the row that the cursor names, so it breaks when that row is gone.
 
+`limit` is checked as a text of digits before it becomes a number, because `z.coerce.number()` would also accept `0x10` and `1e1`.
+
 `limit` and `cursor` are shared parts of the contract, because the list of orders (TASK-030) uses the same rules. The code for the cursor stays in `events` until then.
 
 ### One event

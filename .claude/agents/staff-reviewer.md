@@ -72,6 +72,7 @@ Step 4: Review passes
 
 * Unclear naming, duplicated logic, dead code, leftover debug code or TODOs
 * Abstractions that add indirection without value, or missing ones that cause duplication
+* Comments on simple code (a Warning that needs no failure scenario), and code without a comment although it meets both conditions of `TS-DOC-001` in `docs/coding-standards.md` (a Warning that names the harm)
 * Comments or docs that no longer match the code
 * Divergence from patterns already established in the codebase
 

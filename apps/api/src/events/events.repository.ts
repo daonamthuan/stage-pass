@@ -8,7 +8,6 @@ export type NewEvent = Omit<Event, 'id' | 'status'>;
 
 function startingAfter(cursor: EventCursor | undefined): Prisma.EventWhereInput {
   const now = new Date();
-  // A cursor in the past counts as none: every upcoming event comes after it.
   if (cursor === undefined || cursor.startsAt <= now) {
     return { startsAt: { gt: now } };
   }

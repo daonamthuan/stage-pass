@@ -3,8 +3,6 @@ import { afterEach, beforeEach, jest } from '@jest/globals';
 import type { PrismaService } from '../database/prisma.service.js';
 import { DatabaseHealthIndicator, READINESS_TIMEOUT_MS } from './database-health.indicator.js';
 
-// Only these tests reach the timeout branch: a stopped container refuses connections at once.
-
 type QueryRaw = () => Promise<unknown>;
 
 function indicatorWith(queryRaw: jest.Mock<QueryRaw>): DatabaseHealthIndicator {
