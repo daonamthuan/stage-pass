@@ -5,7 +5,7 @@ Every piece of work is a task with its own number, whatever kind of work it is (
 - **Number**: three digits, one higher than the highest number in this list on the latest `origin/main` and in the `feature/*` branches on GitHub. Never reused.
 - **Row**: stories get theirs when the design of their phase is approved. Any other task adds its own row in its first commit.
 - **Kind**: a `story` has a spec and passes both gates. A `bug`, `chore` or `docs` task has no spec of its own and passes gate 2 only. A `bug` is committed as `fix(NNN): …`.
-- **Spec**: `to write` until the spec is on `main`. The pull request of a story links it. A bug links the spec it breaks, if there is one. The specs of tasks 006 to 013 are written from [the old documents of feature 002](../specs/002-user-auth/tasks.md).
+- **Spec**: `to write` until the spec is on `main`. The pull request of a story links it. A bug links the spec it breaks, if there is one. The specs of tasks 006 to 013 and 041 are written from [the old documents of feature 002](../specs/002-user-auth/tasks.md).
 - **Needs**: tasks that must be on `main` first.
 - **Priority**: `p1` blocks another task, `p2` belongs to the current phase, `p3` can wait.
 - **Status**: `to do` or `done`. The pull request of a task sets its own row to `done`. When this file conflicts, keep the changes of both sides.
@@ -43,15 +43,15 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-009 | See your own account, and refuse calls without a token | story | 0 | [009](../specs/009-see-own-account/spec.md) | 008 | p1 | done |
 | TASK-010 | Let an admin change a role | story | 0 | [010](../specs/010-change-role/spec.md) | 009 | p1 | done |
 | TASK-011 | Create the first admin from configuration | story | 0 | [011](../specs/011-first-admin/spec.md) | 008 | p1 | done |
-| TASK-012 | Stay logged in and log out | story | 0 | to write | 010 | p1 | to do |
-| TASK-013 | Prove that logs hold no secrets and login is fast enough | story | 0 | to write | 011, 012 | p2 | to do |
+| TASK-012 | Stay logged in | story | 0 | [012](../specs/012-stay-logged-in/spec.md) | 010 | p1 | to do |
+| TASK-013 | Prove that logs hold no secrets and login is fast enough | story | 0 | to write | 011, 041 | p2 | to do |
 | TASK-014 | Design Phase 1 | docs | 1 | – | 004 | p1 | done |
 | TASK-015 | Remove the old documents of feature 002 | chore | 0 | – | 013 | p3 | to do |
 | TASK-016 | Let the owner approve a spec in the chat | docs | – | – | 003 | p2 | done |
 | TASK-017 | Show which test broke in the repository checks | chore | 0 | – | – | p2 | done |
 | TASK-018 | Merge pull requests with a rebase | docs | – | – | 016 | p2 | done |
 | TASK-019 | Let an admin disable an account | story | 0 | to write | 020 | p2 | to do |
-| TASK-020 | Log out on all devices at once | story | 0 | to write | 012 | p1 | to do |
+| TASK-020 | Log out on all devices at once | story | 0 | to write | 041 | p1 | to do |
 | TASK-021 | Let Postgres end a stalled transaction | bug | 0 | [007](../specs/007-register-account/spec.md) | 007 | p1 | done |
 | TASK-022 | Say what happens when someone finds a bug | docs | – | – | – | p2 | done |
 | TASK-023 | Browse upcoming events | story | 1 | [023](../specs/023-browse-events/spec.md) | 007 | p1 | done |
@@ -70,5 +70,6 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-036 | Use UTC on every database connection | bug | 0 | [008](../specs/008-log-in/spec.md) | 008 | p1 | done |
 | TASK-037 | Stop a login test from failing by chance | chore | 0 | – | 008 | p2 | done |
 | TASK-038 | Tick every box and delete the branch when a pull request is merged | docs | – | – | 018 | p2 | done |
+| TASK-041 | Log out | story | 0 | to write | 012 | p1 | to do |
 
 <!-- prettier-ignore-end -->
