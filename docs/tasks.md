@@ -56,7 +56,7 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-022 | Say what happens when someone finds a bug | docs | – | – | – | p2 | done |
 | TASK-023 | Browse upcoming events | story | 1 | [023](../specs/023-browse-events/spec.md) | 007 | p1 | done |
 | TASK-024 | See the seat map of an event | story | 1 | [024](../specs/024-see-seat-map/spec.md) | 023 | p1 | done |
-| TASK-025 | Create an event as a draft | story | 1 | to write | 010, 023 | p1 | to do |
+| TASK-025 | Create an event as a draft | story | 1 | [025](../specs/025-create-event/spec.md) | 010, 023 | p1 | to do |
 | TASK-026 | Hold a seat | story | 1 | to write | 010, 021, 024, 036 | p1 | to do |
 | TASK-027 | Publish an event | story | 1 | to write | 025 | p1 | to do |
 | TASK-028 | Hold several seats at once, or none | story | 1 | to write | 026 | p1 | to do |
