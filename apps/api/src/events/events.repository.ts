@@ -4,6 +4,8 @@ import { PrismaService } from '../database/prisma.service.js';
 import type { Event, Prisma } from '../generated/prisma/client.js';
 import type { EventCursor } from './event-cursor.js';
 
+export type NewEvent = Omit<Event, 'id' | 'status'>;
+
 function startingAfter(cursor: EventCursor | undefined): Prisma.EventWhereInput {
   const now = new Date();
   // A cursor in the past counts as none: every upcoming event comes after it.
@@ -20,6 +22,10 @@ function startingAfter(cursor: EventCursor | undefined): Prisma.EventWhereInput 
 @Injectable()
 export class EventsRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  async createDraft(event: NewEvent): Promise<Event> {
+    return this.prisma.event.create({ data: { ...event, status: 'draft' } });
+  }
 
   async findUpcoming(count: number, cursor?: EventCursor): Promise<Event[]> {
     return this.prisma.event.findMany({

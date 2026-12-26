@@ -21,7 +21,7 @@ tags:
   - name: users
     description: What an account holds.
   - name: events
-    description: Published events, open to everyone.
+    description: Everyone sees published events, and organizers create new ones.
   - name: seats
     description: The sections of an event, their prices and what is still free.
 paths:
@@ -286,6 +286,47 @@ paths:
                 $ref: '#/components/schemas/EventPage'
         '400':
           $ref: '#/components/responses/InvalidParameters'
+    post:
+      operationId: createEvent
+      summary: Create an event as a draft
+      description: >-
+        Only for organizers. The event belongs to the caller and is a draft: it is not in the
+        list, and asking for it by its ID gets a 404, also for the caller. So this answer is the
+        only one that shows its ID. The same request twice creates two drafts
+        (AC-25.1 to AC-25.6).
+      tags: [events]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventRequest'
+            example:
+              name: Spring concert
+              venue: Opera House
+              startsAt: '2099-05-01T19:30:00+07:00'
+              sellingMode: by_seat
+              maxSeatsPerOrder: 4
+      responses:
+        '201':
+          description: The draft was created.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
   /events/{eventId}:
     get:
       operationId: getEvent
@@ -637,6 +678,68 @@ components:
           minimum: 1
           maximum: 10
           description: The most seats that one order may take. A standing place counts as a seat.
+    EventStatus:
+      description: '`draft`: nobody can find the event. `published`: everyone can see it.'
+      type: string
+      enum: [draft, published]
+    CreateEventRequest:
+      type: object
+      additionalProperties: false
+      required: [name, venue, startsAt, sellingMode, maxSeatsPerOrder]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: >-
+            One line of plain text. White space around it is removed, and something must be left.
+            Line breaks and other control characters are refused.
+        venue:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The rules of the name.
+        startsAt:
+          type: string
+          format: date-time
+          description: >-
+            With `Z` or an offset from UTC, in the future, and not later than the year 9999 in
+            UTC. More than milliseconds are cut off.
+        sellingMode:
+          $ref: '#/components/schemas/SellingMode'
+        maxSeatsPerOrder:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: The most seats that one order may take.
+    OrganizerEvent:
+      description: An event as its organizer sees it, a draft or published.
+      type: object
+      additionalProperties: false
+      required: [id, name, venue, startsAt, status, sellingMode, maxSeatsPerOrder]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Plain text, as in PublishedEvent.
+        venue:
+          type: string
+          description: Plain text, as the name.
+        startsAt:
+          type: string
+          format: date-time
+          description: In UTC.
+        status:
+          $ref: '#/components/schemas/EventStatus'
+        sellingMode:
+          $ref: '#/components/schemas/SellingMode'
+        maxSeatsPerOrder:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: The most seats that one order may take.
     EventPage:
       type: object
       additionalProperties: false
