@@ -70,5 +70,6 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-036 | Use UTC on every database connection | bug | 0 | [008](../specs/008-log-in/spec.md) | 008 | p1 | done |
 | TASK-037 | Stop a login test from failing by chance | chore | 0 | – | 008 | p2 | done |
 | TASK-038 | Tick every box and delete the branch when a pull request is merged | docs | – | – | 018 | p2 | done |
+| TASK-039 | Comment only what is complex or easy to misread, and remove the comments that explain simple things | chore | 0 | – | – | p2 | done |
 
 <!-- prettier-ignore-end -->

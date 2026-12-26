@@ -57,7 +57,6 @@ export class AccessTokenService {
         audience: AUDIENCE,
       });
     } catch {
-      // Not only JsonWebTokenError: a payload that is no JSON throws a SyntaxError.
       return undefined;
     }
   }

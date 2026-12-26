@@ -11,18 +11,14 @@ import { APP_CONFIG } from '../config/config.module.js';
 import type { AppConfig } from '../config/env.schema.js';
 import { PrismaClient } from '../generated/prisma/client.js';
 
-/** Lets readiness report a dead database within 5 s (feature 001, SC-005). */
 export const POOL_CONNECTION_TIMEOUT_MS = 2000;
 
-/**
- * A hung query would otherwise keep its pool connection forever. Above the 3 s readiness
- * deadline, so a hung database still reports `timeout` there.
- */
 export const QUERY_TIMEOUT_MS = 5000;
 
 /**
- * Postgres must end a stalled transaction before the client gives up. Otherwise the client drops
- * its own ROLLBACK, and the next request writes into a transaction that never commits.
+ * Keep it below QUERY_TIMEOUT_MS: Postgres must end a stalled transaction before the client gives
+ * up. Otherwise the client drops its own ROLLBACK, and the next request writes into a transaction
+ * that never commits.
  */
 export const TRANSACTION_TIMEOUT_MS = 4000;
 
@@ -34,7 +30,6 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** A database that is down never stops the API, so liveness keeps answering (AC-01.23). */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
@@ -48,7 +43,6 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         options: `-c transaction_timeout=${String(TRANSACTION_TIMEOUT_MS)} -c timezone=UTC`,
       },
       {
-        // Without a listener, a dropped idle connection would crash the process.
         onPoolError: (error) => {
           logger.warn(`Database pool error: ${error.message}`);
         },

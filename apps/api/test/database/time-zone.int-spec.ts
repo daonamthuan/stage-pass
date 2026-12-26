@@ -18,14 +18,12 @@ describe('a database that is not set to UTC', () => {
   let database: TestDatabase;
   let app: INestApplication<Server>;
   let prisma: PrismaService;
-  /** Connects without the settings of the API. */
   let outsider: PrismaClient;
 
   beforeAll(async () => {
     database = await startDatabase();
     outsider = new PrismaClient({ adapter: new PrismaPg({ connectionString: database.url }) });
     await outsider.$executeRaw`ALTER ROLE CURRENT_USER SET timezone TO 'Asia/Ho_Chi_Minh'`;
-    // Only connections that start later get this setting.
     await outsider.$disconnect();
     ({ app } = await startApp({ databaseUrl: database.url }));
     prisma = app.get(PrismaService, { strict: false });

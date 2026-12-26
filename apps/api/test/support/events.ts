@@ -9,7 +9,6 @@ export function daysFromNow(days: number): Date {
   return new Date(Date.now() + days * DAY_MS);
 }
 
-/** A published event that starts tomorrow, unless the test says otherwise. */
 export async function createEvent(
   prisma: PrismaService,
   event: Partial<Prisma.EventUncheckedCreateInput> = {},

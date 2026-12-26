@@ -10,7 +10,6 @@ import { DatabaseModule } from '../../src/database/database.module.js';
 import { LOG_DESTINATION } from '../../src/logging/log-destination.js';
 import { LogCapture } from './log-capture.js';
 
-/** A closed port: start-up must not depend on the database. */
 const UNREACHABLE_DATABASE_URL = 'postgresql://stagepass:unused@127.0.0.1:1/stagepass';
 
 export const TEST_JWT_ACCESS_SECRET = 'integration-tests-only-jwt-access-secret';
@@ -19,12 +18,12 @@ export interface StartAppOptions {
   databaseUrl?: string;
   logLevel?: LogLevel;
   initialAdmin?: InitialAdmin;
-  /** Operations that exist only in the test. */
   controllers?: Type[];
 }
 
 export interface TestApp {
   app: INestApplication<Server>;
+  /** Empty for every app after the first of a test file: nestjs-pino keeps the logger of the first. */
   logs: LogCapture;
 }
 

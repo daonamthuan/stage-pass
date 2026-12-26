@@ -179,7 +179,7 @@ describe('POST /auth/register (US-07)', () => {
     expect(logs.rawText()).not.toContain('s3cret');
   });
 
-  // Runs last: it searches the log and the answers of the whole file (SC-002).
+  // Keep this test last: it searches the log of all tests above it for secrets.
   it('AC-07.5: no log line or answer holds a password or a hash, also when the database refuses the account', async () => {
     const email = 'refused@example.com';
     await prisma.$executeRaw`ALTER TABLE users ADD CONSTRAINT refuse_one CHECK (email <> 'refused@example.com')`;

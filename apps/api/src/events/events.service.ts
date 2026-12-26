@@ -16,7 +16,6 @@ export class EventsService {
   }
 
   async listUpcoming({ limit, cursor }: ListEventsQuery): Promise<EventPage> {
-    // One more than the page holds tells whether there is a next page.
     const found = await this.events.findUpcoming(limit + 1, cursor);
     const page = found.slice(0, limit);
     const last = page.at(-1);

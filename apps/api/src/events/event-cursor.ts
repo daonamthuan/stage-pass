@@ -23,7 +23,6 @@ function decodeEventCursor(text: string): EventCursor | undefined {
   }
   const [startsAt, id] = parts.data;
   const cursor = { startsAt: new Date(startsAt), id };
-  // Decoding skips characters that are not base64url, and dates have more than one spelling.
   return encodeEventCursor(cursor) === text ? cursor : undefined;
 }
 

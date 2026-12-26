@@ -10,7 +10,6 @@ import type { LogCapture } from '../support/log-capture.js';
 
 const CREDENTIALS = { email: 'ana@example.com', password: 'correct-horse-1' };
 
-// In its own file: only the first app of a process logs to its own capture (support/app.ts).
 describe('security events at LOG_LEVEL=fatal (US-08, US-10)', () => {
   let database: TestDatabase;
   let app: INestApplication<Server>;

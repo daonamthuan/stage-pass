@@ -18,7 +18,6 @@ describe('correlation ID (US-01)', () => {
   let logs: LogCapture;
   let port: number;
 
-  /** Sends a request byte for byte, which Node's HTTP client would refuse to send. */
   async function sendRaw(rawRequest: string): Promise<string> {
     return new Promise((resolve, reject) => {
       const socket = net.connect(port, '127.0.0.1', () => {

@@ -22,7 +22,6 @@ function loadConfigOrExit(): AppConfig {
 
 async function bootstrap(): Promise<void> {
   const config = loadConfigOrExit();
-  // Buffer Nest's start-up logs until Pino is ready, so every line is structured JSON.
   const app = await NestFactory.create(AppModule, { ...APP_OPTIONS, bufferLogs: true });
   app.useLogger(app.get(Logger));
   app.enableShutdownHooks();

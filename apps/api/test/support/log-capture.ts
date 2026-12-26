@@ -19,7 +19,6 @@ export class LogCapture {
     },
   });
 
-  /** A line that isn't JSON fails the test (structured logs). */
   lines(): LogLine[] {
     return this.text
       .split('\n')
@@ -39,7 +38,6 @@ export class LogCapture {
       );
   }
 
-  /** The line is written when the response finishes, which can trail the client, so this waits. */
   async requestLinesFor(correlationId: string): Promise<LogLine[]> {
     const deadline = performance.now() + LOG_WAIT_MS;
     let matches: LogLine[] = [];

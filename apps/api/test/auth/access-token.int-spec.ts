@@ -167,10 +167,10 @@ describe('access tokens (US-09)', () => {
     answers.push(live.text, ready.text, register.text);
   });
 
+  // Keep this test last: it searches the log of all tests above it for secrets.
   it('AC-09.7: writes no token to the log or into an answer', () => {
     const output = [logs.rawText(), ...answers].join('\n');
 
-    // Control: the requests are in the log.
     expect(output).toContain('/test/new-operation');
     expect(new Set(sentTokens).size).toBeGreaterThan(9);
     for (const token of sentTokens) {

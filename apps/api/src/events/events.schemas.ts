@@ -13,7 +13,6 @@ const MAX_SEATS_PER_ORDER = 10;
 const LAST_YEAR = 9999;
 const PLAIN_TEXT_LINE = /^[^\p{Cc}\p{Cs}\p{Zl}\p{Zp}]*$/u;
 
-// `z.coerce.number()` would also read `0x10` and `1e1`.
 const PageSizeSchema = z
   .string(VALIDATION_MESSAGES.wholeNumber)
   .regex(/^\d+$/, VALIDATION_MESSAGES.wholeNumber)

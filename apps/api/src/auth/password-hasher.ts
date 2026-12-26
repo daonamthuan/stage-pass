@@ -13,7 +13,6 @@ const HASH_OPTIONS = {
 
 const UNKNOWABLE_PASSWORD_BYTES = 32;
 
-// Devices send the same accented text as different code points (ADR 0004).
 function normalize(password: string): string {
   return password.normalize('NFC');
 }
@@ -30,7 +29,7 @@ export class PasswordHasher implements OnModuleInit {
     return argon2.hash(normalize(password), HASH_OPTIONS);
   }
 
-  /** Without a hash it does the same work and fails, so the time does not tell the two apart. */
+  /** Without a hash it does the same work, so the time does not show who has an account. */
   async verify(hash: string | undefined, password: string): Promise<boolean> {
     const isMatch = await argon2.verify(hash ?? this.decoyHash, normalize(password));
     return hash !== undefined && isMatch;

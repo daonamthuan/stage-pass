@@ -8,10 +8,6 @@ import { DatabaseHealthIndicator } from './database-health.indicator.js';
 type LivenessResponse = components['schemas']['LivenessResponse'];
 type ReadinessResponse = components['schemas']['ReadinessResponse'];
 
-/**
- * Liveness: the process is up. Deliberately has no dependencies, so it can never touch the
- * database (AC-01.23).
- */
 @Controller('health')
 export class LivenessController {
   @Public()
@@ -21,11 +17,6 @@ export class LivenessController {
   }
 }
 
-/**
- * Readiness: the API can serve traffic, which needs the database (AC-01.6, AC-01.7). The
- * controller only maps the dependency checks to 200 or 503; each probe lives in its indicator.
- * It sets the 503 itself: thrown, it would get the error format instead of its own body.
- */
 @Controller('health')
 export class ReadinessController {
   constructor(private readonly database: DatabaseHealthIndicator) {}

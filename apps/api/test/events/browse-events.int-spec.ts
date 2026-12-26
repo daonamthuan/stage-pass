@@ -63,7 +63,6 @@ describe('browsing events (US-23)', () => {
     return response.body as EventPage;
   }
 
-  /** Follows every answer to the next page, and calls `betweenPages` after the first one. */
   async function goThroughPages(
     limit: number,
     betweenPages?: () => Promise<unknown>,
@@ -251,7 +250,6 @@ describe('browsing events (US-23)', () => {
   it('AC-23.1, AC-23.2, AC-23.6: no answer of this file holds a draft or an organizer', () => {
     const output = answers.join('\n');
 
-    // Control: published events are in the answers.
     expect(output).toContain('Spring concert');
     expect(output).not.toContain(DRAFT_NAME);
     expect(organizerIds.length).toBeGreaterThan(20);
