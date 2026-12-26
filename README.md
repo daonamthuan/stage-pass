@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events, with numbered seats and standing sections — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in and see their own account, an operator can create the first admin, admins can change roles, and everyone can browse upcoming events and see the seat map of each one.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts, and everyone can browse upcoming events and see the seat map of each one.
 
 ## Prerequisites
 
@@ -108,6 +108,22 @@ An account is a `customer`, an `organizer` or an `admin`, and only an admin can 
 ```
 
 The API answers 200 with the account and its new role, which counts from its next login on. Everyone who is no admin gets 403 with `"code":"FORBIDDEN"`. The only admin cannot give up the role: 409 with `"code":"LAST_ADMIN"`.
+
+### Create an event
+
+Only an organizer can create an event. Give an account that role as above, and run the `$login = …` line again with its email and password:
+
+```powershell
+'{"name":"Spring concert","venue":"Opera House","startsAt":"2099-05-01T19:30:00+07:00","sellingMode":"by_seat","maxSeatsPerOrder":4}' | curl.exe -i -H "Content-Type: application/json" -H "Authorization: Bearer $($login.accessToken)" --data "@-" http://localhost:3000/events
+```
+
+For a name or a venue with accents, run this line first. Without it, Windows PowerShell 5.1 sends a `?` in place of every such letter:
+
+```powershell
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
+```
+
+The API answers 201 with the event. It is a draft: nobody can find it, not even you, so keep the ID from this answer. The start time needs an offset from UTC, such as `+07:00` or `Z`, and `sellingMode` is `by_seat` or `by_section`. None of these details can be changed later.
 
 ## Environment files
 

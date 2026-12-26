@@ -38,25 +38,25 @@ Nobody can find it, not even Ana: 404 with `"code":"NOT_FOUND"`.
 curl.exe -i -H "Authorization: Bearer $($login.accessToken)" "http://localhost:3000/events/$($draft.id)"
 ```
 
-- [ ] TASK-025 Create an event as a draft, in `apps/api/src/events/`
+- [x] TASK-025 Create an event as a draft, in `apps/api/src/events/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) adds, `POST /events`, `CreateEventRequest`, `OrganizerEvent`, `EventStatus` and the text of the tag `events`; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) adds, `POST /events`, `CreateEventRequest`, `OrganizerEvent`, `EventStatus` and the text of the tag `events`; then generate and build the types
 
   Tests:
-  - [ ] `apps/api/test/events/create-event.int-spec.ts`: AC-25.1 to AC-25.6, as the plan lists them under "Tests"
-  - [ ] `apps/api/src/events/events.schemas.spec.ts`: AC-25.4 and AC-25.5 for every limit, with a fixed clock
-  - [ ] `apps/api/src/common/validation/validation-messages.spec.ts`: a row for the text of a time
+  - [x] `apps/api/test/events/create-event.int-spec.ts`: AC-25.1 to AC-25.6, as the plan lists them under "Tests"
+  - [x] `apps/api/src/events/events.schemas.spec.ts`: AC-25.4 and AC-25.5 for every limit, with a fixed clock
+  - [x] `apps/api/src/common/validation/validation-messages.spec.ts`: a row for the text of a time
 
   Then build:
-  - [ ] `apps/api/src/common/validation/validation-messages.ts`: the four new texts (FR-008; plan, "The rules for the input")
-  - [ ] `apps/api/src/events/events.schemas.ts`: `CreateEventRequestSchema`, strict and tied to the contract (FR-001, FR-006, FR-007, FR-008)
-  - [ ] `apps/api/src/events/organizer-event.ts`: the seven fields of the answer (plan, "An answer of its own")
-  - [ ] `apps/api/src/events/events.repository.ts` and `events.service.ts`: `createDraft`, one insert that sets the status itself (FR-002, FR-003). FR-004 needs no new code, because the queries of TASK-023 ask for published events only
-  - [ ] `apps/api/src/events/events.controller.ts`: `create` with `@Roles('organizer')` and the ID from `@CurrentUser()` (FR-002, FR-005)
+  - [x] `apps/api/src/common/validation/validation-messages.ts`: the four new texts (FR-008; plan, "The rules for the input")
+  - [x] `apps/api/src/events/events.schemas.ts`: `CreateEventRequestSchema`, strict and tied to the contract (FR-001, FR-006, FR-007, FR-008)
+  - [x] `apps/api/src/events/organizer-event.ts`: the seven fields of the answer (plan, "An answer of its own")
+  - [x] `apps/api/src/events/events.repository.ts` and `events.service.ts`: `createDraft`, one insert that sets the status itself (FR-002, FR-003). FR-004 needs no new code, because the queries of TASK-023 ask for published events only
+  - [x] `apps/api/src/events/events.controller.ts`: `create` with `@Roles('organizer')` and the ID from `@CurrentUser()` (FR-002, FR-005)
 
   Finish:
-  - [ ] `README.md`: how to create an event, after "Change a role", and the status line (SC-001)
-  - [ ] `docs/tasks.md`: set TASK-025 to `done`
-  - [ ] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
-  - [ ] Do "Check it yourself" by hand
+  - [x] `README.md`: how to create an event, after "Change a role", and the status line (SC-001)
+  - [x] `docs/tasks.md`: set TASK-025 to `done`
+  - [x] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
+  - [x] Do "Check it yourself" by hand

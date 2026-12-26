@@ -7,6 +7,9 @@ export const VALIDATION_MESSAGES = {
   notEmpty: 'must not be empty',
   wholeNumber: 'must be a whole number',
   postgresUrl: 'must be a postgresql:// URL with a host',
+  plainTextLine: 'must be one line of plain text',
+  inFuture: 'must be in the future',
+  notAfterYear: (year: number): string => `must not be later than the year ${String(year)}`,
   requiredWith: (variable: string): string => `is required when ${variable} is set`,
 };
 
@@ -20,6 +23,7 @@ const TYPE_MESSAGES: Partial<Record<string, string>> = {
 const FORMAT_MESSAGES: Partial<Record<string, string>> = {
   email: 'must be a valid email address',
   guid: 'must be a valid ID',
+  datetime: 'must be a date and time with an offset from UTC, such as 2027-05-01T19:30:00+07:00',
 };
 
 const LIMIT_UNITS: Partial<Record<string, string>> = {

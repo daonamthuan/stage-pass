@@ -3,12 +3,17 @@ import { Injectable } from '@nestjs/common';
 import { NotFoundException } from '../common/errors/problem.exception.js';
 import { encodeEventCursor } from './event-cursor.js';
 import { EventsRepository } from './events.repository.js';
-import type { ListEventsQuery } from './events.schemas.js';
+import type { CreateEventRequest, ListEventsQuery } from './events.schemas.js';
+import { type OrganizerEvent, toOrganizerEvent } from './organizer-event.js';
 import { type EventPage, type PublishedEvent, toPublishedEvent } from './published-event.js';
 
 @Injectable()
 export class EventsService {
   constructor(private readonly events: EventsRepository) {}
+
+  async createDraft(organizerId: string, details: CreateEventRequest): Promise<OrganizerEvent> {
+    return toOrganizerEvent(await this.events.createDraft({ ...details, organizerId }));
+  }
 
   async listUpcoming({ limit, cursor }: ListEventsQuery): Promise<EventPage> {
     // One more than the page holds tells whether there is a next page.

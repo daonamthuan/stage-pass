@@ -21,6 +21,11 @@ describe('validationMessage', () => {
     ['must be at most 1', z.number().max(1), 2],
     ['must be a valid email address', z.email(), 'x9'],
     ['must be a valid ID', z.guid(), 'x9'],
+    [
+      'must be a date and time with an offset from UTC, such as 2027-05-01T19:30:00+07:00',
+      z.iso.datetime({ offset: true }),
+      'x9',
+    ],
     ['must be one of on, off', z.enum(['on', 'off']), 'x9'],
     ['is not allowed', z.strictObject({}), { x9: 1 }],
   ])('AC-07.3: a rule needs no text of its own: %s', (message, schema, value) => {
