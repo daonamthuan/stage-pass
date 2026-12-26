@@ -5,85 +5,66 @@ import type { FieldError, Problem } from './problem.js';
 export type ProblemDetails = Omit<Problem, 'correlationId'>;
 
 export abstract class ProblemException extends HttpException {
-  protected constructor(
-    readonly problem: ProblemDetails,
-    readonly headers: Readonly<Record<string, string>> = {},
-  ) {
-    super(problem, problem.status);
+  readonly problem: ProblemDetails;
+  readonly headers: Readonly<Record<string, string>> = {};
+
+  protected constructor(problem: ProblemDetails, detail?: string) {
+    super(detail ?? problem.title, problem.status);
+    this.problem = detail === undefined ? problem : { ...problem, detail };
   }
 }
 
-export class ValidationFailedException extends ProblemException {
-  constructor(errors: [FieldError, ...FieldError[]]) {
+export class BadRequestException extends ProblemException {
+  constructor(errors: string | [FieldError, ...FieldError[]]) {
     super({
       status: HttpStatus.BAD_REQUEST,
       title: 'The request is not valid.',
       code: 'VALIDATION_FAILED',
-      errors,
-    });
-  }
-}
-
-export class NotFoundException extends ProblemException {
-  constructor() {
-    super({
-      status: HttpStatus.NOT_FOUND,
-      title: 'The resource does not exist.',
-      code: 'NOT_FOUND',
+      errors: typeof errors === 'string' ? [{ field: '', message: errors }] : errors,
     });
   }
 }
 
 export class UnauthorizedException extends ProblemException {
-  constructor() {
-    super(
-      {
-        status: HttpStatus.UNAUTHORIZED,
-        title: 'A valid access token is required.',
-        code: 'UNAUTHORIZED',
-      },
-      { 'WWW-Authenticate': 'Bearer' },
-    );
+  override readonly headers: Readonly<Record<string, string>>;
+
+  constructor();
+  constructor(title: string, code: string);
+  constructor(title = 'A valid access token is required.', code = 'UNAUTHORIZED') {
+    super({ status: HttpStatus.UNAUTHORIZED, title, code });
+    this.headers = code === 'UNAUTHORIZED' ? { 'WWW-Authenticate': 'Bearer' } : {};
   }
 }
 
 export class ForbiddenException extends ProblemException {
-  constructor() {
-    super({
-      status: HttpStatus.FORBIDDEN,
-      title: 'Your role does not allow this.',
-      code: 'FORBIDDEN',
-    });
+  constructor(detail?: string) {
+    super(
+      {
+        status: HttpStatus.FORBIDDEN,
+        title: 'Your role does not allow this.',
+        code: 'FORBIDDEN',
+      },
+      detail,
+    );
   }
 }
 
-export class InvalidCredentialsException extends ProblemException {
-  constructor() {
-    super({
-      status: HttpStatus.UNAUTHORIZED,
-      title: 'The email or the password is wrong.',
-      code: 'INVALID_CREDENTIALS',
-    });
+export class NotFoundException extends ProblemException {
+  constructor(detail?: string) {
+    super(
+      {
+        status: HttpStatus.NOT_FOUND,
+        title: 'The resource does not exist.',
+        code: 'NOT_FOUND',
+      },
+      detail,
+    );
   }
 }
 
-export class EmailAlreadyRegisteredException extends ProblemException {
-  constructor() {
-    super({
-      status: HttpStatus.CONFLICT,
-      title: 'An account with this email already exists.',
-      code: 'EMAIL_ALREADY_REGISTERED',
-    });
-  }
-}
-
-export class LastAdminException extends ProblemException {
-  constructor() {
-    super({
-      status: HttpStatus.CONFLICT,
-      title: 'The only admin must stay an admin.',
-      code: 'LAST_ADMIN',
-    });
+export class ConflictException extends ProblemException {
+  constructor(title: string, code: string, detail?: string) {
+    super({ status: HttpStatus.CONFLICT, title, code }, detail);
   }
 }
 

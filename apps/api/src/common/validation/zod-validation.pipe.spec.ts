@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ValidationFailedException } from '../errors/problem.exception.js';
+import { BadRequestException } from '../errors/problem.exception.js';
 import type { FieldError } from '../errors/problem.js';
 import { ZodValidationPipe } from './zod-validation.pipe.js';
 
@@ -17,7 +17,7 @@ function errorsOf(value: unknown): FieldError[] {
   try {
     new ZodValidationPipe(schema).transform(value);
   } catch (error) {
-    if (error instanceof ValidationFailedException) {
+    if (error instanceof BadRequestException) {
       return error.problem.errors ?? [];
     }
     throw error;

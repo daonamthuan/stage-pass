@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { InvalidCredentialsException } from '../common/errors/problem.exception.js';
+import { UnauthorizedException } from '../common/errors/problem.exception.js';
 import { SecurityEventLogger } from '../common/security-events/security-event.logger.js';
 import type { User } from '../generated/prisma/client.js';
 import { UsersRepository } from '../users/users.repository.js';
@@ -38,6 +38,6 @@ export class LoginService {
     this.events.loginFailed(
       user === null ? { reason: 'unknown_email' } : { reason: 'wrong_password', userId: user.id },
     );
-    throw new InvalidCredentialsException();
+    throw new UnauthorizedException('The email or the password is wrong.', 'INVALID_CREDENTIALS');
   }
 }

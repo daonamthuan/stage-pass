@@ -2,12 +2,12 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 
 import { VALIDATION_MESSAGES } from '../validation/validation-messages.js';
 import {
+  BadRequestException,
   InternalErrorException,
   NotFoundException,
   PayloadTooLargeException,
   ProblemException,
   RequestRejectedException,
-  ValidationFailedException,
 } from './problem.exception.js';
 
 const INVALID_JSON = 'entity.parse.failed';
@@ -31,9 +31,7 @@ export function toProblemException(exception: unknown): ProblemException {
     return new InternalErrorException();
   }
   if (isInvalidJson(exception)) {
-    return new ValidationFailedException([
-      { field: '', message: VALIDATION_MESSAGES.jsonObjectOrList },
-    ]);
+    return new BadRequestException(VALIDATION_MESSAGES.jsonObjectOrList);
   }
   const status = exception.getStatus();
   switch (status) {

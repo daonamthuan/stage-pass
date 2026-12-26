@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 import {
-  EmailAlreadyRegisteredException,
+  ConflictException,
   ForbiddenException,
-  LastAdminException,
   NotFoundException,
 } from '../common/errors/problem.exception.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -58,7 +57,10 @@ export class UsersRepository {
       return await this.prisma.user.create({ data: user });
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new EmailAlreadyRegisteredException();
+        throw new ConflictException(
+          'An account with this email already exists.',
+          'EMAIL_ALREADY_REGISTERED',
+        );
       }
       throw error;
     }
@@ -89,7 +91,7 @@ export class UsersRepository {
         oldRole === 'admin' &&
         (await tx.user.count({ where: { role: 'admin', id: { not: id } } })) === 0;
       if (isOnlyAdmin) {
-        throw new LastAdminException();
+        throw new ConflictException('The only admin must stay an admin.', 'LAST_ADMIN');
       }
       return { user: await tx.user.update({ where: { id }, data: { role } }), oldRole };
     }, ROLE_CHANGE_ISOLATION);

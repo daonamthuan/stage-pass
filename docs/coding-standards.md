@@ -586,6 +586,23 @@ export default tseslint.config(
       'no-new-func': 'error',
       '@typescript-eslint/no-implied-eval': 'error',
 
+      // NestJS has classes with the same names, whose message would not reach the client (ADR 0005)
+      'no-restricted-imports': [
+        'error',
+        {
+          name: '@nestjs/common',
+          importNames: [
+            'BadRequestException',
+            'UnauthorizedException',
+            'ForbiddenException',
+            'NotFoundException',
+            'ConflictException',
+            'PayloadTooLargeException',
+          ],
+          message: 'Import it from common/errors/problem.exception.js instead.',
+        },
+      ],
+
       // Clean code (warnings)
       'max-depth': ['warn', 3],
       'complexity': ['warn', 10],

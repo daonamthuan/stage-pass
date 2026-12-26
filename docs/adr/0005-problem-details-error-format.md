@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-12-13
 - **Feature**: [002-user-auth](../../specs/002-user-auth/plan.md), delivered by [006-error-format](../../specs/006-error-format/plan.md)
-- **Updated**: 2026-12-23 by TASK-006: when `errors` is present, refusals without a field, the order of logger and body parser, and what a logged error keeps
+- **Updated**: 2026-12-23 by TASK-006: when `errors` is present, refusals without a field, the order of logger and body parser, and what a logged error keeps; 2026-12-27 by TASK-040: where the text of an error goes
 
 ## Context
 
@@ -20,6 +20,15 @@ Every 4xx and 5xx response of the API is an **RFC 9457 problem details** object,
 - `errors`: one `{ field, message }` per invalid field. Always present with `VALIDATION_FAILED`, and never with another code
 
 One global exception filter writes all errors. A 4xx that the framework raises without naming a field becomes `REQUEST_REJECTED`, unless its status has a code of its own (`NOT_FOUND`, `PAYLOAD_TOO_LARGE`). Unexpected errors become `500 INTERNAL_ERROR` with no detail and are logged with their stack. The readiness check is the one exception: its 503 keeps the `ReadinessResponse` body defined by feature 001.
+
+The code throws an error under the name of its HTTP status:
+
+- **403 and 404** take an optional message about this one case, such as the ID that was not found. It is sent as `detail`, because `title` is a fixed text for its `code`.
+- **409** takes the same message, and brings its own `code` and `title`.
+- **401** takes no message, so that it does not tell why access was refused. If it is not about the access token, it brings its own `code` and `title`.
+- **400** takes its messages as entries in `errors`. They never repeat the rejected value.
+
+A message names only what the caller sent or may see. It never holds a secret or personal data such as an email address, and it never tells that something exists which the caller may not know about. Where a spec says that two refusals look the same, it holds no value that differs between them: the 404 of a draft and of an unknown event names no ID (AC-23.6).
 
 Request bodies are parsed after the logger has given the request its correlation ID, not by NestJS's own parser, which runs before it. A refused body is therefore answered and logged like any other request.
 
