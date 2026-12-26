@@ -1,7 +1,7 @@
 import type { PipeTransform } from '@nestjs/common';
 import type { z } from 'zod';
 
-import { ValidationFailedException } from '../errors/problem.exception.js';
+import { BadRequestException } from '../errors/problem.exception.js';
 import type { FieldError } from '../errors/problem.js';
 import { VALIDATION_MESSAGES, validationMessage } from './validation-messages.js';
 
@@ -37,7 +37,7 @@ export class ZodValidationPipe<Output> implements PipeTransform<unknown, Output>
     const result = this.schema.safeParse(value, { error: validationMessage });
     if (!result.success) {
       const errors = result.error.issues.flatMap(toFieldErrors);
-      throw new ValidationFailedException(firstOfEachField(errors));
+      throw new BadRequestException(firstOfEachField(errors));
     }
     return result.data;
   }

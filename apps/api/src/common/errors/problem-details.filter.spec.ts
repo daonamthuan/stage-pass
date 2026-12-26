@@ -2,16 +2,24 @@ import { jest } from '@jest/globals';
 import { type ArgumentsHost, HttpException } from '@nestjs/common';
 import type { PinoLogger } from 'nestjs-pino';
 
-import { NotFoundException } from './problem.exception.js';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  type ProblemException,
+  UnauthorizedException,
+} from './problem.exception.js';
 import { ProblemDetailsFilter } from './problem-details.filter.js';
 
 const CORRELATION_ID = 'request-1';
 const SECRET = 'hunter2';
+const MESSAGE = 'seat.id = 42';
 
 class FakeResponse {
   statusCode = 200;
   body: unknown;
   isDestroyed = false;
+  readonly headers = new Map<string, string>();
 
   constructor(
     readonly headersSent = false,
@@ -22,7 +30,8 @@ class FakeResponse {
     return CORRELATION_ID;
   }
 
-  setHeader(): this {
+  setHeader(name: string, value: string): this {
+    this.headers.set(name, value);
     return this;
   }
 
@@ -88,6 +97,34 @@ describe('ProblemDetailsFilter', () => {
 
     expect(handle(new Error('failed afterwards'), response)).toHaveBeenCalledTimes(1);
     expect(response.isDestroyed).toBe(false);
+  });
+
+  it.each<[string, ProblemException, string]>([
+    ['404', new NotFoundException(MESSAGE), 'The resource does not exist.'],
+    ['403', new ForbiddenException(MESSAGE), 'Your role does not allow this.'],
+    ['409', new ConflictException('The seat is taken.', 'TAKEN', MESSAGE), 'The seat is taken.'],
+  ])('sends the message of a %s as its detail, and keeps its title', (_status, thrown, title) => {
+    const response = new FakeResponse();
+
+    handle(thrown, response);
+
+    expect(response.body).toMatchObject({ title, detail: MESSAGE });
+  });
+
+  it('AC-09.3: asks for an access token in the header of a 401', () => {
+    const response = new FakeResponse();
+
+    handle(new UnauthorizedException(), response);
+
+    expect(response.headers.get('WWW-Authenticate')).toBe('Bearer');
+  });
+
+  it('does not ask for an access token when a 401 has its own code', () => {
+    const response = new FakeResponse();
+
+    handle(new UnauthorizedException('The login failed.', 'LOGIN_FAILED'), response);
+
+    expect(response.headers.has('WWW-Authenticate')).toBe(false);
   });
 
   it('AC-06.5: does not log an error that the client caused', () => {
