@@ -7,8 +7,10 @@ import request from 'supertest';
 
 import { PrismaService } from '../../src/database/prisma.service.js';
 import { PrismaClient } from '../../src/generated/prisma/client.js';
+import { refresh, registerAndLogIn } from '../support/accounts.js';
 import { startApp } from '../support/app.js';
 import { startDatabase, type TestDatabase } from '../support/database.js';
+import { expectProblem } from '../support/problem.js';
 
 const PASSWORD = 'correct horse battery staple';
 const REGISTRATIONS = 10;
@@ -92,6 +94,27 @@ describe('a database that stalls inside a transaction', () => {
 
     await expect(storedEmails()).resolves.toEqual(emails);
     expect(open).toBe(0);
+  });
+
+  it('AC-12.5: a refresh that waited too long for a lock keeps its token', async () => {
+    const { refreshToken } = await registerAndLogIn(app, {
+      email: 'ana@example.com',
+      password: PASSWORD,
+    });
+
+    const late = await outsider.$transaction(
+      async (lock) => {
+        await lock.$queryRaw`SELECT id FROM sessions FOR UPDATE`;
+        return refresh(app, refreshToken);
+      },
+      { timeout: LOCK_HELD_AT_MOST_MS },
+    );
+    const open = await openTransactionsLeft();
+    const again = await refresh(app, refreshToken);
+
+    expectProblem(late, { status: 500, code: 'INTERNAL_ERROR' });
+    expect(open).toBe(0);
+    expect(again.status).toBe(200);
   });
 
   it('AC-07.1: accounts are stored after a transaction failed with slow statements still waiting', async () => {

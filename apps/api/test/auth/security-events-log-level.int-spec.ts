@@ -3,14 +3,14 @@ import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import request, { type Response } from 'supertest';
 
-import { logInWithRole } from '../support/accounts.js';
+import { logInWithRole, refresh, registerAndLogIn } from '../support/accounts.js';
 import { startApp } from '../support/app.js';
 import { startDatabase, type TestDatabase } from '../support/database.js';
 import type { LogCapture } from '../support/log-capture.js';
 
 const CREDENTIALS = { email: 'ana@example.com', password: 'correct-horse-1' };
 
-describe('security events at LOG_LEVEL=fatal (US-08, US-10)', () => {
+describe('security events at LOG_LEVEL=fatal (US-08, US-10, US-12)', () => {
   let database: TestDatabase;
   let app: INestApplication<Server>;
   let logs: LogCapture;
@@ -61,6 +61,20 @@ describe('security events at LOG_LEVEL=fatal (US-08, US-10)', () => {
 
     expect(logs.securityEventsOf(response)).toMatchObject([
       { event: 'auth.role.changed', adminId: account.id, userId: id },
+    ]);
+  });
+
+  it('AC-12.7: the end of a session by a second use is still written, with its correlation ID', async () => {
+    const { account, refreshToken } = await registerAndLogIn(app, {
+      ...CREDENTIALS,
+      email: 'chi@example.com',
+    });
+    await refresh(app, refreshToken);
+
+    const response = await refresh(app, refreshToken);
+
+    expect(logs.securityEventsOf(response)).toMatchObject([
+      { event: 'auth.refresh.reuse_detected', userId: account.id },
     ]);
   });
 });

@@ -12,6 +12,7 @@ import { AuthController } from './auth.controller.js';
 import { InitialAdminSeeder } from './initial-admin.seeder.js';
 import { LoginService } from './login.service.js';
 import { PasswordHasher } from './password-hasher.js';
+import { RefreshService } from './refresh.service.js';
 import { RegistrationService } from './registration.service.js';
 import { RolesGuard } from './roles.guard.js';
 import { SessionsRepository } from './sessions/sessions.repository.js';
@@ -32,6 +33,7 @@ import { AccessTokenService } from './tokens/access-token.service.js';
     PasswordHasher,
     RegistrationService,
     LoginService,
+    RefreshService,
     SessionsRepository,
     AccessTokenService,
     InitialAdminSeeder,

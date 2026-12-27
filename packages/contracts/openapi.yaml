@@ -174,6 +174,52 @@ paths:
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
+  /auth/refresh:
+    post:
+      operationId: refreshTokens
+      summary: Get new tokens without the password
+      description: >-
+        Exchanges a refresh token for a new access token, with the role that the account has now,
+        and a new refresh token of the same session. A refresh token works once. Using it again
+        ends its session, also for the newest token, so a client sends one refresh at a time and
+        does not repeat one whose answer it lost (AC-12.1 to AC-12.4).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: New tokens of the same session. The refresh token that was sent is used up.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: >-
+            The refresh token was never issued or was used before, or its session has ended. The
+            answer does not say which. The user has to log in again. Code INVALID_REFRESH_TOKEN.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
   /users/me:
     get:
       operationId: getCurrentUser
@@ -201,8 +247,8 @@ paths:
       description: >-
         Only for admins, who must also be admins in the stored accounts at that moment. A role
         that the account has already gets the same answer and changes nothing. The new role
-        counts from the next login on. A valid token whose account does not exist any more gets
-        403 here, not 401 (AC-10.1 to AC-10.6).
+        counts from the next login or refresh on. A valid token whose account does not exist any
+        more gets 403 here, not 401 (AC-10.1 to AC-10.6).
       tags: [users]
       parameters:
         - name: userId
@@ -396,7 +442,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: The access token of a login, valid for 15 minutes.
+      description: The access token of a login or a refresh, valid for 15 minutes.
   parameters:
     Limit:
       name: limit
@@ -624,6 +670,18 @@ components:
           minLength: 1
           maxLength: 128
           description: Counted as sent. Never returned and never logged.
+    RefreshRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: >-
+            The refresh token of the last login or refresh. A text that is no refresh token gets
+            the 401 of one that does not work. Never logged.
     TokenPair:
       type: object
       additionalProperties: false
@@ -638,15 +696,18 @@ components:
         accessTokenExpiresAt:
           type: string
           format: date-time
-          description: 15 minutes after the login.
+          description: 15 minutes after the token was issued.
         refreshToken:
           type: string
           pattern: '^[A-Za-z0-9_-]{43}$'
-          description: Opaque and random. The server stores only a digest of it.
+          description: >-
+            Opaque and random. It works once; each refresh returns the next one. The server
+            stores only a digest of it.
         sessionExpiresAt:
           type: string
           format: date-time
-          description: 7 days after the login. The refresh token is of no use after it.
+          description: >-
+            7 days after the login. No refresh moves it, and no refresh token works after it.
     SellingMode:
       description: >-
         How an event is sold. `by_seat`: customers pick exact seats. `by_section`: they pick a

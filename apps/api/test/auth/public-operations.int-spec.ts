@@ -15,6 +15,7 @@ const APPROVED_PUBLIC_OPERATIONS = [
   'GET /health/live',
   'GET /health/ready',
   'POST /auth/login',
+  'POST /auth/refresh',
   'POST /auth/register',
 ];
 

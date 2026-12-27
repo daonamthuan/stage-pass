@@ -2,7 +2,7 @@ import type { Server } from 'node:http';
 
 import type { INestApplication } from '@nestjs/common';
 import type { components } from '@stagepass/contracts';
-import request from 'supertest';
+import request, { type Response } from 'supertest';
 
 import { PrismaService } from '../../src/database/prisma.service.js';
 import type { Role } from '../../src/generated/prisma/client.js';
@@ -52,4 +52,11 @@ export async function logInWithRole(
   const { id, email } = await register(app, credentials);
   await app.get(PrismaService, { strict: false }).user.update({ where: { id }, data: { role } });
   return { account: { id, email, role }, ...(await logIn(app, credentials)) };
+}
+
+export async function refresh(
+  app: INestApplication<Server>,
+  refreshToken: string,
+): Promise<Response> {
+  return request(app.getHttpServer()).post('/auth/refresh').send({ refreshToken });
 }

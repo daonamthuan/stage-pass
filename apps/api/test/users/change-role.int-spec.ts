@@ -1,5 +1,4 @@
 import type { Server } from 'node:http';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 import { Controller, Get, type INestApplication } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -11,8 +10,10 @@ import { PrismaClient, type Role, type User } from '../../src/generated/prisma/c
 import { type LoggedInUser, logIn, logInWithRole } from '../support/accounts.js';
 import { startApp } from '../support/app.js';
 import { startDatabase, type TestDatabase } from '../support/database.js';
+import { expectWaitingForLock } from '../support/locks.js';
 import type { LogCapture } from '../support/log-capture.js';
 import { expectProblem } from '../support/problem.js';
+import { whileCommitsAreRefused } from '../support/refused-commits.js';
 
 const PASSWORD = 'correct-horse-1';
 const UNKNOWN_ID = '6f1f0c5e-0b1c-4c55-9b6e-2f3d1f0a7c11';
@@ -20,8 +21,6 @@ const FORBIDDEN = { status: 403, code: 'FORBIDDEN' };
 const INVALID = { status: 400, code: 'VALIDATION_FAILED' };
 const NOT_FOUND = { status: 404, code: 'NOT_FOUND' };
 const LAST_ADMIN = { status: 409, code: 'LAST_ADMIN' };
-const LOCK_WAIT_MS = 3000;
-const LOCK_POLL_MS = 20;
 
 @Controller('test')
 class OrganizerController {
@@ -110,13 +109,6 @@ describe('PUT /users/:userId/role (US-10)', () => {
     return accounts.map(({ role }) => role);
   }
 
-  async function countWaitingForLock(): Promise<number> {
-    const waiting = await outsider.$queryRaw<unknown[]>`
-      SELECT pid FROM pg_stat_activity
-      WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-    return waiting.length;
-  }
-
   async function atTheSameMoment(
     first: () => Promise<Response>,
     second: () => Promise<Response>,
@@ -124,11 +116,7 @@ describe('PUT /users/:userId/role (US-10)', () => {
     const { answers } = await outsider.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM users WHERE role = 'admin' FOR UPDATE`;
       const pending = Promise.all([first(), second()]);
-      const deadline = performance.now() + LOCK_WAIT_MS;
-      while ((await countWaitingForLock()) < 2 && performance.now() < deadline) {
-        await sleep(LOCK_POLL_MS);
-      }
-      await expect(countWaitingForLock()).resolves.toBe(2);
+      await expectWaitingForLock(outsider, 2);
       return { answers: pending };
     });
     return answers;
@@ -364,21 +352,13 @@ describe('PUT /users/:userId/role (US-10)', () => {
   it('AC-10.7: writes no event for a change that the database refuses at the end', async () => {
     const admin = await loggedIn('admin', 'admin');
     const ana = await loggedIn('ana', 'customer');
-    await outsider.$executeRaw`
-      CREATE FUNCTION refuse_commit() RETURNS trigger LANGUAGE plpgsql
-      AS $$ BEGIN RAISE EXCEPTION 'refused at the commit'; END $$`;
-    await outsider.$executeRaw`
-      CREATE CONSTRAINT TRIGGER refuse_commit AFTER UPDATE ON users
-      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION refuse_commit()`;
 
-    try {
+    await whileCommitsAreRefused(outsider, 'UPDATE ON users', async () => {
       const response = await changeRole(admin, ana.account.id, { role: 'organizer' });
 
       expectProblem(response, { status: 500, code: 'INTERNAL_ERROR' });
       expect(logs.securityEventsOf(response)).toEqual([]);
-    } finally {
-      await outsider.$executeRaw`DROP FUNCTION refuse_commit CASCADE`;
-    }
+    });
 
     await expect(storedRoles(ana)).resolves.toEqual(['customer']);
     expect((await changeRole(admin, ana.account.id, { role: 'organizer' })).status).toBe(200);
