@@ -1,5 +1,6 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 
+import { ERROR_MESSAGES } from './error-messages.js';
 import type { FieldError, Problem } from './problem.js';
 
 export type ProblemDetails = Omit<Problem, 'correlationId'>;
@@ -18,7 +19,7 @@ export class BadRequestException extends ProblemException {
   constructor(errors: string | [FieldError, ...FieldError[]]) {
     super({
       status: HttpStatus.BAD_REQUEST,
-      title: 'The request is not valid.',
+      title: ERROR_MESSAGES.validationFailed,
       code: 'VALIDATION_FAILED',
       errors: typeof errors === 'string' ? [{ field: '', message: errors }] : errors,
     });
@@ -30,7 +31,7 @@ export class UnauthorizedException extends ProblemException {
 
   constructor();
   constructor(title: string, code: string);
-  constructor(title = 'A valid access token is required.', code = 'UNAUTHORIZED') {
+  constructor(title = ERROR_MESSAGES.unauthorized, code = 'UNAUTHORIZED') {
     super({ status: HttpStatus.UNAUTHORIZED, title, code });
     this.headers = code === 'UNAUTHORIZED' ? { 'WWW-Authenticate': 'Bearer' } : {};
   }
@@ -41,7 +42,7 @@ export class ForbiddenException extends ProblemException {
     super(
       {
         status: HttpStatus.FORBIDDEN,
-        title: 'Your role does not allow this.',
+        title: ERROR_MESSAGES.forbidden,
         code: 'FORBIDDEN',
       },
       detail,
@@ -54,7 +55,7 @@ export class NotFoundException extends ProblemException {
     super(
       {
         status: HttpStatus.NOT_FOUND,
-        title: 'The resource does not exist.',
+        title: ERROR_MESSAGES.notFound,
         code: 'NOT_FOUND',
       },
       detail,
@@ -72,7 +73,7 @@ export class PayloadTooLargeException extends ProblemException {
   constructor() {
     super({
       status: HttpStatus.PAYLOAD_TOO_LARGE,
-      title: 'The request body is too large.',
+      title: ERROR_MESSAGES.payloadTooLarge,
       code: 'PAYLOAD_TOO_LARGE',
     });
   }
@@ -80,7 +81,7 @@ export class PayloadTooLargeException extends ProblemException {
 
 export class RequestRejectedException extends ProblemException {
   constructor(status: number) {
-    super({ status, title: 'The request was rejected.', code: 'REQUEST_REJECTED' });
+    super({ status, title: ERROR_MESSAGES.requestRejected, code: 'REQUEST_REJECTED' });
   }
 }
 
@@ -88,7 +89,7 @@ export class InternalErrorException extends ProblemException {
   constructor() {
     super({
       status: HttpStatus.INTERNAL_SERVER_ERROR,
-      title: 'Something went wrong on our side.',
+      title: ERROR_MESSAGES.internalError,
       code: 'INTERNAL_ERROR',
     });
   }

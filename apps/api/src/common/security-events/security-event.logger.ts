@@ -11,6 +11,11 @@ export interface LoginSucceeded {
 export type LoginFailed =
   { reason: 'unknown_email' } | { reason: 'wrong_password'; userId: string };
 
+export interface RefreshTokenReused {
+  userId: string;
+  sessionId: string;
+}
+
 export interface RoleChanged {
   adminId: string;
   userId: string;
@@ -37,6 +42,13 @@ export class SecurityEventLogger {
 
   loginFailed(failure: LoginFailed): void {
     this.write({ event: 'auth.login.failed', outcome: 'failure', ...failure }, 'Login failed');
+  }
+
+  refreshTokenReused({ userId, sessionId }: RefreshTokenReused): void {
+    this.write(
+      { event: 'auth.refresh.reuse_detected', outcome: 'failure', userId, sessionId },
+      'Refresh token used twice, session ended',
+    );
   }
 
   roleChanged({ adminId, userId, oldRole, newRole }: RoleChanged): void {

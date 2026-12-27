@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events, with numbered seats and standing sections — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts, and everyone can browse upcoming events and see the seat map of each one.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts, and everyone can browse upcoming events and see the seat map of each one.
 
 ## Prerequisites
 
@@ -71,7 +71,7 @@ The API answers 200 with an access token for 15 minutes, a refresh token, and th
 
 ### See your own account
 
-Every operation except the health checks, registering, logging in, browsing events and seeing their seat maps needs the access token, as `Authorization: Bearer <token>`. The first line logs in and keeps the answer:
+Every operation except the health checks, registering, logging in, refreshing, browsing events and seeing their seat maps needs the access token, as `Authorization: Bearer <token>`. The first line logs in and keeps the answer:
 
 ```powershell
 $login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/login -ContentType application/json -Body '{"email":"ana@example.com","password":"correct-horse-1"}'
@@ -82,6 +82,16 @@ curl.exe -i -H "Authorization: Bearer $($login.accessToken)" http://localhost:30
 ```
 
 The API answers 200 with the ID, email and role of the account. Without a token, or with one that is wrong or older than 15 minutes, it answers 401 with `"code":"UNAUTHORIZED"`.
+
+### Stay logged in
+
+An access token works for 15 minutes. The refresh token gets new tokens without the password, for up to 7 days after the login. With `$login` from above:
+
+```powershell
+($login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/refresh -ContentType application/json -Body (@{ refreshToken = $login.refreshToken } | ConvertTo-Json))
+```
+
+The API answers 200 with the same fields as a login, and `$login` now holds the new tokens, so you can run the line again. Each refresh token works once. Using one a second time gets 401 with `"code":"INVALID_REFRESH_TOKEN"` and ends the session, also for its newest token: log in again.
 
 ### Create the first admin
 
@@ -107,7 +117,7 @@ An account is a `customer`, an `organizer` or an `admin`, and only an admin can 
 '{"role":"organizer"}' | curl.exe -i -X PUT -H "Content-Type: application/json" -H "Authorization: Bearer $($login.accessToken)" --data "@-" http://localhost:3000/users/<id>/role
 ```
 
-The API answers 200 with the account and its new role, which counts from its next login on. Everyone who is no admin gets 403 with `"code":"FORBIDDEN"`. The only admin cannot give up the role: 409 with `"code":"LAST_ADMIN"`.
+The API answers 200 with the account and its new role, which counts from its next login or refresh on. Everyone who is no admin gets 403 with `"code":"FORBIDDEN"`. The only admin cannot give up the role: 409 with `"code":"LAST_ADMIN"`.
 
 ### Create an event
 

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import { ERROR_MESSAGES } from '../common/errors/error-messages.js';
 import {
   ConflictException,
   ForbiddenException,
@@ -58,7 +59,7 @@ export class UsersRepository {
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException(
-          'An account with this email already exists.',
+          ERROR_MESSAGES.emailAlreadyRegistered,
           'EMAIL_ALREADY_REGISTERED',
         );
       }
@@ -91,7 +92,7 @@ export class UsersRepository {
         oldRole === 'admin' &&
         (await tx.user.count({ where: { role: 'admin', id: { not: id } } })) === 0;
       if (isOnlyAdmin) {
-        throw new ConflictException('The only admin must stay an admin.', 'LAST_ADMIN');
+        throw new ConflictException(ERROR_MESSAGES.lastAdmin, 'LAST_ADMIN');
       }
       return { user: await tx.user.update({ where: { id }, data: { role } }), oldRole };
     }, ROLE_CHANGE_ISOLATION);

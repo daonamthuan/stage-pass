@@ -1,5 +1,5 @@
 import { validationMessage } from '../common/validation/validation-messages.js';
-import { LoginRequestSchema, RegisterRequestSchema } from './auth.schemas.js';
+import { LoginRequestSchema, RefreshRequestSchema, RegisterRequestSchema } from './auth.schemas.js';
 
 const VALID = { email: 'ana@example.com', password: 'a valid password' };
 
@@ -105,5 +105,24 @@ describe('LoginRequestSchema', () => {
 
   it('AC-08.3: refuses a field it does not know', () => {
     expect(LoginRequestSchema.safeParse({ ...VALID, role: 'admin' }).success).toBe(false);
+  });
+});
+
+describe('RefreshRequestSchema', () => {
+  it.each([
+    [0, false],
+    [1, true],
+    [128, true],
+    [129, false],
+  ])('AC-12.4: a refresh token of %i characters is accepted: %s', (length, expected) => {
+    for (const refreshToken of ['a'.repeat(length), '🎫'.repeat(length)]) {
+      expect(RefreshRequestSchema.safeParse({ refreshToken }).success).toBe(expected);
+    }
+  });
+
+  it('AC-12.4: refuses a field it does not know', () => {
+    const body = { refreshToken: 'a', remember: true };
+
+    expect(RefreshRequestSchema.safeParse(body).success).toBe(false);
   });
 });

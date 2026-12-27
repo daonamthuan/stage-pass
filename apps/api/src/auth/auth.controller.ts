@@ -6,10 +6,13 @@ import type { UserAccount } from '../users/user-account.js';
 import {
   type LoginRequest,
   LoginRequestSchema,
+  type RefreshRequest,
+  RefreshRequestSchema,
   type RegisterRequest,
   RegisterRequestSchema,
 } from './auth.schemas.js';
 import { LoginService } from './login.service.js';
+import { RefreshService } from './refresh.service.js';
 import { RegistrationService } from './registration.service.js';
 import type { TokenPair } from './tokens/token-pair.js';
 
@@ -18,6 +21,7 @@ export class AuthController {
   constructor(
     private readonly registration: RegistrationService,
     private readonly login: LoginService,
+    private readonly refresh: RefreshService,
   ) {}
 
   @Public()
@@ -36,5 +40,15 @@ export class AuthController {
     @Body(new ZodValidationPipe(LoginRequestSchema)) body: LoginRequest,
   ): Promise<TokenPair> {
     return this.login.logIn(body);
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async refreshTokens(
+    @Body(new ZodValidationPipe(RefreshRequestSchema)) body: RefreshRequest,
+  ): Promise<TokenPair> {
+    return this.refresh.refreshTokens(body);
   }
 }

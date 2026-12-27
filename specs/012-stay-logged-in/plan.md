@@ -130,7 +130,7 @@ With SQL in a throwaway Postgres 18, no project code. In the first three rows, a
 | Someone else ends the session during a refresh         | The same                                                                            |
 | A refresh waits longer than 4 seconds                  | Postgres ends it, nothing has changed, and the same token works afterwards          |
 
-Not checked: that Prisma puts the condition into the same statement as the write. The test of the 10 requests is written first and shows it.
+Open until the code was written: whether Prisma puts the condition into the same statement as the write. It does. The test of the 10 requests was written first and failed without the condition, with 10 successes. With it, the test passed 15 times in a row.
 
 ## Tests
 
@@ -140,15 +140,15 @@ Not checked: that Prisma puts the condition into the same statement as the write
 | AC-12.2 | `test/auth/refresh.int-spec.ts`                                                    | Two refreshes leave the stored end where it was, 7 days after the login, and return it. A session with a minute left still refreshes. One whose time has passed gets 401, and nothing is written (SC-002)                                                                                                                                |
 | AC-12.3 | `test/auth/refresh.int-spec.ts`                                                    | The old token again: 401, the session has ended, and the newest token gets 401. Another session of the same account still refreshes. 10 requests at the same moment: one 200, nine 401, the session has ended, and the new token gets 401 (SC-003)                                                                                       |
 | AC-12.4 | `test/auth/refresh.int-spec.ts`, `src/auth/auth.schemas.spec.ts`                   | No token, an unknown one, a used one, the newest one of an ended session, one after 7 days, and one of a deleted account: the same 401 without the correlation ID. Each kind of invalid body: 400 with the fields, and no value is repeated. Unit: the exact limits                                                                      |
-| AC-12.5 | `test/auth/refresh.int-spec.ts`, `test/database/stalled-database.int-spec.ts`      | The database refuses the commit: 500, and the same token then works. A lock held for longer than 4 seconds: 500, no transaction stays open, and the same token then works                                                                                                                                                                |
+| AC-12.5 | `test/auth/refresh.int-spec.ts`, `test/database/stalled-database.int-spec.ts`      | The database refuses the new token at the commit, or a lock stops it for longer than 4 seconds: 500, and the same token then works. Both fail after the old token is marked as used, so they would notice if the two writes were not one transaction                                                                                     |
 | AC-12.6 | `test/auth/refresh.int-spec.ts`                                                    | The stored digests are the SHA-256 of both tokens, and no column of either table holds a token; `Cache-Control: no-store`. The last test of the file searches its whole log for every token, password and email address, and all refused answers for every token (SC-004)                                                                |
-| AC-12.7 | `test/auth/refresh.int-spec.ts`, `test/auth/security-events-log-level.int-spec.ts` | A second use writes one event with exactly the fields above, and the 10 requests write one together. A successful refresh, every other 401, a 400, a 500 and a third use write none. At `LOG_LEVEL=fatal` the event is still written, with its correlation ID                                                                            |
+| AC-12.7 | `test/auth/refresh.int-spec.ts`, `test/auth/security-events-log-level.int-spec.ts` | A second use writes one event with exactly the fields above, and the 10 requests write one together. A successful refresh, every other 401, a 400, a third use, and a second use whose commit fails write none. At `LOG_LEVEL=fatal` the event is still written, with its correlation ID                                                 |
 
 - **The test of the 10 requests does not depend on luck.** As in the tests of TASK-010, it holds the row until Postgres shows 10 waiting transactions, and then lets go. Without the condition, all 10 then succeed every time. It is written before the code and must fail first. The API has exactly 10 connections, so more requests would wait for a connection instead of the row.
 - **Several instances of the API** need no test of their own. Each request uses its own connection, and Postgres cannot tell to which instance it belongs.
 - **The list of public operations.** The review of TASK-009 warned that a public operation which answers `UNAUTHORIZED` to an empty call would look closed. This one answers `VALIDATION_FAILED` to an empty call and has its own code for a refused token, so the check sees it as open and needs only the new line.
 - The time of a session is changed in the database, so no clock has to be replaced.
-- Counting the waiting transactions moves from the tests of TASK-010 to `test/support/locks.ts`, because both need it now.
+- Waiting for blocked transactions and refusing a commit move from the tests of TASK-010 to `test/support/`, because both files need them now.
 
 ## Project Structure
 
@@ -163,19 +163,24 @@ apps/api/src/
 │   ├── auth.module.ts                         # + RefreshService
 │   ├── auth.schemas.ts                        # + RefreshRequestSchema, .spec.ts
 │   ├── refresh.service.ts
+│   ├── login.service.ts                       # its text from ERROR_MESSAGES
 │   └── sessions/sessions.repository.ts        # + refresh
-├── common/errors/problem.exception.ts         # + invalidRefreshToken
-└── common/security-events/security-event.logger.ts   # + refreshTokenReused
+├── common/errors/error-messages.ts            # the fixed texts of all errors
+├── common/errors/problem.exception.ts         # its texts from ERROR_MESSAGES
+├── common/security-events/security-event.logger.ts   # + refreshTokenReused
+└── users/users.repository.ts                  # its texts from ERROR_MESSAGES
 apps/api/test/
 ├── support/accounts.ts                        # + refresh
 ├── support/locks.ts                           # from change-role.int-spec.ts
+├── support/refused-commits.ts                 # from change-role.int-spec.ts
 ├── auth/refresh.int-spec.ts
 ├── auth/public-operations.int-spec.ts         # + one line in the list
 ├── auth/security-events-log-level.int-spec.ts # + a second use
 ├── database/stalled-database.int-spec.ts      # + a refresh
-└── users/change-role.int-spec.ts              # uses support/locks.ts
+└── users/change-role.int-spec.ts              # uses both
 README.md
 docs/adr/0004-…                                # with the spec
+docs/adr/0005-…                                # + where the fixed texts are
 ```
 
 ## Changes to the old code
@@ -188,15 +193,15 @@ docs/adr/0004-…                                # with the spec
 6. **The transaction asks for its isolation level**, which the old code left to the database.
 7. **Left for TASK-041**: `POST /auth/logout`, its event, and a refresh and a logout at the same moment.
 
-## When the code starts
+## When the code started
 
-**The code waits until daonamthuan/stage-pass#38 (TASK-040) is merged.** It replaces the error classes with one class and the list `PROBLEMS`, and it changes the same files in `auth/`. The new error is one entry there, `invalidRefreshToken`, thrown as `new ProblemException(PROBLEMS.invalidRefreshToken)`.
+The code waited until daonamthuan/stage-pass#38 (TASK-040) was merged on 2026-12-26, because it changed how errors are thrown. It ended up without a list of errors, so the refusal is `new UnauthorizedException(ERROR_MESSAGES.invalidRefreshToken, 'INVALID_REFRESH_TOKEN')` in `refresh.service.ts`. The owner asked at the review for the fixed texts of all errors in one variable, `ERROR_MESSAGES` in `error-messages.ts`. No text and no answer changed.
 
-After gate 1 and before the first line of code, look at the open pull requests again:
+TASK-024, TASK-025 and TASK-039 were merged before it as well:
 
-- **daonamthuan/stage-pass#39 (TASK-039)** removes comments in files that this story changes. Whoever is merged second rebases. The new code has no comments either way.
-- **daonamthuan/stage-pass#36 (TASK-024)** brings a migration and also adds to the contract and to the list of public operations. If it is merged first, the migration here gets a newer timestamp.
-- **"Create an event as a draft" (TASK-025)** shares only the contract and `docs/tasks.md` with this story, both with additions.
+- The migration here is newer than the one of TASK-024.
+- The test of the role uses `POST /events` of TASK-025, which is only for organizers, instead of an operation made for the test.
+- Three places in `sessions.repository.ts` have a comment, as TASK-039 asks for code that is easy to misread and does harm then: the isolation level, the condition of the update, and the refusal that is returned instead of thrown.
 
 ## Risks
 

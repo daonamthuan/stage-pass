@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-12-13
 - **Feature**: [002-user-auth](../../specs/002-user-auth/plan.md), delivered by [006-error-format](../../specs/006-error-format/plan.md)
-- **Updated**: 2026-12-23 by TASK-006: when `errors` is present, refusals without a field, the order of logger and body parser, and what a logged error keeps; 2026-12-27 by TASK-040: where the text of an error goes
+- **Updated**: 2026-12-23 by TASK-006: when `errors` is present, refusals without a field, the order of logger and body parser, and what a logged error keeps; 2026-12-27 by TASK-040: where the text of an error goes; 2026-12-27 by TASK-012: one file for the fixed texts
 
 ## Context
 
@@ -27,6 +27,8 @@ The code throws an error under the name of its HTTP status:
 - **409** takes the same message, and brings its own `code` and `title`.
 - **401** takes no message, so that it does not tell why access was refused. If it is not about the access token, it brings its own `code` and `title`.
 - **400** takes its messages as entries in `errors`. They never repeat the rejected value.
+
+The fixed texts, one for each `code`, are in `ERROR_MESSAGES` (`error-messages.ts`), so that the places that throw don't repeat or reword them. A message about one case is written where it is thrown.
 
 A message names only what the caller sent or may see. It never holds a secret or personal data such as an email address, and it never tells that something exists which the caller may not know about. Where a spec says that two refusals look the same, it holds no value that differs between them: the 404 of a draft and of an unknown event names no ID (AC-23.6).
 
