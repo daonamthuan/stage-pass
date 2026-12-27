@@ -1,7 +1,27 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../database/prisma.service.js';
+import type { Prisma, Seat, SeatStatus, Section } from '../generated/prisma/client.js';
 import type { SectionWithAvailability, SectionWithSeats } from './seat-map.js';
+
+export interface SeatSelection {
+  eventId: string;
+  seatIds: string[];
+}
+
+export interface SeatStatusChange {
+  seatIds: string[];
+  status: SeatStatus;
+  updatedBy: string;
+}
+
+export interface HeldSeat extends Pick<Seat, 'id' | 'row' | 'number'>, Pick<Section, 'price'> {
+  sectionName: string;
+}
+
+export interface LockedSeat extends HeldSeat {
+  status: SeatStatus;
+}
 
 @Injectable()
 export class SeatsRepository {
@@ -42,5 +62,35 @@ export class SeatsRepository {
       FROM sections
       WHERE event_id = ${eventId}::uuid
       ORDER BY name`;
+  }
+
+  /**
+   * The caller checks the status: in the `WHERE`, a seat that was taken while this query waited
+   * would look like one that does not exist. Without `OF seats`, everyone in a section would queue.
+   */
+  async lockSeats(
+    tx: Prisma.TransactionClient,
+    { eventId, seatIds }: SeatSelection,
+  ): Promise<LockedSeat[]> {
+    return tx.$queryRaw<LockedSeat[]>`
+      SELECT
+        seats.id,
+        seats.row,
+        seats.number,
+        seats.status,
+        sections.name AS "sectionName",
+        sections.price
+      FROM seats
+      JOIN sections ON sections.id = seats.section_id
+      WHERE seats.id = ANY(${seatIds}::uuid[]) AND sections.event_id = ${eventId}::uuid
+      ORDER BY seats.id
+      FOR UPDATE OF seats`;
+  }
+
+  async setStatus(
+    tx: Prisma.TransactionClient,
+    { seatIds, status, updatedBy }: SeatStatusChange,
+  ): Promise<void> {
+    await tx.seat.updateMany({ where: { id: { in: seatIds } }, data: { status, updatedBy } });
   }
 }

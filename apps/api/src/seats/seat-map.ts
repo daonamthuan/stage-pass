@@ -1,5 +1,6 @@
 import type { components } from '@stagepass/contracts';
 
+import { toMoney } from '../common/money.js';
 import type { Seat, Section } from '../generated/prisma/client.js';
 
 export type SeatMap = components['schemas']['SeatMap'];
@@ -16,7 +17,7 @@ export function toSectionWithoutSeats(section: SectionWithAvailability): SeatMap
   return {
     id,
     name,
-    price: { amount: price, currency: 'VND' },
+    price: toMoney(price),
     seatingType,
     available: section.available,
   };

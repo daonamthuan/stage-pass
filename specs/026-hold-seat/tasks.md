@@ -49,32 +49,32 @@ curl.exe -i http://localhost:3000/events/00000000-0000-4000-8000-000000000261/se
 The database shows who did it. In both rows, all four columns have the ID of Ana:
 
 ```powershell
-docker compose exec postgres psql -U stagepass -d stagepass -c "select orders.customer_id, orders.created_by, order_seats.created_by, seats.updated_by from orders join order_seats on order_id = orders.id join seats on seats.id = seat_id"
+"select orders.customer_id, orders.created_by, order_seats.created_by, seats.updated_by from orders join order_seats on order_id = orders.id join seats on seats.id = seat_id" | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
-- [ ] TASK-026 Hold a seat, in `apps/api/src/booking/` and `apps/api/src/seats/`
+- [x] TASK-026 Hold a seat, in `apps/api/src/booking/` and `apps/api/src/seats/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) adds, `POST /orders`, the tag `orders` and the four schemas; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) adds, `POST /orders`, the tag `orders` and the four schemas; then generate and build the types
 
   Tests, the one with 100 requests first. It has to fail while the lock is missing:
-  - [ ] `apps/api/test/support/booking.ts`: put customers into the database, as the test user, and sign a token for each (plan, "Tests")
-  - [ ] `apps/api/test/booking/hold-seat.int-spec.ts`: AC-26.1 to AC-26.6, SC-001 and SC-003, as the plan lists them under "Tests", also who is named in each row and the whole milliseconds
-  - [ ] `apps/api/src/seats/seat-status.spec.ts`: AC-26.3, every pair of states
-  - [ ] `apps/api/src/booking/customer-order.spec.ts`: AC-26.1, a seat without a row and a number (FR-010)
-  - [ ] `apps/api/src/common/validation/validation-messages.spec.ts`: AC-26.6, a row for the text of a list
+  - [x] `apps/api/test/support/booking.ts`: put customers into the database, as the test user, and sign a token for each (plan, "Tests")
+  - [x] `apps/api/test/booking/hold-seat.int-spec.ts`: AC-26.1 to AC-26.6, SC-001 and SC-003, as the plan lists them under "Tests", also who is named in each row and the whole milliseconds
+  - [x] `apps/api/src/seats/seat-status.spec.ts`: AC-26.3, every pair of states
+  - [x] `apps/api/src/booking/customer-order.spec.ts`: AC-26.1, a seat without a row and a number (FR-010)
+  - [x] `apps/api/src/common/validation/validation-messages.spec.ts`: AC-26.6, a row for the text of a list
 
   Then build:
-  - [ ] `apps/api/prisma/schema/`: `order.prisma` and `order-seat.prisma` with the audit columns, the relation in `seat.prisma` and `partialIndexes` in `schema.prisma`; then the migration `orders` that Prisma generates, with a timestamp newer than every migration on `main` (FR-002, FR-003, FR-006; plan, "Tables `orders` and `order_seats`")
-  - [ ] `apps/api/src/seats/seat-status.ts`, `seats.repository.ts` and `seats.service.ts`: the allowed change, the lock, and `hold` with its 404 and 409, which names the customer in the seat (FR-002, FR-005, FR-008, FR-011; plan, "The lock"); the text of the 409 in `apps/api/src/common/errors/error-messages.ts`
-  - [ ] `apps/api/src/common/validation/validation-messages.ts`: the three new texts (FR-009)
-  - [ ] `apps/api/src/booking/orders.schemas.ts` and `customer-order.ts`: the request, strict and tied to the contract, and the answer, with the amount in VND that moves from `seats/seat-map.ts` to `common/money.ts` (FR-001, FR-005, FR-009, FR-010)
-  - [ ] `apps/api/src/booking/orders.repository.ts` and `orders.service.ts`: the checks of the event, the transaction and the insert, which names the customer in both rows (FR-001, FR-004, FR-005, FR-006, FR-008, FR-009)
-  - [ ] `apps/api/src/booking/orders.controller.ts` with `@Roles('customer')` and the ID from `@CurrentUser()`, `booking.module.ts` and `apps/api/src/app.module.ts` (FR-005, FR-007)
+  - [x] `apps/api/prisma/schema/`: `order.prisma` and `order-seat.prisma` with the audit columns, the relation in `seat.prisma` and `partialIndexes` in `schema.prisma`; then the migration `orders` that Prisma generates, with a timestamp newer than every migration on `main` (FR-002, FR-003, FR-006; plan, "Tables `orders` and `order_seats`")
+  - [x] `apps/api/src/seats/seat-status.ts`, `seats.repository.ts` and `seats.service.ts`: the allowed change, the lock, and `hold` with its 404 and 409, which names the customer in the seat (FR-002, FR-005, FR-008, FR-011; plan, "The lock"); the text of the 409 in `apps/api/src/common/errors/error-messages.ts`
+  - [x] `apps/api/src/common/validation/validation-messages.ts`: the three new texts (FR-009)
+  - [x] `apps/api/src/booking/orders.schemas.ts` and `customer-order.ts`: the request, strict and tied to the contract, and the answer, with the amount in VND that moves from `seats/seat-map.ts` to `common/money.ts` (FR-001, FR-005, FR-009, FR-010)
+  - [x] `apps/api/src/booking/orders.repository.ts` and `orders.service.ts`: the checks of the event, the transaction and the insert, which names the customer in both rows (FR-001, FR-004, FR-005, FR-006, FR-008, FR-009)
+  - [x] `apps/api/src/booking/orders.controller.ts` with `@Roles('customer')` and the ID from `@CurrentUser()`, `booking.module.ts` and `apps/api/src/app.module.ts` (FR-005, FR-007)
 
   Finish:
-  - [ ] Measure SC-002 on the running API, and put the result into the pull request
-  - [ ] `README.md`: the status line says that customers can hold a seat
-  - [ ] `docs/tasks.md`: set TASK-026 to `done`
-  - [ ] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
-  - [ ] Do "Check it yourself" by hand
+  - [x] Measure SC-002 on the running API, and put the result into the pull request
+  - [x] `README.md`: the status line says that customers can hold a seat
+  - [x] `docs/tasks.md`: set TASK-026 to `done`
+  - [x] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
+  - [x] Do "Check it yourself" by hand

@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events, with numbered seats and standing sections — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts, and everyone can browse upcoming events and see the seat map of each one.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts, everyone can browse upcoming events and see the seat map of each one, and customers can hold a seat.
 
 ## Prerequisites
 

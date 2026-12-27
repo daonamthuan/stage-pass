@@ -6,17 +6,18 @@ enum SeatStatus {
 }
 
 model Seat {
-  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  sectionId   String     @map("section_id") @db.Uuid
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sectionId   String      @map("section_id") @db.Uuid
   row         String?
-  rowPosition Int?       @map("row_position")
+  rowPosition Int?        @map("row_position")
   number      Int?
-  status      SeatStatus @default(available)
-  section     Section    @relation(fields: [sectionId], references: [id], onDelete: Restrict)
-  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
-  createdBy   String     @map("created_by") @db.Uuid
-  updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  updatedBy   String     @map("updated_by") @db.Uuid
+  status      SeatStatus  @default(available)
+  section     Section     @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  orderSeats  OrderSeat[]
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  createdBy   String      @map("created_by") @db.Uuid
+  updatedAt   DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy   String      @map("updated_by") @db.Uuid
 
   @@unique([sectionId, row, number])
   @@index([sectionId, status, rowPosition, number])

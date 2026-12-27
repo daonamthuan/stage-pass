@@ -1,0 +1,21 @@
+enum OrderStatus {
+  held
+  cancelled
+
+  @@map("order_status")
+}
+
+model Order {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId String      @map("customer_id") @db.Uuid
+  eventId    String      @map("event_id") @db.Uuid
+  status     OrderStatus
+  seats      OrderSeat[]
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  createdBy  String      @map("created_by") @db.Uuid
+  updatedAt  DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy  String      @map("updated_by") @db.Uuid
+
+  @@index([customerId, createdAt, id])
+  @@map("orders")
+}
