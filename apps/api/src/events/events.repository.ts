@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../database/prisma.service.js';
-import type { Event, Prisma } from '../generated/prisma/client.js';
+import type { Event, EventStatus, Prisma } from '../generated/prisma/client.js';
 import type { EventCursor } from './event-cursor.js';
+import { assertStatusChange } from './event-status.js';
 
 export type NewEvent = Pick<
   Event,
@@ -42,5 +43,21 @@ export class EventsRepository {
 
   async findPublished(id: string): Promise<Event | null> {
     return this.prisma.event.findUnique({ where: { id, status: 'published' } });
+  }
+
+  async findOwn(organizerId: string, id: string): Promise<Event | null> {
+    return this.prisma.event.findUnique({ where: { id, organizerId } });
+  }
+
+  async changeStatus(
+    { id, status }: Pick<Event, 'id' | 'status'>,
+    newStatus: EventStatus,
+    userId: string,
+  ): Promise<void> {
+    assertStatusChange(status, newStatus);
+    await this.prisma.event.updateMany({
+      where: { id, status },
+      data: { status: newStatus, updatedBy: userId },
+    });
   }
 }

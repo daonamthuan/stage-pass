@@ -44,23 +44,23 @@ Everyone finds it without logging in.
 (Invoke-RestMethod -Uri "http://localhost:3000/events?limit=100").items | Where-Object id -eq $draft.id
 ```
 
-- [ ] TASK-027 Publish an event, in `apps/api/src/events/`
+- [x] TASK-027 Publish an event, in `apps/api/src/events/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) changes, `POST /events/{eventId}/publish` and the texts of the tag `events` and of `POST /events`; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) changes, `POST /events/{eventId}/publish` and the texts of the tag `events`, of `POST /events` and of the answer `InvalidParameters`; then generate and build the types
 
   Tests:
-  - [ ] `apps/api/test/events/publish-event.int-spec.ts`: AC-27.1 to AC-27.5, and AC-42.3 for this change (FR-003), as the plan lists them under "Tests"
-  - [ ] `apps/api/src/events/event-status.spec.ts`: AC-27.1 and AC-27.2 for every pair of states
+  - [x] `apps/api/test/events/publish-event.int-spec.ts`: AC-27.1 to AC-27.5, and AC-42.3 for this change (FR-003), as the plan lists them under "Tests"
+  - [x] `apps/api/src/events/event-status.spec.ts`: AC-27.1 and AC-27.2 for every pair of states
 
   Then build:
-  - [ ] `apps/api/src/events/event-status.ts`: `assertStatusChange` with the table of the design (FR-007; plan, "The status of an event")
-  - [ ] `apps/api/src/events/events.repository.ts`: `findOwn` with the ID and the organizer in one query (FR-005), and `changeStatus`, whose update names the user and the status that was read (FR-003, FR-004)
-  - [ ] `apps/api/src/events/events.service.ts`: `getOwn`, which later stories call too, and `publish` (FR-001, FR-004, FR-005, FR-009). FR-002 and FR-008 need no code: the queries of TASK-023 and TASK-024 find every published event, and nothing here looks at sections or the start time
-  - [ ] `apps/api/src/events/events.controller.ts`: `publish` with `@Roles('organizer')`, the ID from `@CurrentUser()` and status 200 (FR-005, FR-006)
+  - [x] `apps/api/src/events/event-status.ts`: `assertStatusChange` with the table of the design (FR-007; plan, "The status of an event")
+  - [x] `apps/api/src/events/events.repository.ts`: `findOwn` with the ID and the organizer in one query (FR-005), and `changeStatus`, whose update names the user and the status that was read (FR-003, FR-004)
+  - [x] `apps/api/src/events/events.service.ts`: `getOwn`, which later stories call too, and `publish` (FR-001, FR-004, FR-005, FR-009). FR-002 and FR-008 need no code: the queries of TASK-023 and TASK-024 find every published event, and nothing here looks at sections or the start time
+  - [x] `apps/api/src/events/events.controller.ts`: `publish` with `@Roles('organizer')`, the ID from `@CurrentUser()` and status 200 (FR-005, FR-006)
 
   Finish:
-  - [ ] `README.md`: how to publish an event, after "Create an event", and the status line (SC-001)
-  - [ ] `docs/tasks.md`: set TASK-027 to `done`
-  - [ ] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
-  - [ ] Do "Check it yourself" by hand
+  - [x] `README.md`: how to publish an event, after "Create an event", and the status line (SC-001)
+  - [x] `docs/tasks.md`: set TASK-027 to `done`
+  - [x] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
+  - [x] Do "Check it yourself" by hand

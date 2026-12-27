@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 
 import type { AuthenticatedUser } from '../common/access/authenticated-user.js';
 import { CurrentUser } from '../common/access/current-user.decorator.js';
@@ -28,6 +28,16 @@ export class EventsController {
     @Body(new ZodValidationPipe(CreateEventRequestSchema)) details: CreateEventRequest,
   ): Promise<OrganizerEvent> {
     return this.events.createDraft(userId, details);
+  }
+
+  @Roles('organizer')
+  @Post(':eventId/publish')
+  @HttpCode(HttpStatus.OK)
+  async publish(
+    @CurrentUser() { userId }: AuthenticatedUser,
+    @Param(new ZodValidationPipe(EventParamsSchema)) { eventId }: EventParams,
+  ): Promise<OrganizerEvent> {
+    return this.events.publish(userId, eventId);
   }
 
   @Public()

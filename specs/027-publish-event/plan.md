@@ -18,7 +18,7 @@
 
 **Constraints**: no rate limit before Phase 2 (Complexity Tracking).
 
-**Scale/Scope**: 9 files and about 320 added lines, about 45 of them for the contract, 60 for code, 195 for tests and 20 for the README. That is inside the size guide of 30 files and 800 lines.
+**Scale/Scope**: 9 files and about 390 added lines, about 40 of them for the contract, 60 for code, 280 for tests and 10 for the README. That is inside the size guide of 30 files and 800 lines.
 
 ## Constitution Check
 
@@ -84,7 +84,7 @@ The table has every column that this story needs. The time of publication gets n
 
 [contracts/openapi.yaml](contracts/openapi.yaml) adds `POST /events/{eventId}/publish`. It needs no new schema. The tag `events` and the text of `POST /events` now say that a draft stays one until its organizer publishes it; the behaviour of that operation does not change. The shared answer `InvalidParameters` no longer says that a parameter which is not known is an error: this operation ignores such parameters, as the two that show one event and its seat map do. Only the list refuses them, and its own text says so.
 
-The file is a copy of the shared contract of 2026-12-27 with these changes. Only the changes go into the shared file, because "Stay logged in" (TASK-012) has added to it since then, and "Hold a seat" (TASK-026) will.
+The file is a copy of the shared contract of 2026-12-27 with these changes. Only the changes go into the shared file, because "Stay logged in" (TASK-012) and "Hold a seat" (TASK-026) have added to it since then.
 
 The contract check logs in as a customer, so it reaches the 401 and the 403. TASK-034 adds an organizer, and with it the other answers.
 
@@ -107,12 +107,14 @@ On 2026-12-27, before TASK-042, with the types generated from the proposed contr
 | AC      | Test                                                                       | What it does                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | AC-27.1 | `test/events/publish-event.int-spec.ts`, `src/events/event-status.spec.ts` | Two drafts created through the API, one of them published: 200 with the same details and `published`. Without a token, the list holds exactly this event, and its ID finds it. In the database, only this one has changed, and only its status and `updated_at`. A request that also sends a body with another name and `status: draft`, and a parameter: the same result, because both are ignored. Unit: draft to published is allowed |
-| AC-27.2 | `test/events/publish-event.int-spec.ts`, `src/events/event-status.spec.ts` | Published once more: the same answer, and the same row. 10 requests at the same moment: 10 times 200 with the same answer (SC-003). Unit: the three other pairs of states are refused                                                                                                                                                                                                                                                    |
+| AC-27.2 | `test/events/publish-event.int-spec.ts`, `src/events/event-status.spec.ts` | Published once more: the same answer, and the same row. 10 requests at the same moment: 10 times 200 with the same answer (SC-003). A request that finds the event published only when it writes: the same answer, and the row stays as the first one wrote it. Unit: the three other pairs of states are refused                                                                                                                        |
 | AC-27.3 | `test/events/publish-event.int-spec.ts`                                    | A draft and a published event of another organizer, and an unknown ID: the same 404 without the correlation ID, and the rows stay the same (SC-002). Then the other organizer publishes their draft, so the 404 was not about the event. `abc` as an ID: 400                                                                                                                                                                             |
 | AC-27.4 | `test/events/publish-event.int-spec.ts`                                    | A customer and an admin, each with a draft that names their own account as its organizer, and with an unknown ID: 403. No token and a broken token: 401. Every draft stays a draft (SC-002)                                                                                                                                                                                                                                              |
 | AC-27.5 | `test/events/publish-event.int-spec.ts`                                    | A draft without sections: published, in the list, and its seat map is empty. A draft that started a second ago: published, found by its ID, not in the list                                                                                                                                                                                                                                                                              |
 
 - Every error goes through `expectProblem` of feature 006.
+- **The 10 requests of AC-27.2 really meet.** Sent at once without more, the first one has written before the others read, and the test passes with an update that fails for the second request too. So the test locks the row, waits with `test/support/locks.ts` of TASK-012 until all 10 requests have read the draft and wait to write, and then lets them go.
+- **A request that comes second leaves the row alone.** The test publishes the draft from outside, as the test user, while a request waits to write. Afterwards the row still names the test user and the first time.
 - **AC-42.3 has a test here too**, for FR-003. The test user puts a draft into the database and its organizer publishes it. So the row shows that `updated_by` changes to the organizer, that `created_by` stays, and that `updated_at` is later.
 - Accounts come from `logInWithRole` of TASK-010, and drafts that the API would not create from `createEvent` in `test/support/events.ts`.
 - **The drafts in AC-27.4 belong to the caller**, so only the role can be the reason for the 403. This is also what happens to an organizer who lost the role.
@@ -137,10 +139,10 @@ docs/tasks.md                                  # done
 
 - **"Record who created and changed every row" (TASK-042)** was merged before this story, as the owner decided on 2026-12-28. Because of it, publishing names its user, and FR-003 says so.
 - **"Stay logged in" (TASK-012)** was merged before this story too. It adds a way to renew an access token. What a verified token says stays the same.
-- **"Hold a seat" (TASK-026)** is open. It asks `events` whether an event is published, with `getPublished`, which stays as it is here. It also adds to the shared contract, `docs/tasks.md` and perhaps the README. Whoever merges later keeps the additions of both sides.
+- **"Hold a seat" (TASK-026)** was merged before this story too. It asks `events` whether an event is published, with `getPublished`, which stays as it is here.
 
 ## Risks
 
-- **An operation of a later story that forgets `getOwn`** would let every organizer change the events of all others, and no check finds it. TASK-029 and TASK-031 each need an AC like AC-27.3. The table of the design (§5) marks these operations with "own event".
+- **An operation of a later story that forgets `getOwn`** would let every organizer change the events of all others, and no check finds it. TASK-029 and TASK-031 each need an AC like AC-27.3. They pass on the ID that `@CurrentUser()` gives them, without a cast: Prisma leaves out a condition that is `undefined`, and `getOwn` would then find the event of anyone. The table of the design (§5) marks these operations with "own event".
 - **A later way to withdraw or move an event** breaks two things that rely on `published` being final: `booking` checks the event without a lock (design, §3), and here an update that changes no row counts as published. The story that adds it has to revisit both.
 - **An event with a mistake stays public**, because nothing can be changed. The README says so before the command.
