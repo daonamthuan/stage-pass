@@ -8,6 +8,8 @@ export const VALIDATION_MESSAGES = {
   postgresUrl: 'must be a postgresql:// URL with a host',
   plainTextLine: 'must be one line of plain text',
   inFuture: 'must be in the future',
+  oneSeat: 'must name exactly one seat',
+  notSoldBySeat: 'must not be used for an event that is sold by section',
   notAfterYear: (year: number): string => `must not be later than the year ${String(year)}`,
   requiredWith: (variable: string): string => `is required when ${variable} is set`,
 };
@@ -17,6 +19,7 @@ const TYPE_MESSAGES: Partial<Record<string, string>> = {
   number: 'must be a number',
   int: VALIDATION_MESSAGES.wholeNumber,
   object: 'must be an object',
+  array: 'must be a list',
 };
 
 const FORMAT_MESSAGES: Partial<Record<string, string>> = {

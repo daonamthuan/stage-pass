@@ -1,0 +1,17 @@
+model OrderSeat {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId    String    @map("order_id") @db.Uuid
+  seatId     String    @map("seat_id") @db.Uuid
+  price      Int
+  releasedAt DateTime? @map("released_at") @db.Timestamptz
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  seat       Seat      @relation(fields: [seatId], references: [id], onDelete: Restrict)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy  String    @map("created_by") @db.Uuid
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy  String    @map("updated_by") @db.Uuid
+
+  @@unique([orderId, seatId])
+  @@unique([seatId], where: { releasedAt: null })
+  @@map("order_seats")
+}
