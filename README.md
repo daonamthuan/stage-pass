@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events, with numbered seats and standing sections — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts, everyone can browse upcoming events and see the seat map of each one, and customers can hold a seat.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts and publish them, everyone can browse upcoming events and see the seat map of each one, and customers can hold a seat.
 
 ## Prerequisites
 
@@ -139,7 +139,17 @@ For a name or a venue with accents, run this line first. Without it, Windows Pow
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
 ```
 
-The API answers 201 with the event. It is a draft: nobody can find it, not even you, so keep the ID from this answer. The start time needs an offset from UTC, such as `+07:00` or `Z`, and `sellingMode` is `by_seat` or `by_section`. None of these details can be changed later.
+The API answers 201 with the event. It is a draft until you publish it: nobody can find it, not even you, so keep the ID from this answer. The start time needs an offset from UTC, such as `+07:00` or `Z`, and `sellingMode` is `by_seat` or `by_section`. None of these details can be changed later.
+
+### Publish an event
+
+Look at the details of the draft once more first: a published event cannot be changed, withdrawn or made a draft again. Only its organizer can publish it, with the ID from above:
+
+```powershell
+curl.exe -i -X POST -H "Authorization: Bearer $($login.accessToken)" http://localhost:3000/events/<id>/publish
+```
+
+The API answers 200 with the event, whose `status` is now `published`. Everyone finds it at http://localhost:3000/events until it starts, and by its ID also after that. The same request again changes nothing. The event of another organizer gets 404 with `"code":"NOT_FOUND"`, as if it did not exist.
 
 ## Environment files
 

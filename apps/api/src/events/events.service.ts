@@ -15,6 +15,23 @@ export class EventsService {
     return toOrganizerEvent(await this.events.createDraft({ ...details, organizerId }));
   }
 
+  async getOwn(organizerId: string, eventId: string): Promise<OrganizerEvent> {
+    const event = await this.events.findOwn(organizerId, eventId);
+    if (event === null) {
+      throw new NotFoundException();
+    }
+    return toOrganizerEvent(event);
+  }
+
+  async publish(organizerId: string, eventId: string): Promise<OrganizerEvent> {
+    const event = await this.getOwn(organizerId, eventId);
+    if (event.status === 'published') {
+      return event;
+    }
+    await this.events.changeStatus(event, 'published', organizerId);
+    return { ...event, status: 'published' };
+  }
+
   async listUpcoming({ limit, cursor }: ListEventsQuery): Promise<EventPage> {
     const found = await this.events.findUpcoming(limit + 1, cursor);
     const page = found.slice(0, limit);

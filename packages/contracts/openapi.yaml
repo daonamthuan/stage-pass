@@ -21,7 +21,7 @@ tags:
   - name: users
     description: What an account holds.
   - name: events
-    description: Everyone sees published events, and organizers create new ones.
+    description: Everyone sees published events, and organizers create and publish them.
   - name: seats
     description: The sections of an event, their prices and what is still free.
   - name: orders
@@ -338,10 +338,10 @@ paths:
       operationId: createEvent
       summary: Create an event as a draft
       description: >-
-        Only for organizers. The event belongs to the caller and is a draft: it is not in the
-        list, and asking for it by its ID gets a 404, also for the caller. So this answer is the
-        only one that shows its ID. The same request twice creates two drafts
-        (AC-25.1 to AC-25.6).
+        Only for organizers. The event belongs to the caller and is a draft until they publish
+        it: it is not in the list, and asking for it by its ID gets a 404, also for the caller.
+        So this answer is the only one that shows the ID of a draft. The same request twice
+        creates two drafts (AC-25.1 to AC-25.6).
       tags: [events]
       requestBody:
         required: true
@@ -403,6 +403,42 @@ paths:
                 $ref: '#/components/schemas/PublishedEvent'
         '400':
           $ref: '#/components/responses/InvalidParameters'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/publish:
+    post:
+      operationId: publishEvent
+      summary: Publish an event
+      description: >-
+        Only for the organizer of the event. From then on everyone can see it, and it is in the
+        list until it starts. It needs no sections yet, and its start time may have passed.
+        Publishing it again changes nothing and gets the same answer. Nothing makes it a draft
+        again. An event of another organizer gets the same 404 as one that does not exist, also
+        when it is published (AC-27.1 to AC-27.5).
+      tags: [events]
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The event, which is published now or was already.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEvent'
+        '400':
+          $ref: '#/components/responses/InvalidParameters'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /events/{eventId}/seats:
@@ -555,8 +591,7 @@ components:
             $ref: '#/components/schemas/Problem'
     InvalidParameters:
       description: >-
-        A parameter breaks a rule or is not known. `errors` names each of them. Code
-        VALIDATION_FAILED.
+        A parameter breaks a rule. `errors` names each of them. Code VALIDATION_FAILED.
       headers:
         X-Correlation-Id:
           $ref: '#/components/headers/XCorrelationId'
