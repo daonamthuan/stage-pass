@@ -341,6 +341,41 @@ The screen-name comments came from a Japanese-language project and don't apply h
 - **Enforced by**: Review
 - **Description**: Change `schema.prisma` and let Prisma write `migration.sql`. Never write or change its SQL by hand. A rule that the schema cannot express, such as a `CHECK`, does not go into the database: the module that writes the rows enforces it, with a test. A unique index with a condition does not need SQL either: `@@unique([seatId], where: { releasedAt: null })`, with the preview feature `partialIndexes`. If the generated SQL would lose data, as it does for a renamed column, keep the old column name with `@map`, or change the schema in several steps.
 
+### [DB-TABLE-001] Every table has an ID and four audit columns
+
+- **Severity**: REQUIRED
+- **Enforced by**: the integration test `audit-columns.int-spec.ts`, Review
+- **Description**: Every table has the columns below, also one that only joins two others ([ADR 0011](adr/0011-id-and-audit-columns-in-every-table.md)). `id` alone is the primary key. In a table that joins two others, the pair of their IDs gets `@@unique`. Neither column for a user has a foreign key. `id` stands first, and the four audit columns are always the last fields of the model and the last columns of its table, in this order. Postgres puts a column that is added to an existing table behind them. List it before them in the model, and let the test leave it out, so that it still checks all four.
+  ```prisma
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // the columns and relations of the model
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdBy String   @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy String   @map("updated_by") @db.Uuid
+  ```
+
+### [DB-WRITE-001] Every write names its user
+
+- **Severity**: REQUIRED
+- **Enforced by**: the type check and the database for a new row, `no-restricted-syntax` for a change, Review for what they cannot see
+- **Description**: The code that writes a row names the user there ([ADR 0011](adr/0011-id-and-audit-columns-in-every-table.md)). A new row gets `createdBy` and `updatedBy`. A change gets `updatedBy` and never `createdBy`. Prisma and the database fill the two times.
+  - **With an access token**, the user is the one whom the token names. **Without one**, such as at a login, it is the account that the write is about. Never take the ID from the rest of the request.
+  - **Rows inside another write** name the user too.
+  - **Look closely at `upsert`, at a `data` that is built in another place, and at raw SQL.** The lint rule does not see a missing user there. Raw SQL that changes rows also sets `updated_at`.
+  - **No answer of the API shows the columns** unless a spec asks for it.
+  ```typescript
+  // Bad: the row keeps the user before
+  await tx.user.update({ where: { id }, data: { role } });
+  // Good
+  await tx.user.update({ where: { id }, data: { role, updatedBy: adminId } });
+
+  // Good: a new row
+  await tx.refreshToken.create({
+    data: { sessionId, tokenDigest, createdBy: userId, updatedBy: userId },
+  });
+  ```
+
 ### [TS-TEST-001] Test names carry AC codes
 
 - **Severity**: REQUIRED
