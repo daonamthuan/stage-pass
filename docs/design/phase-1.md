@@ -1,6 +1,6 @@
 # Phase 1 design: booking on a monolith
 
-- **Status**: Approved by the owner in the chat on 2026-12-24, with the decisions in [§8](#8-decisions). Changed by TASK-024: sections are seated or standing ([ADR 0010](../adr/0010-standing-and-seated-sections.md))
+- **Status**: Approved by the owner in the chat on 2026-12-24, with the decisions in [§8](#8-decisions). Changed by TASK-024: sections are seated or standing ([ADR 0010](../adr/0010-standing-and-seated-sections.md)), and by TASK-043: every table has an ID and four audit columns ([ADR 0011](../adr/0011-id-and-audit-columns-in-every-table.md))
 - **Date**: 2026-12-24
 - **Roadmap**: [Phase 1](../../specs/roadmap.md#phase-1--booking-on-a-monolith--v020)
 
@@ -23,7 +23,7 @@ This document holds only what several stories share. Each story's `plan.md` desi
 
 ## 2. Entities
 
-Only the columns that several stories rely on are shown.
+Only the columns that several stories rely on are shown. Every table also has `created_at`, `created_by`, `updated_at` and `updated_by`, which the API fills by itself ([DB-TABLE-001](../coding-standards.md#db-table-001-every-table-has-an-id-and-four-audit-columns)). The diagram shows them only where a story uses them for something else.
 
 ```mermaid
 erDiagram
@@ -66,13 +66,15 @@ erDiagram
         timestamptz created_at
     }
     order_seats {
+        uuid id PK
         uuid order_id FK
         uuid seat_id FK
         int price "copied when held"
         timestamptz released_at "empty while the order has the seat"
     }
     layouts {
-        uuid event_id PK
+        uuid id PK
+        uuid event_id "unique"
         json drawing "shapes and positions, see below"
     }
 ```
@@ -80,7 +82,7 @@ erDiagram
 Constraints that the database enforces:
 
 - **A seat has at most one row in `order_seats` that is not released.** This unique index is the second guard behind the lock: if locking code is ever wrong, the database refuses the second sale instead of storing it. It stays in place for the other locking variants of Phase 2. Prisma generates it from the schema, with the preview feature `partialIndexes`. TASK-026 turns that on and tests that the database itself refuses the second row.
-- A section name is unique within its event, and a row and number are unique within their section.
+- A section name is unique within its event, and a row and number are unique within their section. A seat appears only once in an order, and an event has at most one layout.
 
 Constraints that TASK-029 enforces, because it is the only story that writes these rows and Prisma cannot generate a `CHECK` ([DB-MIG-001](../coding-standards.md#db-mig-001-migrations-are-generated-by-prisma)):
 
@@ -101,7 +103,7 @@ Rules that keep it simple:
 - An order takes seats of one event only, and keeps the price that applied when it was made.
 - **The organizer decides how an event is sold**, when creating it. With `by_seat`, customers pick exact seats on the map. With `by_section`, for large events, they choose a section and a number of seats, and the API picks the seats. Either way an order holds rows of `seats`, so both share the same tables and the same guarantee.
 - **The organizer also sets the most seats one order may take**, from 1 to 10.
-- **Limits**: 5,000 seats for an event sold by seat, because the whole map is one answer (about 0.5 MB), which every refused client reads again. 50,000 for an event sold by section, whose answer never lists seats. 200 sections for every event, and 100 characters for the name of a section, because the same answer lists all of them. TASK-029 also sets a limit of seats per section, and shows that the largest one is created well within the 4 seconds that a transaction may take (§4).
+- **Limits**: 5,000 seats for an event sold by seat, because the whole map is one answer (about 0.5 MB), which every refused client reads again. 50,000 for an event sold by section, whose answer never lists seats. 200 sections for every event, and 100 characters for the name of a section, because the same answer lists all of them. TASK-029 also sets a limit of seats per section, and shows that the largest one is created well within the 4 seconds that a transaction may take (§4). It measures this with the audit columns: with them, adding seats takes about half as long again.
 
 ## 3. States
 
@@ -251,8 +253,9 @@ The API has 10 database connections, and a request waits at most 2 seconds for o
 | TASK-033 | Prove from the outside that one of 100 requests wins         | The test of §6                                                                                                                                                                   | 3   | TASK-011, TASK-026, TASK-027, TASK-029 |
 | TASK-034 | Check the contract as a customer and as an organizer (chore) | Two more logins in the contract check, and a published event with free seats to work on                                                                                          | –   | TASK-013, TASK-026, TASK-027, TASK-029 |
 | TASK-035 | Hold seats in a section                                      | A section, seated or standing, and a number; the API picks the seats, and 100 customers never get the same one. Adds an event with both to the contract check                    | 6   | TASK-028, TASK-034                     |
+| TASK-043 | Record who created and changed every row, and when           | An ID and four audit columns in every table, filled in one place; the API answers as before                                                                                      | 7   | TASK-042                               |
 
-By module: `events` has TASK-023, TASK-025 and TASK-027; `seats` has TASK-024 and TASK-029; `layouts` has TASK-031; `booking` has TASK-026, TASK-028, TASK-030, TASK-032 and TASK-035. The booking stories except TASK-030 also change `seats`, where the lock is.
+By module: `events` has TASK-023, TASK-025 and TASK-027; `seats` has TASK-024 and TASK-029; `layouts` has TASK-031; `booking` has TASK-026, TASK-028, TASK-030, TASK-032 and TASK-035. The booking stories except TASK-030 also change `seats`, where the lock is. TASK-043 changes every module that has a table.
 
 - **Reading comes before writing.** TASK-023 and TASK-024 create the tables and only read them; their tests insert the rows. That lets `booking` start without waiting for the organizer's stories. The price: until TASK-027 and TASK-029 are merged, trying TASK-023 and TASK-024 by hand needs a row inserted with SQL.
 - **Until TASK-035 is merged**, an event sold by section can be created, published and seen, but not booked.
@@ -281,13 +284,14 @@ The rule is **one open story per module**. A row is a round: everything in it ca
 - **Drawing the layout (TASK-031) has a module of its own**, so it can be open next to TASK-032. It only reads which sections and seats exist, which TASK-024 already offers.
 - **TASK-029 is in the same round as TASK-030 on purpose**, the only booking story that leaves `seats` alone.
 - **TASK-029 needs TASK-027** because both use the check "this event is mine", which TASK-027 adds.
+- **TASK-042 and TASK-043 each need a round of their own.** Both were added on 2026-12-28. TASK-042 moves every model into a file of its own and TASK-043 changes every table, so no story that writes rows should be open next to them. The owner decided to merge both before TASK-026 and TASK-027, which are written already and adapt afterwards.
 
 Stories in one round share no table. They do share files, always as additions that a rebase solves. `openapi.yaml`, `app.module.ts`, the file with the errors (`problem.exception.ts`) and `docs/tasks.md` need no more than that. Two need a rule:
 
-| File                                           | Who touches it                                             | Rule                                                                                                                                        |
-| ---------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/api/prisma/schema.prisma`, `migrations/` | TASK-008, TASK-019, TASK-023, TASK-024, TASK-026, TASK-031 | One migration per story. Whoever merges second gives theirs a newer timestamp, so migrations stay in the order in which they reached `main` |
-| List of public endpoints                       | TASK-009, TASK-023, TASK-024, TASK-031                     | TASK-009 marks the endpoints that are on `main` by then. A story that merges later marks its own; the test of TASK-009 fails until then     |
+| File                                           | Who touches it                                                       | Rule                                                                                                                                        |
+| ---------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/prisma/schema.prisma`, `migrations/` | TASK-008, TASK-019, TASK-023, TASK-024, TASK-026, TASK-031, TASK-043 | One migration per story. Whoever merges second gives theirs a newer timestamp, so migrations stay in the order in which they reached `main` |
+| List of public endpoints                       | TASK-009, TASK-023, TASK-024, TASK-031                               | TASK-009 marks the endpoints that are on `main` by then. A story that merges later marks its own; the test of TASK-009 fails until then     |
 
 Each module keeps its own test helpers (`test/support/events.ts`, `seats.ts`, `booking.ts`), so those are not shared.
 
@@ -306,6 +310,7 @@ Approved by the owner in the chat on 2026-12-24:
 - **Every event can have its own layout, in any shape** (§2, TASK-031). It is optional, and it can change while seats are being sold. A venue is only a text on the event.
 - **From the start of an event on, every hold is refused**, also one that was sent just before it (§4). Decided on 2026-12-25.
 - **In an event sold by section, each section is seated or standing**, and buyers never see how many places are left. An event is still sold in one way only. Decided on 2026-12-26; [ADR 0010](../adr/0010-standing-and-seated-sections.md) records how a standing place is stored.
+- **Every table has an ID, and says who created and changed a row and when** (TASK-043). `created_by` and `updated_by` hold the ID of a user and are never empty. Decided on 2026-12-28; [ADR 0011](../adr/0011-id-and-audit-columns-in-every-table.md) records how they are filled.
 - **Phase 1 leaves out** editing, deleting or withdrawing an event, reading your own drafts again, and orders for admins. Phase 3 adds the drafts, because the editor has to open them again. No phase of the roadmap has the others yet. The mission mentions only that organizers manage events and that admins monitor orders.
 - **Organizers draw the layout in the web app, in Phase 3**, together with the screens to create an event, add its sections and publish it. The editor saves through the endpoint of TASK-031. Until then a layout is sent through the API.
 

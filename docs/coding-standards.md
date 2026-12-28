@@ -341,6 +341,42 @@ The screen-name comments came from a Japanese-language project and don't apply h
 - **Enforced by**: Review
 - **Description**: Change `schema.prisma` and let Prisma write `migration.sql`. Never write or change its SQL by hand. A rule that the schema cannot express, such as a `CHECK`, does not go into the database: the module that writes the rows enforces it, with a test. A unique index with a condition does not need SQL either: `@@unique([seatId], where: { releasedAt: null })`, with the preview feature `partialIndexes`. If the generated SQL would lose data, as it does for a renamed column, keep the old column name with `@map`, or change the schema in several steps.
 
+### [DB-TABLE-001] Every table has an ID and four audit columns
+
+- **Severity**: REQUIRED
+- **Enforced by**: the integration test `audit-columns.int-spec.ts`, Review
+- **Description**: Every table has the columns below, also one that only joins two others ([ADR 0011](adr/0011-id-and-audit-columns-in-every-table.md)). `id` alone is the primary key. In a table that joins two others, the pair of their IDs gets `@@unique`. Neither column for a user has a foreign key.
+  ```prisma
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdBy String   @default(dbgenerated()) @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy String   @default(dbgenerated()) @map("updated_by") @db.Uuid
+  ```
+
+### [DB-WRITE-001] The Prisma client fills the audit columns
+
+- **Severity**: REQUIRED
+- **Enforced by**: the Prisma client, which refuses a write without a user and a nested write; Review for raw SQL and answers
+- **Description**: No repository sets `createdBy` or `updatedBy`. The client sets them for every write, also in a transaction that is handed from one module to another ([ADR 0011](adr/0011-id-and-audit-columns-in-every-table.md)).
+  - **With an access token**, there is nothing to do: the user is the one whom the token names.
+  - **Without one**, such as at a login or in a job, name the user with `runAs`.
+  - **Don't nest a write in another one.** The client cannot fill the nested row. Write the rows one after the other in one transaction.
+  - **Raw SQL that changes rows** sets `updated_at` and `updated_by` itself, and for new rows `created_by` as well.
+  - **No answer of the API shows the columns** unless a spec asks for it.
+  ```typescript
+  // Bad: a nested write
+  await tx.session.create({
+    data: { userId, expiresAt, refreshTokens: { create: { tokenDigest } } },
+  });
+  // Good
+  const { id: sessionId } = await tx.session.create({ data: { userId, expiresAt } });
+  await tx.refreshToken.create({ data: { sessionId, tokenDigest } });
+
+  // Without an access token
+  await runAs(userId, async () => this.sessions.start(userId));
+  ```
+
 ### [TS-TEST-001] Test names carry AC codes
 
 - **Severity**: REQUIRED
