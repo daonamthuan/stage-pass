@@ -339,7 +339,7 @@ The screen-name comments came from a Japanese-language project and don't apply h
 
 - **Severity**: REQUIRED
 - **Enforced by**: Review
-- **Description**: Change `schema.prisma` and let Prisma write `migration.sql`. Never write or change its SQL by hand. A rule that the schema cannot express, such as a `CHECK`, does not go into the database: the module that writes the rows enforces it, with a test. A unique index with a condition does not need SQL either: `@@unique([seatId], where: { releasedAt: null })`, with the preview feature `partialIndexes`. If the generated SQL would lose data, as it does for a renamed column, keep the old column name with `@map`, or change the schema in several steps.
+- **Description**: Change the schema in `apps/api/prisma/schema/` and let Prisma write `migration.sql`. Never write or change its SQL by hand. A rule that the schema cannot express, such as a `CHECK`, does not go into the database: the module that writes the rows enforces it, with a test. A unique index with a condition does not need SQL either: `@@unique([seatId], where: { releasedAt: null })`, with the preview feature `partialIndexes`. If the generated SQL would lose data, as it does for a renamed column, keep the old column name with `@map`, or change the schema in several steps. The schema has one file per model, named after it, with the enums in the file of the model that uses them.
 
 ### [DB-TABLE-001] Every table has an ID and four audit columns
 
@@ -362,7 +362,7 @@ The screen-name comments came from a Japanese-language project and don't apply h
 - **Description**: The code that writes a row names the user there ([ADR 0011](adr/0011-id-and-audit-columns-in-every-table.md)). A new row gets `createdBy` and `updatedBy`. A change gets `updatedBy` and never `createdBy`. Prisma and the database fill the two times.
   - **With an access token**, the user is the one whom the token names. **Without one**, such as at a login, it is the account that the write is about. Never take the ID from the rest of the request.
   - **Rows inside another write** name the user too.
-  - **Look closely at `upsert`, at a `data` that is built in another place, and at raw SQL.** The lint rule does not see a missing user there. Raw SQL that changes rows also sets `updated_at`.
+  - **Look closely at `upsert`, at a `data` that is built in another place or cast, and at raw SQL.** The lint rule does not see a missing user there. Raw SQL that changes rows also sets `updated_at`.
   - **No answer of the API shows the columns** unless a spec asks for it.
   ```typescript
   // Bad: the row keeps the user before
@@ -533,6 +533,12 @@ import tseslint from 'typescript-eslint';
 const MAX_PARAMS = 3;
 const tooManyParams = `[params.length>${MAX_PARAMS}]`;
 
+const change = '/^(update|updateMany|updateManyAndReturn)$/';
+const withoutUser = ':not(:has(> Property[key.name="updatedBy"]))';
+const changeWithoutUser = `:matches(CallExpression[callee.property.name=${change}], Property[key.name=${change}], Property[key.name=${change}] > ArrayExpression) > ObjectExpression > Property[key.name="data"] > ObjectExpression${withoutUser}`;
+// Inside another write, Prisma also takes `update: { … }` without `data`. In an upsert, it stands next to `create`.
+const shortChangeWithoutUser = `ObjectExpression:not(:has(> Property[key.name="create"])) > Property[key.name="update"] > ObjectExpression:not(:has(> Property[key.name="data"]))${withoutUser}`;
+
 export default tseslint.config(
   {
     ignores: [
@@ -643,7 +649,7 @@ export default tseslint.config(
       'complexity': ['warn', 10],
       'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
 
-      // CLEAN-PARAMS and SEC-DB-001
+      // CLEAN-PARAMS, SEC-DB-001 and DB-WRITE-001
       'no-restricted-syntax': [
         'error',
         {
@@ -653,6 +659,11 @@ export default tseslint.config(
         {
           selector: 'MemberExpression[property.name=/^\\$(queryRawUnsafe|executeRawUnsafe)$/]',
           message: 'Use the tagged $queryRaw / $executeRaw template instead (SEC-DB-001).',
+        },
+        {
+          // Prisma makes updatedBy optional in a change, so the compiler accepts one without it.
+          selector: `${changeWithoutUser}, ${shortChangeWithoutUser}`,
+          message: 'Name the user who changes the row in updatedBy (DB-WRITE-001).',
         },
       ],
     },

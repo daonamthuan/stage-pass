@@ -1,4 +1,7 @@
-import { outputOf, run } from './support/run.js';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import { outputOf, REPO_ROOT, run } from './support/run.js';
 
 // The real gates ignore the fixtures, so each check points its tool at one explicitly.
 
@@ -43,5 +46,29 @@ describe('quality gates (US-01)', () => {
     const output = outputOf(result);
     expect(output).toContain('fails on purpose');
     expect(output).toMatch(/Tests:\s+1 failed/);
+  });
+});
+
+interface LintedFile {
+  messages: { line: number; message: string }[];
+}
+
+describe('changing a row without naming its user (US-42)', () => {
+  it('AC-42.6: lint fails and names every such place, and no other', async () => {
+    const file = `${FIXTURES}/lint/change-without-user.ts`;
+    const source = await readFile(path.join(REPO_ROOT, file), 'utf8');
+    const linesWithoutUser = source
+      .split('\n')
+      .flatMap((line, index) => (line.trimEnd().endsWith('// no user') ? [index + 1] : []));
+
+    const result = await run(`pnpm exec eslint --no-ignore --format json ${file}`);
+
+    expect(result.exitCode).not.toBe(0);
+    const [linted] = JSON.parse(result.stdout) as [LintedFile];
+    expect(linesWithoutUser).toHaveLength(6);
+    expect(linted.messages.map(({ line }) => line)).toEqual(linesWithoutUser);
+    for (const { message } of linted.messages) {
+      expect(message).toContain('DB-WRITE-001');
+    }
   });
 });

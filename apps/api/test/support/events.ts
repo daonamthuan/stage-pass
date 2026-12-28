@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { PrismaService } from '../../src/database/prisma.service.js';
 import type { Event, Prisma } from '../../src/generated/prisma/client.js';
+import { TEST_USER_ID } from './database.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -22,6 +23,8 @@ export async function createEvent(
       status: 'published',
       sellingMode: 'by_seat',
       maxSeatsPerOrder: 4,
+      createdBy: TEST_USER_ID,
+      updatedBy: TEST_USER_ID,
       ...event,
     },
   });

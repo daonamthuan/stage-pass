@@ -93,6 +93,14 @@ describe('initial admin (US-11)', () => {
     expect(adminLines()).toMatchObject([{ level: INFO, msg: 'Initial admin created' }]);
   });
 
+  it('AC-42.4: the first admin is created by itself', async () => {
+    await startWith(ADMIN);
+
+    const [admin] = await users();
+    expect(admin).toMatchObject({ createdBy: admin?.id, updatedBy: admin?.id });
+    expect(admin?.id).toEqual(expect.any(String));
+  });
+
   it('AC-11.2: a later start with another password changes nothing', async () => {
     await startWith(ADMIN);
     const created = await users();

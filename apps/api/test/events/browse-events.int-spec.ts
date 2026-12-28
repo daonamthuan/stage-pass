@@ -7,7 +7,7 @@ import request, { type Response } from 'supertest';
 import { PrismaService } from '../../src/database/prisma.service.js';
 import type { Event } from '../../src/generated/prisma/client.js';
 import { startApp } from '../support/app.js';
-import { startDatabase, type TestDatabase } from '../support/database.js';
+import { startDatabase, TEST_USER_ID, type TestDatabase } from '../support/database.js';
 import { createEvent, daysFromNow } from '../support/events.js';
 import { expectProblem } from '../support/problem.js';
 
@@ -88,7 +88,10 @@ describe('browsing events (US-23)', () => {
       startsAt: new Date('2099-01-01T19:30:00+07:00'),
       maxSeatsPerOrder: 1,
     });
-    await prisma.event.update({ where: { id: later.id }, data: { startsAt: daysFromNow(2) } });
+    await prisma.event.update({
+      where: { id: later.id },
+      data: { startsAt: daysFromNow(2), updatedBy: TEST_USER_ID },
+    });
 
     const { items, nextCursor } = await getPage();
 
@@ -185,7 +188,10 @@ describe('browsing events (US-23)', () => {
       await createEvent(prisma, { startsAt: daysFromNow(2) }),
     ];
     const { nextCursor } = await getPage('?limit=1');
-    await prisma.event.update({ where: { id: first.id }, data: { startsAt: daysFromNow(-1) } });
+    await prisma.event.update({
+      where: { id: first.id },
+      data: { startsAt: daysFromNow(-1), updatedBy: TEST_USER_ID },
+    });
     const yearZero = Buffer.from(`0000-01-01T00:00:00.000Z/${UNKNOWN_ID}`).toString('base64url');
 
     const fromOldPage = await getPage(`?cursor=${String(nextCursor)}`);
@@ -223,7 +229,7 @@ describe('browsing events (US-23)', () => {
 
     const before = await get(`/events/${id}`);
     const startsAt = new Date(Date.now() - 1000);
-    await prisma.event.update({ where: { id }, data: { startsAt } });
+    await prisma.event.update({ where: { id }, data: { startsAt, updatedBy: TEST_USER_ID } });
     const after = await get(`/events/${id}`);
 
     expect(before.status).toBe(200);

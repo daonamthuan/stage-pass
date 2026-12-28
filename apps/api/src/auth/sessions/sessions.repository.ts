@@ -43,7 +43,15 @@ export class SessionsRepository {
         userId,
         createdAt,
         expiresAt,
-        refreshTokens: { create: { tokenDigest: digestRefreshToken(refreshToken) } },
+        createdBy: userId,
+        updatedBy: userId,
+        refreshTokens: {
+          create: {
+            tokenDigest: digestRefreshToken(refreshToken),
+            createdBy: userId,
+            updatedBy: userId,
+          },
+        },
       },
     });
     return { sessionId: session.id, expiresAt, refreshToken };
@@ -64,12 +72,12 @@ export class SessionsRepository {
       const { count: marked } = await tx.refreshToken.updateMany({
         // Not redundant: of several requests at the same moment, this lets only one through.
         where: { id: found.id, usedAt: null },
-        data: { usedAt: now },
+        data: { usedAt: now, updatedBy: userId },
       });
       if (marked === 0) {
         const { count: ended } = await tx.session.updateMany({
           where: { id: sessionId, revokedAt: null },
-          data: { revokedAt: now },
+          data: { revokedAt: now, updatedBy: userId },
         });
         return ended === 0
           ? { outcome: RefreshOutcome.Refused }
@@ -77,7 +85,12 @@ export class SessionsRepository {
       }
       const refreshToken = generateRefreshToken();
       await tx.refreshToken.create({
-        data: { sessionId, tokenDigest: digestRefreshToken(refreshToken) },
+        data: {
+          sessionId,
+          tokenDigest: digestRefreshToken(refreshToken),
+          createdBy: userId,
+          updatedBy: userId,
+        },
       });
       const session = { sessionId, expiresAt, refreshToken };
       return { outcome: RefreshOutcome.Refreshed, userId, role: user.role, session };

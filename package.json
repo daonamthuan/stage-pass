@@ -20,6 +20,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "contract:check": "node scripts/contract-check.mjs",
+    "db:migrate": "pnpm --filter @stagepass/api run prisma migrate dev --create-only",
+    "db:deploy": "pnpm --filter @stagepass/api run prisma migrate deploy",
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down"
   },

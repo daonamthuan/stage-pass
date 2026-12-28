@@ -1,10 +1,11 @@
 import type { PrismaService } from '../../src/database/prisma.service.js';
 import type { Prisma, Seat, Section } from '../../src/generated/prisma/client.js';
+import { TEST_USER_ID } from './database.js';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 type SectionInput = Pick<Section, 'eventId'> & Partial<Pick<Section, 'name' | 'price'>>;
-type SeatInput = Omit<Prisma.SeatUncheckedCreateInput, 'sectionId'>;
+type SeatInput = Omit<Prisma.SeatUncheckedCreateInput, 'sectionId' | 'createdBy' | 'updatedBy'>;
 
 export function rowLabel(position: number): string {
   const letter = LETTERS.charAt((position - 1) % LETTERS.length);
@@ -40,8 +41,15 @@ async function createSection(
   section: SectionInput & Pick<Section, 'seatingType'>,
   seats: SeatInput[],
 ): Promise<Section & { seats: Seat[] }> {
+  const users = { createdBy: TEST_USER_ID, updatedBy: TEST_USER_ID };
   return prisma.section.create({
-    data: { name: 'Stalls', price: 500_000, ...section, seats: { create: seats } },
+    data: {
+      name: 'Stalls',
+      price: 500_000,
+      ...section,
+      ...users,
+      seats: { create: seats.map((seat) => ({ ...seat, ...users })) },
+    },
     include: { seats: { orderBy: [{ rowPosition: 'asc' }, { number: 'asc' }] } },
   });
 }

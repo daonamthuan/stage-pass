@@ -8,7 +8,7 @@ import { PrismaService } from '../../src/database/prisma.service.js';
 import type { Seat } from '../../src/generated/prisma/client.js';
 import { SeatsService } from '../../src/seats/seats.service.js';
 import { startApp } from '../support/app.js';
-import { startDatabase, type TestDatabase } from '../support/database.js';
+import { startDatabase, TEST_USER_ID, type TestDatabase } from '../support/database.js';
 import { createEvent, daysFromNow } from '../support/events.js';
 import { expectProblem } from '../support/problem.js';
 import { createSeatedSection, createStandingSection } from '../support/seats.js';
@@ -55,7 +55,10 @@ describe('the seat map of an event (US-24)', () => {
 
   async function hold(seats: Seat[]): Promise<void> {
     const ids = seats.map(({ id }) => id);
-    await prisma.seat.updateMany({ where: { id: { in: ids } }, data: { status: 'held' } });
+    await prisma.seat.updateMany({
+      where: { id: { in: ids } },
+      data: { status: 'held', updatedBy: TEST_USER_ID },
+    });
   }
 
   it('AC-24.1: lists every section and seat of an event sold by seat, with exactly their public details', async () => {
@@ -115,7 +118,8 @@ describe('the seat map of an event (US-24)', () => {
   it('AC-24.1: the database refuses the same seat twice and the same name twice', async () => {
     const { id: eventId } = await createEvent(prisma);
     const { id: sectionId } = await createSeatedSection(prisma, { eventId, rows: [1] });
-    const seat = { sectionId, row: 'A', rowPosition: 1, number: 1 };
+    const users = { createdBy: TEST_USER_ID, updatedBy: TEST_USER_ID };
+    const seat = { sectionId, row: 'A', rowPosition: 1, number: 1, ...users };
 
     await expect(prisma.seat.create({ data: seat })).rejects.toThrow('Unique constraint');
     await expect(createSeatedSection(prisma, { eventId, rows: [1] })).rejects.toThrow(
@@ -170,7 +174,10 @@ describe('the seat map of an event (US-24)', () => {
     };
 
     await expect(getSeatMap(eventId)).resolves.toEqual(expected);
-    await prisma.event.update({ where: { id: eventId }, data: { startsAt: daysFromNow(-1) } });
+    await prisma.event.update({
+      where: { id: eventId },
+      data: { startsAt: daysFromNow(-1), updatedBy: TEST_USER_ID },
+    });
     await expect(getSeatMap(eventId)).resolves.toEqual(expected);
   });
 
@@ -199,7 +206,7 @@ describe('the seat map of an event (US-24)', () => {
     const givenBack = [places[1]?.id ?? '', seats[1]?.id ?? ''];
     await prisma.seat.updateMany({
       where: { id: { in: givenBack } },
-      data: { status: 'available' },
+      data: { status: 'available', updatedBy: TEST_USER_ID },
     });
     await expect(availability()).resolves.toEqual([true, true]);
   });

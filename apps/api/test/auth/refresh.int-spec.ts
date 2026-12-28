@@ -12,7 +12,7 @@ import { PrismaService } from '../../src/database/prisma.service.js';
 import { PrismaClient, type Session } from '../../src/generated/prisma/client.js';
 import { type LoggedInUser, logIn, refresh, registerAndLogIn } from '../support/accounts.js';
 import { startApp, TEST_JWT_ACCESS_SECRET } from '../support/app.js';
-import { startDatabase, type TestDatabase } from '../support/database.js';
+import { startDatabase, TEST_USER_ID, type TestDatabase } from '../support/database.js';
 import { expectWaitingForLock } from '../support/locks.js';
 import type { LogCapture } from '../support/log-capture.js';
 import { expectProblem } from '../support/problem.js';
@@ -108,7 +108,8 @@ describe('POST /auth/refresh (US-12)', () => {
   }
 
   async function endSessionsAfter(milliseconds: number): Promise<void> {
-    await prisma.session.updateMany({ data: { expiresAt: new Date(Date.now() + milliseconds) } });
+    const expiresAt = new Date(Date.now() + milliseconds);
+    await prisma.session.updateMany({ data: { expiresAt, updatedBy: TEST_USER_ID } });
   }
 
   async function createEvent(accessToken: string): Promise<number> {
@@ -206,7 +207,10 @@ describe('POST /auth/refresh (US-12)', () => {
   });
 
   it('AC-12.1: the new access token has the role of that moment, and the old one keeps its own', async () => {
-    await prisma.user.update({ where: { id: ana.account.id }, data: { role: 'organizer' } });
+    await prisma.user.update({
+      where: { id: ana.account.id },
+      data: { role: 'organizer', updatedBy: TEST_USER_ID },
+    });
 
     const { accessToken } = await refreshed(ana.refreshToken);
 

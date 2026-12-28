@@ -4,6 +4,9 @@ import { promisify } from 'node:util';
 
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 
+/** Names whoever puts rows into the database for a test. No account has it. */
+export const TEST_USER_ID = '7e570000-0000-4000-8000-000000000000';
+
 const POSTGRES_IMAGE = 'postgres:18-alpine';
 const API_ROOT = path.resolve(import.meta.dirname, '../..');
 const PRISMA_CLI = 'node_modules/prisma/build/index.js';

@@ -7,7 +7,7 @@ import request, { type Response } from 'supertest';
 import { PrismaService } from '../../src/database/prisma.service.js';
 import { type LoggedInUser, logInWithRole } from '../support/accounts.js';
 import { startApp } from '../support/app.js';
-import { startDatabase, type TestDatabase } from '../support/database.js';
+import { startDatabase, TEST_USER_ID, type TestDatabase } from '../support/database.js';
 import { expectProblem } from '../support/problem.js';
 
 type OrganizerEvent = components['schemas']['OrganizerEvent'];
@@ -107,6 +107,10 @@ describe('POST /events (US-25)', () => {
           ...details,
           startsAt: new Date('2099-05-01T12:30:00.000Z'),
           organizerId: organizer.account.id,
+          createdAt: expect.any(Date) as Date,
+          createdBy: organizer.account.id,
+          updatedAt: expect.any(Date) as Date,
+          updatedBy: organizer.account.id,
         },
       ]);
     },
@@ -133,7 +137,10 @@ describe('POST /events (US-25)', () => {
       expect({ ...forDraft, correlationId: '' }).toEqual({ ...forUnknown, correlationId: '' });
     }
 
-    await prisma.event.update({ where: { id }, data: { status: 'published' } });
+    await prisma.event.update({
+      where: { id },
+      data: { status: 'published', updatedBy: TEST_USER_ID },
+    });
     const list = await get('/events');
     expect((list.body as EventPage).items.map((event) => event.id)).toEqual([id]);
   });

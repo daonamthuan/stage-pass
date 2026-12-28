@@ -11,7 +11,16 @@ export class SeatsRepository {
     return this.prisma.section.findMany({
       where: { eventId },
       orderBy: { name: 'asc' },
-      include: { seats: { orderBy: [{ rowPosition: 'asc' }, { number: 'asc' }] } },
+      select: {
+        id: true,
+        name: true,
+        price: true,
+        seatingType: true,
+        seats: {
+          orderBy: [{ rowPosition: 'asc' }, { number: 'asc' }],
+          select: { id: true, row: true, number: true, status: true },
+        },
+      },
     });
   }
 

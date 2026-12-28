@@ -45,7 +45,7 @@ reviews:
         Test names carry their acceptance-criterion code (AC-NN.M). The assertions must fail if
         the behaviour is missing. Integration and concurrency tests use real services through
         Testcontainers, never a mocked database.
-    - path: '**/{schema.prisma,migrations/**}'
+    - path: '**/prisma/{schema,migrations}/**'
       instructions: |
         Check that constraints in the database protect the guarantees, and that Zod schemas and
         the OpenAPI contract agree with column types, lengths and nullability. Migrations are

@@ -288,10 +288,10 @@ The rule is **one open story per module**. A row is a round: everything in it ca
 
 Stories in one round share no table. They do share files, always as additions that a rebase solves. `openapi.yaml`, `app.module.ts`, the file with the errors (`problem.exception.ts`) and `docs/tasks.md` need no more than that. Two need a rule:
 
-| File                                           | Who touches it                                                       | Rule                                                                                                                                        |
-| ---------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/api/prisma/schema.prisma`, `migrations/` | TASK-008, TASK-019, TASK-023, TASK-024, TASK-026, TASK-031, TASK-042 | One migration per story. Whoever merges second gives theirs a newer timestamp, so migrations stay in the order in which they reached `main` |
-| List of public endpoints                       | TASK-009, TASK-023, TASK-024, TASK-031                               | TASK-009 marks the endpoints that are on `main` by then. A story that merges later marks its own; the test of TASK-009 fails until then     |
+| File                                     | Who touches it                                                       | Rule                                                                                                                                        |
+| ---------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/prisma/schema/`, `migrations/` | TASK-008, TASK-019, TASK-023, TASK-024, TASK-026, TASK-031, TASK-042 | One migration per story. Whoever merges second gives theirs a newer timestamp, so migrations stay in the order in which they reached `main` |
+| List of public endpoints                 | TASK-009, TASK-023, TASK-024, TASK-031                               | TASK-009 marks the endpoints that are on `main` by then. A story that merges later marks its own; the test of TASK-009 fails until then     |
 
 Each module keeps its own test helpers (`test/support/events.ts`, `seats.ts`, `booking.ts`), so those are not shared.
 
