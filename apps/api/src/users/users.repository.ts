@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { Injectable } from '@nestjs/common';
 
 import { ERROR_MESSAGES } from '../common/errors/error-messages.js';
@@ -54,8 +56,11 @@ export class UsersRepository {
   }
 
   async create(user: NewUser): Promise<User> {
+    const id = randomUUID();
     try {
-      return await this.prisma.user.create({ data: user });
+      return await this.prisma.user.create({
+        data: { ...user, id, createdBy: id, updatedBy: id },
+      });
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException(
@@ -68,7 +73,11 @@ export class UsersRepository {
   }
 
   async createIfAbsent(user: NewUser): Promise<boolean> {
-    const { count } = await this.prisma.user.createMany({ data: user, skipDuplicates: true });
+    const id = randomUUID();
+    const { count } = await this.prisma.user.createMany({
+      data: { ...user, id, createdBy: id, updatedBy: id },
+      skipDuplicates: true,
+    });
     return count === 1;
   }
 
@@ -94,7 +103,11 @@ export class UsersRepository {
       if (isOnlyAdmin) {
         throw new ConflictException(ERROR_MESSAGES.lastAdmin, 'LAST_ADMIN');
       }
-      return { user: await tx.user.update({ where: { id }, data: { role } }), oldRole };
+      const changedUser = await tx.user.update({
+        where: { id },
+        data: { role, updatedBy: adminId },
+      });
+      return { user: changedUser, oldRole };
     }, ROLE_CHANGE_ISOLATION);
   }
 }

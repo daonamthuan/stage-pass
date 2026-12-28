@@ -6,7 +6,7 @@ import request, { type Test } from 'supertest';
 import { PrismaService } from '../../src/database/prisma.service.js';
 import { type LoggedInUser, registerAndLogIn } from '../support/accounts.js';
 import { startApp } from '../support/app.js';
-import { startDatabase, type TestDatabase } from '../support/database.js';
+import { startDatabase, TEST_USER_ID, type TestDatabase } from '../support/database.js';
 import { expectProblem } from '../support/problem.js';
 
 const PASSWORD = 'correct-horse-1';
@@ -56,7 +56,10 @@ describe('GET /users/me (US-09)', () => {
   });
 
   it('AC-09.1: shows the stored role, also when the token names an older one', async () => {
-    await prisma.user.update({ where: { id: ana.account.id }, data: { role: 'organizer' } });
+    await prisma.user.update({
+      where: { id: ana.account.id },
+      data: { role: 'organizer', updatedBy: TEST_USER_ID },
+    });
 
     const response = await getMe(ana);
 

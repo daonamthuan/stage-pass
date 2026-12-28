@@ -1,0 +1,22 @@
+enum SeatingType {
+  seated
+  standing
+
+  @@map("seating_type")
+}
+
+model Section {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId     String      @map("event_id") @db.Uuid
+  name        String
+  price       Int
+  seatingType SeatingType @map("seating_type")
+  seats       Seat[]
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  createdBy   String      @map("created_by") @db.Uuid
+  updatedAt   DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy   String      @map("updated_by") @db.Uuid
+
+  @@unique([eventId, name])
+  @@map("sections")
+}

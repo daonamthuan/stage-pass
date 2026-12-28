@@ -1,0 +1,15 @@
+model Session {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  expiresAt     DateTime       @map("expires_at") @db.Timestamptz
+  revokedAt     DateTime?      @map("revoked_at") @db.Timestamptz
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  createdBy     String         @map("created_by") @db.Uuid
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy     String         @map("updated_by") @db.Uuid
+
+  @@index([userId])
+  @@map("sessions")
+}

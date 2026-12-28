@@ -6,6 +6,7 @@ import request, { type Response } from 'supertest';
 
 import { PrismaService } from '../../src/database/prisma.service.js';
 import type { Role } from '../../src/generated/prisma/client.js';
+import { TEST_USER_ID } from './database.js';
 
 type Credentials = components['schemas']['LoginRequest'];
 type TokenPair = components['schemas']['TokenPair'];
@@ -50,7 +51,8 @@ export async function logInWithRole(
   { role, ...credentials }: Credentials & { role: Role },
 ): Promise<LoggedInUser> {
   const { id, email } = await register(app, credentials);
-  await app.get(PrismaService, { strict: false }).user.update({ where: { id }, data: { role } });
+  const prisma = app.get(PrismaService, { strict: false });
+  await prisma.user.update({ where: { id }, data: { role, updatedBy: TEST_USER_ID } });
   return { account: { id, email, role }, ...(await logIn(app, credentials)) };
 }
 

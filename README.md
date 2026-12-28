@@ -26,11 +26,17 @@ pnpm install
 Copy-Item .env.example .env
 Copy-Item apps/api/.env.example apps/api/.env
 pnpm infra:up
-pnpm --filter @stagepass/api run prisma migrate deploy
+pnpm db:deploy
 pnpm build
 ```
 
 The migrate step creates the database tables. Run it again whenever a pull brings a new migration: without it, the API starts and registering or logging in answers with a 500.
+
+The migration `audit_columns` fails on a local database that already has rows, because nobody can say who created them, and the database cannot be used after that. Empty it once. **This deletes everything in it**, and asks before it does so:
+
+```powershell
+pnpm --filter @stagepass/api run prisma migrate reset
+```
 
 Set `JWT_ACCESS_SECRET` in `apps/api/.env`, also if the file is from before there was a login. It signs access tokens and needs at least 32 characters; the placeholder is too short on purpose, and the API does not start with it. This prints a value:
 
@@ -154,6 +160,8 @@ All run from the repository root.
 | --------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `pnpm infra:up`                                     | start Postgres (Docker Compose) and wait until it is ready                           |
 | `pnpm infra:down`                                   | stop it (the data volume is kept)                                                    |
+| `pnpm db:deploy`                                    | run the migrations that the local database does not have yet                         |
+| `pnpm db:migrate --name <name>`                     | write the SQL for a changed schema, without running it                               |
 | `pnpm build`                                        | build every package (cached: unchanged packages are not rebuilt)                     |
 | `pnpm test`                                         | unit and integration tests, then the repository checks (needs Docker)                |
 | `pnpm lint`                                         | ESLint with the coding-standards rules (run `pnpm build` first, for generated types) |
@@ -161,6 +169,8 @@ All run from the repository root.
 | `pnpm typecheck`                                    | TypeScript, every package                                                            |
 | `pnpm contract:check`                               | Schemathesis against a running API (default http://localhost:3000; needs Docker)     |
 | `pnpm --filter @stagepass/api run prisma <command>` | Prisma CLI with `apps/api/.env` loaded                                               |
+
+After `pnpm db:migrate`, read the new `migration.sql`, then run `pnpm db:deploy` and `pnpm generate`. Do this before you write the next migration: `pnpm db:migrate` first runs every older one that is still waiting.
 
 `pnpm contract:check` registers accounts, so point it at an API whose database you can throw away.
 

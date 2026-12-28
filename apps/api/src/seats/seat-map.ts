@@ -6,10 +6,10 @@ export type SeatMap = components['schemas']['SeatMap'];
 export type SeatMapSection = components['schemas']['SeatMapSection'];
 type SeatMapSeat = components['schemas']['SeatMapSeat'];
 
-export type SectionWithAvailability = Pick<Section, 'id' | 'name' | 'price' | 'seatingType'> & {
-  available: boolean;
-};
-export type SectionWithSeats = Section & { seats: Seat[] };
+type ShownSeat = Pick<Seat, 'id' | 'row' | 'number' | 'status'>;
+type ShownSection = Pick<Section, 'id' | 'name' | 'price' | 'seatingType'>;
+export type SectionWithAvailability = ShownSection & { available: boolean };
+export type SectionWithSeats = ShownSection & { seats: ShownSeat[] };
 
 export function toSectionWithoutSeats(section: SectionWithAvailability): SeatMapSection {
   const { id, name, price, seatingType } = section;
@@ -30,7 +30,7 @@ export function toSectionWithSeats(section: SectionWithSeats): SeatMapSection {
   };
 }
 
-function toSeat({ id, row, number, status }: Seat): SeatMapSeat {
+function toSeat({ id, row, number, status }: ShownSeat): SeatMapSeat {
   if (row === null || number === null) {
     throw new Error(`Seat ${id} belongs to an event sold by seat but has no row and number.`);
   }

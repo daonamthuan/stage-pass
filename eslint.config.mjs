@@ -8,6 +8,12 @@ import tseslint from 'typescript-eslint';
 const MAX_PARAMS = 3;
 const tooManyParams = `[params.length>${MAX_PARAMS}]`;
 
+const change = '/^(update|updateMany|updateManyAndReturn)$/';
+const withoutUser = ':not(:has(> Property[key.name="updatedBy"]))';
+const changeWithoutUser = `:matches(CallExpression[callee.property.name=${change}], Property[key.name=${change}], Property[key.name=${change}] > ArrayExpression) > ObjectExpression > Property[key.name="data"] > ObjectExpression${withoutUser}`;
+// Inside another write, Prisma also takes `update: { … }` without `data`. In an upsert, it stands next to `create`.
+const shortChangeWithoutUser = `ObjectExpression:not(:has(> Property[key.name="create"])) > Property[key.name="update"] > ObjectExpression:not(:has(> Property[key.name="data"]))${withoutUser}`;
+
 export default tseslint.config(
   {
     ignores: [
@@ -118,7 +124,7 @@ export default tseslint.config(
       'complexity': ['warn', 10],
       'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
 
-      // CLEAN-PARAMS and SEC-DB-001
+      // CLEAN-PARAMS, SEC-DB-001 and DB-WRITE-001
       'no-restricted-syntax': [
         'error',
         {
@@ -128,6 +134,11 @@ export default tseslint.config(
         {
           selector: 'MemberExpression[property.name=/^\\$(queryRawUnsafe|executeRawUnsafe)$/]',
           message: 'Use the tagged $queryRaw / $executeRaw template instead (SEC-DB-001).',
+        },
+        {
+          // Prisma makes updatedBy optional in a change, so the compiler accepts one without it.
+          selector: `${changeWithoutUser}, ${shortChangeWithoutUser}`,
+          message: 'Name the user who changes the row in updatedBy (DB-WRITE-001).',
         },
       ],
     },

@@ -44,29 +44,29 @@ This one lists the tables that lack one of the columns, and finds none:
 docker compose exec postgres psql -U stagepass -d stagepass -c "select table_name from information_schema.columns where table_schema = 'public' and table_name <> '_prisma_migrations' group by table_name having count(*) filter (where column_name in ('id', 'created_at', 'created_by', 'updated_at', 'updated_by')) < 5"
 ```
 
-- [ ] TASK-042 Record who created and changed every row, and when, in `apps/api/src/`, `apps/api/prisma/` and `eslint.config.mjs`
+- [x] TASK-042 Record who created and changed every row, and when, in `apps/api/src/`, `apps/api/prisma/` and `eslint.config.mjs`
 
   Tests, AC-42.5 and AC-42.6 first. They have to fail before the code exists:
-  - [ ] `apps/api/test/support/database.ts`: the ID of the test user, and no client of its own any more (plan, "Tests")
-  - [ ] `apps/api/test/support/accounts.ts`, `events.ts` and `seats.ts`: write as the test user (plan, "Tests")
-  - [ ] `apps/api/test/database/audit-columns.int-spec.ts`: AC-42.1 to AC-42.5 and AC-42.7, as the plan lists them under "Tests" (FR-002)
-  - [ ] `tests/repo/gates.check.ts` and `tests/repo/fixtures/lint/change-without-user.ts`: AC-42.6
-  - [ ] `apps/api/test/auth/initial-admin.int-spec.ts`: AC-42.4, the first admin created itself
-  - [ ] `apps/api/test/auth/refresh.int-spec.ts`, `users/current-user.int-spec.ts`, `events/browse-events.int-spec.ts`, `events/create-event.int-spec.ts` and `seats/seat-map.int-spec.ts`: change rows as the test user; `create-event.int-spec.ts` also expects the new columns in the stored row
-  - [ ] `apps/api/src/seats/seat-map.spec.ts`: use the narrower types of `seat-map.ts`
+  - [x] `apps/api/test/support/database.ts`: the ID of the test user, and no client of its own any more (plan, "Tests")
+  - [x] `apps/api/test/support/accounts.ts`, `events.ts` and `seats.ts`: write as the test user (plan, "Tests")
+  - [x] `apps/api/test/database/audit-columns.int-spec.ts`: AC-42.1 to AC-42.5 and AC-42.7, as the plan lists them under "Tests" (FR-002)
+  - [x] `tests/repo/gates.check.ts` and `tests/repo/fixtures/lint/change-without-user.ts`: AC-42.6
+  - [x] `apps/api/test/auth/initial-admin.int-spec.ts`: AC-42.4, the first admin created itself
+  - [x] `apps/api/test/auth/refresh.int-spec.ts`, `users/current-user.int-spec.ts`, `events/browse-events.int-spec.ts`, `events/create-event.int-spec.ts` and `seats/seat-map.int-spec.ts`: change rows as the test user; `create-event.int-spec.ts` also expects the new columns in the stored row
+  - [x] `apps/api/src/seats/seat-map.spec.ts`: use the narrower types of `seat-map.ts`
 
   Then build:
-  - [ ] `apps/api/prisma/schema/`: one file for each model instead of `schema.prisma`, without a change to any model; `prisma.config.ts`, `.coderabbit.yaml` and DB-MIG-001 name the folder (plan, "One schema file for each model")
-  - [ ] `apps/api/prisma/schema/`: the columns in all six models, the two users without a default; then the migration `audit_columns` that Prisma generates, with a timestamp newer than every migration on `main` (FR-001, FR-008; plan, "Columns")
-  - [ ] `eslint.config.mjs` and its copy in `docs/coding-standards.md`: the rule for a change without a user (FR-007; plan, "The lint rule")
-  - [ ] `apps/api/src/users/users.repository.ts`, `apps/api/src/auth/sessions/sessions.repository.ts` and `apps/api/src/events/events.repository.ts`: name the user at every write (FR-003, FR-004, FR-005, FR-006; plan, "Who writes the user")
-  - [ ] `apps/api/src/common/access/`, `apps/api/src/database/` and `apps/api/src/app.module.ts`: remove the earlier way (plan, "In the pull request already")
-  - [ ] `apps/api/src/seats/seats.repository.ts` and `seat-map.ts`: read only the columns that the seat map shows (SC-001)
+  - [x] `apps/api/prisma/schema/`: one file for each model instead of `schema.prisma`, without a change to any model; `prisma.config.ts`, `.coderabbit.yaml` and DB-MIG-001 name the folder (plan, "One schema file for each model")
+  - [x] `apps/api/prisma/schema/`: the columns in all six models, the two users without a default; then the migration `audit_columns` that Prisma generates, with a timestamp newer than every migration on `main` (FR-001, FR-008; plan, "Columns")
+  - [x] `eslint.config.mjs` and its copy in `docs/coding-standards.md`: the rule for a change without a user (FR-007; plan, "The lint rule")
+  - [x] `apps/api/src/users/users.repository.ts`, `apps/api/src/auth/sessions/sessions.repository.ts` and `apps/api/src/events/events.repository.ts`: name the user at every write (FR-003, FR-004, FR-005, FR-006; plan, "Who writes the user")
+  - [x] `apps/api/src/common/access/`, `apps/api/src/database/` and `apps/api/src/app.module.ts`: remove the earlier way (plan, "In the pull request already")
+  - [x] `apps/api/src/seats/seats.repository.ts` and `seat-map.ts`: read only the columns that the seat map shows (SC-001)
 
   Finish:
-  - [ ] Check that `packages/contracts/openapi.yaml` has not changed (FR-009)
-  - [ ] Measure SC-001 on the running API, before and after, and put the results into the pull request
-  - [ ] `README.md`: a local database with rows from before this task has to be emptied once
-  - [ ] `docs/tasks.md`: set TASK-042 to `done`
-  - [ ] Run the new and changed test files one after the other, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
-  - [ ] Do "Check it yourself" by hand
+  - [x] Check that `packages/contracts/openapi.yaml` has not changed (FR-009)
+  - [x] Measure SC-001 on the running API, before and after, and put the results into the pull request
+  - [x] `README.md`: a local database with rows from before this task has to be emptied once
+  - [x] `docs/tasks.md`: set TASK-042 to `done`
+  - [x] Run the new and changed test files one after the other, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI (the test files ran in CI only, and the owner merged it knowing that)
+  - [x] Do "Check it yourself" by hand
