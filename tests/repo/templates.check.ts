@@ -25,7 +25,6 @@ function textOf(field: FormField | undefined): string {
   return [label, description, placeholder, value].join('\n');
 }
 
-/** Read from the constitution at test time, so the two can't drift. */
 function definitionOfDone(): string[] {
   const lines = readRepoFile('.specify/memory/constitution.md').split(/\r?\n/);
   const start = lines.findIndex((line) => line.includes('**Definition of Done:**'));

@@ -29,7 +29,6 @@ function escapeRegExp(text: string): string {
 
 describe('workspace (US-01)', () => {
   it('AC-01.1: install with the frozen lockfile succeeds and leaves the lockfile unchanged', async () => {
-    // Not compared against git: the branch itself may have uncommitted lockfile changes.
     const lockfile = path.join(REPO_ROOT, 'pnpm-lock.yaml');
     const before = readFileSync(lockfile, 'utf8');
 
@@ -57,10 +56,8 @@ describe('workspace (US-01)', () => {
       .filter((pkg) => pkg.scripts.test !== undefined)
       .map((pkg) => pkg.name);
     expect(withTests).toContain('@stagepass/api');
-    // Repository checks run Turbo themselves, so they must never run inside `turbo run test` (research R8).
     expect(withTests).not.toContain('@stagepass/repo-checks');
 
-    // Turbo groups its output differently in GitHub Actions; the flags pin the prefixed form.
     const test = await run(
       'pnpm exec turbo run test --no-color --log-order=stream --log-prefix=task',
     );

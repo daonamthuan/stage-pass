@@ -4,8 +4,6 @@ import { getFreePort } from './support/free-port.js';
 import { expectSuccess, outputOf, run, type RunResult } from './support/run.js';
 import { type RunningServer, startServer } from './support/server.js';
 
-// `test:repo` builds every package first, so `apps/api/dist/main.js` exists.
-
 const REAL_CONTRACT = 'packages/contracts/openapi.yaml';
 const DRIFTED_CONTRACT = 'tests/repo/fixtures/contract/drifted-openapi.yaml';
 const MIGRATE = 'pnpm --filter @stagepass/api prisma migrate deploy';
@@ -21,7 +19,6 @@ describe('contract check (US-01)', () => {
 
   beforeAll(async () => {
     database = await new PostgreSqlContainer('postgres:18-alpine').start();
-    // The API's config accepts only `postgresql://`; Testcontainers builds a `postgres://` URL.
     const databaseUrl = database.getConnectionUri().replace(/^postgres:/, 'postgresql:');
 
     expectSuccess(await run(MIGRATE, { env: { DATABASE_URL: databaseUrl } }));
@@ -51,7 +48,6 @@ describe('contract check (US-01)', () => {
 
     expect(result.exitCode).not.toBe(0);
     const output = outputOf(result);
-    // The drifted contract dropped `checks` from the readiness response.
     expect(output).toContain('/health/ready');
     expect(output).toContain("'checks' was unexpected");
   });

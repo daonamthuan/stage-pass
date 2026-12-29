@@ -8,7 +8,6 @@ const POLL_INTERVAL_MS = 250;
 const DEFAULT_READY_TIMEOUT_MS = 60_000;
 
 export interface StartServerOptions {
-  /** Run without a shell, so stopping it stops the server itself. */
   script: string;
   args?: string[];
   cwd: string;
@@ -60,7 +59,6 @@ export async function startServer(options: StartServerOptions): Promise<RunningS
       throw new Error(`Server exited with code ${String(child.exitCode)}:\n${output}`);
     }
     const remainingMs = Math.max(1, Math.ceil(deadline - performance.now()));
-    // An answer that arrives after the deadline does not count.
     if ((await isAnswering(options.readyUrl, remainingMs)) && performance.now() < deadline) {
       return server;
     }

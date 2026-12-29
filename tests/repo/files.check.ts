@@ -37,7 +37,6 @@ describe('files and style (US-01)', () => {
 
     const result = await run('git ls-files --eol');
     expectSuccess(result);
-    // `i/mixed` counts too: a file committed before `.gitattributes` can keep some CRLF lines.
     const notLfFiles = result.stdout
       .split('\n')
       .filter((line) => line.startsWith('i/crlf') || line.startsWith('i/mixed'));
@@ -70,7 +69,6 @@ describe('files and style (US-01)', () => {
   });
 
   it('AC-01.20: lint enforces the shared rules as errors in every package, and the web rules in the web app', async () => {
-    // One file per package, so an override in any of them is caught.
     for (const file of [
       'apps/api/src/main.ts',
       'packages/contracts/src/index.ts',

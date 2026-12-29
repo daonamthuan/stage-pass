@@ -1,16 +1,13 @@
 #!/usr/bin/env node
-// Usage: node scripts/contract-check.mjs [--url http://localhost:3000] [contract.yaml]
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Pinned by digest too (the multi-arch index): a re-pushed tag cannot change what runs.
 const IMAGE =
   'schemathesis/schemathesis:4.35.3@sha256:2ecd870f728df128546c8515c75f37060879ba998c19913a5fd1fdfe631ae3b5';
 const DEFAULT_URL = 'http://localhost:3000';
 const DEFAULT_CONTRACT = 'packages/contracts/openapi.yaml';
-// not_a_server_error is left out: readiness returns 503 by design (ADR 0001).
 const CHECKS = [
   'status_code_conformance',
   'content_type_conformance',
@@ -45,7 +42,6 @@ function isDockerAvailable() {
   return result.status === 0;
 }
 
-/** Docker Desktop runs containers in a VM, which reaches the host as host.docker.internal. */
 function dockerNetwork(url) {
   if (process.platform === 'linux') {
     return { networkArgs: ['--network', 'host'], targetUrl: url };
@@ -70,7 +66,6 @@ function main() {
 
   const contractPath = path.resolve(REPO_ROOT, contract);
   const contractInRepo = path.relative(REPO_ROOT, contractPath);
-  // Docker would otherwise create an empty directory at a mistyped path and mount that.
   if (!existsSync(contractPath)) {
     console.error(`Contract check: ${contractInRepo} does not exist.`);
     process.exit(1);

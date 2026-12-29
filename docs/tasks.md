@@ -74,5 +74,6 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-040 | Name the errors after their HTTP status, with an optional message | chore | 0 | – | 010 | p2 | done |
 | TASK-041 | Log out | story | 0 | to write | 012 | p1 | to do |
 | TASK-042 | Record who created and changed every row, and when | story | 1 | [042](../specs/042-audit-columns/spec.md) | 012, 025 | p1 | done |
+| TASK-044 | Apply the comment rule to the repository checks and the contract script | chore | 0 | – | 039 | p2 | done |
 
 <!-- prettier-ignore-end -->

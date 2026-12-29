@@ -20,7 +20,6 @@ export function outputOf({ stdout, stderr }: RunResult): string {
   return `${stdout}\n${stderr}`;
 }
 
-/** Throws instead of comparing exit codes, because Jest would leave the output out of its diff. */
 export function expectSuccess(result: RunResult): void {
   if (result.exitCode !== 0) {
     throw new Error(
@@ -29,7 +28,7 @@ export function expectSuccess(result: RunResult): void {
   }
 }
 
-/** Never rejects on a non-zero exit code: checks assert on it themselves. */
+/** Does not reject when the command fails: a check that ignores the exit code can still pass. */
 export async function run(command: string, options: RunOptions = {}): Promise<RunResult> {
   const startedAt = performance.now();
   const child = spawn(command, {
@@ -47,7 +46,6 @@ export async function run(command: string, options: RunOptions = {}): Promise<Ru
     child.on('close', (code, signal) => {
       resolve({
         command,
-        // A process killed by a signal has no exit code.
         exitCode: code ?? (signal === null ? 0 : 1),
         stdout: Buffer.concat(stdout).toString('utf8'),
         stderr: Buffer.concat(stderr).toString('utf8'),
