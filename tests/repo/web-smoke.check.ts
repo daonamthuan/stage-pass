@@ -1,8 +1,6 @@
 import { getFreePort } from './support/free-port.js';
 import { type RunningServer, startServer } from './support/server.js';
 
-// `test:repo` builds every package first, so `apps/web/.next` exists.
-
 describe('web placeholder (US-01)', () => {
   let server: RunningServer | undefined;
 
@@ -24,7 +22,6 @@ describe('web placeholder (US-01)', () => {
     const body = await response.text();
 
     expect(response.status).toBe(200);
-    // A heading, not just the <title> the layout already sets.
     expect(body).toMatch(/<h1[^>]*>StagePass<\/h1>/);
     expect(body).toContain('Coming soon.');
   });

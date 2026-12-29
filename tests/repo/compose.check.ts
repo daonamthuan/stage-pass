@@ -6,8 +6,6 @@ import { readEnvFile } from './support/env-file.js';
 import { getFreePort } from './support/free-port.js';
 import { expectSuccess, run } from './support/run.js';
 
-// Uses its own Compose project and a free port, so it never touches a developer's stack.
-
 function required(values: Record<string, string>, name: string): string {
   const value = values[name];
   if (value === undefined || value === '') {
@@ -17,6 +15,7 @@ function required(values: Record<string, string>, name: string): string {
 }
 
 describe('local infrastructure (US-01)', () => {
+  // Not the default project: `down -v` below would delete the developer's own database.
   const project = `sp-check-${randomUUID().slice(0, 8)}`;
 
   afterAll(async () => {

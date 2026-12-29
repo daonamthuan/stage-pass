@@ -3,8 +3,6 @@ import path from 'node:path';
 
 import { outputOf, REPO_ROOT, run } from './support/run.js';
 
-// The real gates ignore the fixtures, so each check points its tool at one explicitly.
-
 const FIXTURES = 'tests/repo/fixtures';
 
 describe('quality gates (US-01)', () => {
@@ -42,9 +40,9 @@ describe('quality gates (US-01)', () => {
     });
 
     expect(result.exitCode).not.toBe(0);
-    // The test itself must fail, not the suite crashing before it runs.
     const output = outputOf(result);
     expect(output).toContain('fails on purpose');
+    // Not redundant: a suite that crashes before its test runs can pass the lines above too.
     expect(output).toMatch(/Tests:\s+1 failed/);
   });
 });
