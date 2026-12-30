@@ -15,6 +15,7 @@ const APPROVED_PUBLIC_OPERATIONS = [
   'GET /health/live',
   'GET /health/ready',
   'POST /auth/login',
+  'POST /auth/logout',
   'POST /auth/refresh',
   'POST /auth/register',
 ];
@@ -54,7 +55,7 @@ describe('operations without a token and without a database (US-09)', () => {
     await app.close();
   });
 
-  it('AC-09.6: only the approved operations let a call without a token through', async () => {
+  it('AC-09.6, AC-41.1: only the approved operations let a call without a token through', async () => {
     const open: string[] = [];
     const closed: string[] = [];
     for (const { method, path } of operationsOf(app)) {

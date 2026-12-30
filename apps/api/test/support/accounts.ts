@@ -62,3 +62,10 @@ export async function refresh(
 ): Promise<Response> {
   return request(app.getHttpServer()).post('/auth/refresh').send({ refreshToken });
 }
+
+export async function logOut(
+  app: INestApplication<Server>,
+  refreshToken: string,
+): Promise<Response> {
+  return request(app.getHttpServer()).post('/auth/logout').send({ refreshToken });
+}

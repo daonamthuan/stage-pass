@@ -27,8 +27,16 @@ export const LoginRequestSchema = z.strictObject({
 
 export type LoginRequest = z.output<typeof LoginRequestSchema>;
 
+const RefreshTokenSchema = z.string().min(1).max(MAX_REFRESH_TOKEN_LENGTH);
+
 export const RefreshRequestSchema = z.strictObject({
-  refreshToken: z.string().min(1).max(MAX_REFRESH_TOKEN_LENGTH),
+  refreshToken: RefreshTokenSchema,
 }) satisfies z.ZodType<components['schemas']['RefreshRequest']>;
 
 export type RefreshRequest = z.output<typeof RefreshRequestSchema>;
+
+export const LogoutRequestSchema = z.strictObject({
+  refreshToken: RefreshTokenSchema,
+}) satisfies z.ZodType<components['schemas']['LogoutRequest']>;
+
+export type LogoutRequest = z.output<typeof LogoutRequestSchema>;

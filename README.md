@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events, with numbered seats and standing sections — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts and publish them, everyone can browse upcoming events and see the seat map of each one, and customers can hold a seat.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in, log out and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts and publish them, everyone can browse upcoming events and see the seat map of each one, and customers can hold a seat.
 
 ## Prerequisites
 
@@ -77,7 +77,7 @@ The API answers 200 with an access token for 15 minutes, a refresh token, and th
 
 ### See your own account
 
-Every operation except the health checks, registering, logging in, refreshing, browsing events and seeing their seat maps needs the access token, as `Authorization: Bearer <token>`. The first line logs in and keeps the answer:
+Every operation except the health checks, registering, logging in, refreshing, logging out, browsing events and seeing their seat maps needs the access token, as `Authorization: Bearer <token>`. The first line logs in and keeps the answer:
 
 ```powershell
 $login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/login -ContentType application/json -Body '{"email":"ana@example.com","password":"correct-horse-1"}'
@@ -98,6 +98,16 @@ An access token works for 15 minutes. The refresh token gets new tokens without 
 ```
 
 The API answers 200 with the same fields as a login, and `$login` now holds the new tokens, so you can run the line again. Each refresh token works once. Using one a second time gets 401 with `"code":"INVALID_REFRESH_TOKEN"` and ends the session, also for its newest token: log in again.
+
+### Log out
+
+Logging out ends the session of the refresh token. With `$login` from above:
+
+```powershell
+@{ refreshToken = $login.refreshToken } | ConvertTo-Json -Compress | curl.exe -i -H "Content-Type: application/json" --data "@-" http://localhost:3000/auth/logout
+```
+
+The API answers 204, also if there is no session to end. After that, no refresh token of this session works, and other logins of the account go on. The access token works until it expires, so an app forgets it.
 
 ### Create the first admin
 
