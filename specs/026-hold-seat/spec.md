@@ -35,7 +35,7 @@ As a customer, I want to hold a seat that I picked on the seat map, so that nobo
 3. **AC-26.3** **Given** an order holds seat A1, **When** any customer asks to hold it, also the one whose order it is, **Then** they receive the error of AC-26.2, no order is stored, and the first order stays as it is. Should this check ever fail, the database itself refuses to store a second order with this seat for as long as the first one has it.
 4. **AC-26.4** **Given** an ID that no event has, a draft, or a seat that is not in the event I name, because it belongs to another event or does not exist, **When** I ask to hold the seat, **Then** I receive the same error in all these cases, with status 404 and code `NOT_FOUND`. No order is stored, and no seat changes.
 5. **AC-26.5** **Given** I am logged in as an organizer or an admin, **When** I ask to hold a seat, with a valid request or not, **Then** I receive an error with status 403 and code `FORBIDDEN`. Without a valid access token I receive one with status 401 and code `UNAUTHORIZED`. No order is stored, and no seat changes.
-6. **AC-26.6** **Given** I am a customer, **When** the event or the seats are missing or are no valid IDs, I name no seat or more than one, the request has a field that the operation does not know, or the event is sold by section, **Then** I receive an error with status 400 and code `VALIDATION_FAILED` that names every invalid field and repeats none of their values. No order is stored, and no seat changes.
+6. **AC-26.6** **Given** I am a customer, **When** the event or the seats are missing or are no valid IDs, I name no seat or more than one (_more than one: superseded by AC-28.4_), the request has a field that the operation does not know, or the event is sold by section, **Then** I receive an error with status 400 and code `VALIDATION_FAILED` that names every invalid field and repeats none of their values. No order is stored, and no seat changes.
 
 ### Edge Cases
 
@@ -45,7 +45,7 @@ As a customer, I want to hold a seat that I picked on the seat map, so that nobo
 - **Two customers want two different seats of the same section**: neither waits for the other.
 - **A visitor loads the seat map while a seat is being held**: they do not wait. They see the seat as free until the order is stored, and as held after that.
 - **More requests at once than the API can work through**: whoever waits longer than 2 seconds for a turn gets status 500 with code `INTERNAL_ERROR`. No seat is held for them, and they can ask again.
-- **The event has started already**: the hold still works until TASK-028 is merged, which refuses it (Phase 1 design, §7). Nothing is deployed before Phase 8.
+- **The event has started already**: superseded by AC-28.5, which refuses the hold.
 - **The same customer asks for one seat after the other**: each request makes an order of its own. The most seats that an organizer sets counts for one order, not for one customer.
 - **Someone has just become an organizer or an admin**: their old access token can still hold seats until it expires, at most 15 minutes after it was issued (AC-10.3). The order stays theirs.
 - **The ID of the event or the seat is in upper case**: it is the same ID.
@@ -64,7 +64,7 @@ As a customer, I want to hold a seat that I picked on the seat map, so that nobo
 - **FR-006**: The order MUST keep the price that the seat had when it was held (AC-26.1).
 - **FR-007**: Everyone who is not a customer MUST be refused before any detail of the request is looked at (AC-26.5).
 - **FR-008**: A draft, and a seat of another event, MUST look like something that does not exist (AC-26.4).
-- **FR-009**: The request MUST take a list of seats from the start, and this story MUST refuse every list that does not have exactly one. An event sold by section MUST be refused, whatever seat is named (AC-26.6).
+- **FR-009**: The request MUST take a list of seats from the start, and this story MUST refuse every list that does not have exactly one (_superseded by FR-001 of feature 028, which allows several_). An event sold by section MUST be refused, whatever seat is named (AC-26.6).
 - **FR-010**: A client MUST be able to rely on this from the start: a seat in an order can come without a row and a number. No such seat can be held before TASK-035 (AC-26.1).
 - **FR-011**: A request MUST NOT wait for a request that wants another seat, except for its turn at the database (AC-26.1).
 
