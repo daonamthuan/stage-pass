@@ -11,6 +11,13 @@ export interface NewOrder {
 
 @Injectable()
 export class OrdersRepository {
+  /** `now()` = start of the transaction, `clock_timestamp()` = right now. */
+  async hasPassed(client: Prisma.TransactionClient, moment: string): Promise<boolean> {
+    const [answer] = await client.$queryRaw<[{ hasPassed: boolean }]>`
+      SELECT clock_timestamp() >= ${moment}::timestamptz AS "hasPassed"`;
+    return answer.hasPassed;
+  }
+
   async createHeld(
     tx: Prisma.TransactionClient,
     { customerId, eventId, seats }: NewOrder,

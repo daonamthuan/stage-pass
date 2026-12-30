@@ -59,7 +59,7 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-025 | Create an event as a draft | story | 1 | [025](../specs/025-create-event/spec.md) | 010, 023 | p1 | done |
 | TASK-026 | Hold a seat | story | 1 | [026](../specs/026-hold-seat/spec.md) | 010, 021, 024, 036, 042 | p1 | done |
 | TASK-027 | Publish an event | story | 1 | [027](../specs/027-publish-event/spec.md) | 025 | p1 | done |
-| TASK-028 | Hold several seats at once, or none | story | 1 | [028](../specs/028-hold-several-seats/spec.md) | 026 | p1 | to do |
+| TASK-028 | Hold several seats at once, or none | story | 1 | [028](../specs/028-hold-several-seats/spec.md) | 026 | p1 | done |
 | TASK-029 | Add a section of seats with a price | story | 1 | to write | 024, 027 | p1 | to do |
 | TASK-030 | See my orders | story | 1 | to write | 026 | p2 | to do |
 | TASK-031 | Draw the layout of an event | story | 1 | to write | 029 | p2 | to do |

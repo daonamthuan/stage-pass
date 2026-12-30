@@ -4,13 +4,20 @@ import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import type { components } from '@stagepass/contracts';
-import request, { type Response } from 'supertest';
+import type { Response } from 'supertest';
 
 import { POOL_MAX, PrismaService } from '../../src/database/prisma.service.js';
 import { type Order, PrismaClient, type Seat } from '../../src/generated/prisma/client.js';
 import { SeatsService } from '../../src/seats/seats.service.js';
 import { startApp } from '../support/app.js';
-import { type Caller, createCaller } from '../support/booking.js';
+import {
+  type Caller,
+  createCaller,
+  expectNothingHeld,
+  seatMapStatuses,
+  sendOrder,
+  storedOrders,
+} from '../support/booking.js';
 import { startDatabase, TEST_USER_ID, type TestDatabase } from '../support/database.js';
 import { createEvent } from '../support/events.js';
 import { expectWaitingForLock } from '../support/locks.js';
@@ -18,7 +25,6 @@ import { expectProblem } from '../support/problem.js';
 import { createSeatedSection, createStandingSection } from '../support/seats.js';
 
 type CustomerOrder = components['schemas']['CustomerOrder'];
-type SeatMap = components['schemas']['SeatMap'];
 
 const UNKNOWN_ID = '6f1f0c5e-0b1c-4c55-9b6e-2f3d1f0a7c11';
 const FORBIDDEN = { status: 403, code: 'FORBIDDEN' };
@@ -63,10 +69,7 @@ describe('POST /orders (US-26)', () => {
   });
 
   async function send(body: object, accessToken?: string): Promise<Response> {
-    const call = request(app.getHttpServer()).post('/orders').send(body);
-    const response = await (accessToken === undefined
-      ? call
-      : call.auth(accessToken, { type: 'bearer' }));
+    const response = await sendOrder(app, body, accessToken);
     if (response.status === 201) {
       grantedOrders.push(response.body as CustomerOrder);
     }
@@ -105,25 +108,8 @@ describe('POST /orders (US-26)', () => {
     return order;
   }
 
-  async function statusesInSeatMap(eventId: string): Promise<(string | undefined)[]> {
-    const response = await request(app.getHttpServer()).get(`/events/${eventId}/seats`).expect(200);
-    const { sections } = response.body as SeatMap;
-    return sections.flatMap(({ seats = [] }) => seats.map(({ status }) => status));
-  }
-
-  async function storedOrders(eventId: string): Promise<Order[]> {
-    return prisma.order.findMany({ where: { eventId }, include: { seats: true } });
-  }
-
   async function storedSeats(eventId: string): Promise<Seat[]> {
     return prisma.seat.findMany({ where: { section: { eventId } }, orderBy: { number: 'asc' } });
-  }
-
-  async function expectNothingHeld(eventId: string): Promise<void> {
-    await expect(storedOrders(eventId)).resolves.toEqual([]);
-    await expect(
-      prisma.seat.count({ where: { section: { eventId }, status: 'held' } }),
-    ).resolves.toBe(0);
   }
 
   it('AC-26.2: of 100 customers who ask for one seat at the same moment, exactly one gets it', async () => {
@@ -151,10 +137,10 @@ describe('POST /orders (US-26)', () => {
     for (const refusal of refusals) {
       expectProblem(refusal, SEAT_UNAVAILABLE);
     }
-    await expect(storedOrders(eventId)).resolves.toMatchObject([
+    await expect(storedOrders(prisma, eventId)).resolves.toMatchObject([
       { customerId: winners[0]?.userId, seats: [{ seatId: seat.id }] },
     ]);
-    await expect(statusesInSeatMap(eventId)).resolves.toEqual(['held', 'available']);
+    await expect(seatMapStatuses(app, eventId)).resolves.toEqual(['held', 'available']);
   });
 
   it('AC-26.1: holds a free seat in an order that belongs to the caller', async () => {
@@ -185,7 +171,7 @@ describe('POST /orders (US-26)', () => {
       updatedAt: expect.any(Date) as Date,
       updatedBy: ana.userId,
     };
-    await expect(storedOrders(eventId)).resolves.toEqual([
+    await expect(storedOrders(prisma, eventId)).resolves.toEqual([
       {
         ...byAna,
         id,
@@ -215,7 +201,7 @@ describe('POST /orders (US-26)', () => {
       second,
     ]);
     expect(Math.abs(Date.now() - Date.parse(createdAt))).toBeLessThan(60_000);
-    await expect(statusesInSeatMap(eventId)).resolves.toEqual(['held', 'available']);
+    await expect(seatMapStatuses(app, eventId)).resolves.toEqual(['held', 'available']);
   });
 
   it('AC-26.1: stores the time of the order in whole milliseconds, exactly as in the answer', async () => {
@@ -251,7 +237,7 @@ describe('POST /orders (US-26)', () => {
         .hold(tx, { eventId, seatIds: [first.id], customerId: TEST_USER_ID });
 
       expect((await hold(second, ana)).status).toBe(201);
-      await expect(statusesInSeatMap(eventId)).resolves.toEqual(['available', 'held']);
+      await expect(seatMapStatuses(app, eventId)).resolves.toEqual(['available', 'held']);
       throw new Error('the other hold is given up');
     });
 
@@ -261,15 +247,15 @@ describe('POST /orders (US-26)', () => {
   it('AC-26.3: refuses a held seat to everyone, also to the customer who holds it', async () => {
     const { eventId, first: seat } = await createEventWithTwoSeats();
     await hold(seat, ana);
-    const before = await storedOrders(eventId);
+    const before = await storedOrders(prisma, eventId);
 
     for (const customer of [ana, await createCaller(app)]) {
       expectProblem(await hold(seat, customer), SEAT_UNAVAILABLE);
     }
 
     expect(before).toHaveLength(1);
-    await expect(storedOrders(eventId)).resolves.toEqual(before);
-    await expect(statusesInSeatMap(eventId)).resolves.toEqual(['held', 'available']);
+    await expect(storedOrders(prisma, eventId)).resolves.toEqual(before);
+    await expect(seatMapStatuses(app, eventId)).resolves.toEqual(['held', 'available']);
   });
 
   it('AC-26.3: the database refuses a second order for a seat until the first gives it back', async () => {
@@ -291,8 +277,8 @@ describe('POST /orders (US-26)', () => {
 
     expectProblem(await hold(seat, ana), INTERNAL_ERROR);
 
-    await expect(storedOrders(eventId)).resolves.toMatchObject([{ id }]);
-    await expect(statusesInSeatMap(eventId)).resolves.toEqual(['available', 'available']);
+    await expect(storedOrders(prisma, eventId)).resolves.toMatchObject([{ id }]);
+    await expect(seatMapStatuses(app, eventId)).resolves.toEqual(['available', 'available']);
   });
 
   it('AC-26.4: answers in the same way for everything that the customer cannot find', async () => {
@@ -313,7 +299,7 @@ describe('POST /orders (US-26)', () => {
 
     expect(problems).toEqual(Array(4).fill(problems[0]));
     for (const { eventId } of [published, other, draft]) {
-      await expectNothingHeld(eventId);
+      await expectNothingHeld(prisma, eventId);
     }
   });
 
@@ -326,7 +312,7 @@ describe('POST /orders (US-26)', () => {
       for (const body of [{ eventId, seatIds: [seat.id] }, {}]) {
         expectProblem(await send(body, accessToken), FORBIDDEN);
       }
-      await expectNothingHeld(eventId);
+      await expectNothingHeld(prisma, eventId);
     },
   );
 
@@ -336,11 +322,11 @@ describe('POST /orders (US-26)', () => {
     for (const accessToken of [undefined, `${ana.accessToken}x`]) {
       expectProblem(await send({ eventId, seatIds: [seat.id] }, accessToken), UNAUTHORIZED);
     }
-    await expectNothingHeld(eventId);
+    await expectNothingHeld(prisma, eventId);
   });
 
   it('AC-26.6: names every invalid field and repeats no value', async () => {
-    const { eventId, first, second } = await createEventWithTwoSeats();
+    const { eventId, first } = await createEventWithTwoSeats();
     const seatIds = [first.id];
 
     for (const [body, expected] of [
@@ -350,8 +336,7 @@ describe('POST /orders (US-26)', () => {
         { 'eventId': 'must be a valid ID', 'seatIds.0': 'must be a valid ID' },
       ],
       [{ eventId, seatIds: first.id }, { seatIds: 'must be a list' }],
-      [{ eventId, seatIds: [] }, { seatIds: 'must name exactly one seat' }],
-      [{ eventId, seatIds: [first.id, second.id] }, { seatIds: 'must name exactly one seat' }],
+      [{ eventId, seatIds: [] }, { seatIds: 'must name at least one seat' }],
       [{ eventId, seatIds, customerId: UNKNOWN_ID }, { customerId: 'is not allowed' }],
     ] as const) {
       const response = await send(body, ana.accessToken);
@@ -364,7 +349,7 @@ describe('POST /orders (US-26)', () => {
         expect(response.text).not.toContain(value);
       }
     }
-    await expectNothingHeld(eventId);
+    await expectNothingHeld(prisma, eventId);
   });
 
   it('AC-26.6: refuses an event sold by section, whatever seat is named', async () => {
@@ -379,7 +364,7 @@ describe('POST /orders (US-26)', () => {
         { field: 'seatIds', message: 'must not be used for an event that is sold by section' },
       ]);
     }
-    await expectNothingHeld(eventId);
+    await expectNothingHeld(prisma, eventId);
   });
 
   // Keep this test last: it looks for what the refused requests of all tests above it left behind.

@@ -14,7 +14,7 @@ import {
 import { canChangeSeatStatus } from './seat-status.js';
 import { type HeldSeat, type SeatSelection, SeatsRepository } from './seats.repository.js';
 
-interface SeatHold extends SeatSelection {
+export interface SeatHold extends SeatSelection {
   customerId: string;
 }
 

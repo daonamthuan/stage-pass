@@ -58,26 +58,26 @@ A3 is free, but nobody can hold it any more: 409 with `"code":"EVENT_ALREADY_STA
 '{"eventId":"00000000-0000-4000-8000-000000000281","seatIds":["00000000-0000-4000-a000-000000000283"]}' | curl.exe -i -H "Content-Type: application/json" -H "Authorization: Bearer $($login.accessToken)" --data "@-" http://localhost:3000/orders
 ```
 
-- [ ] TASK-028 Hold several seats at once, or none, in `apps/api/src/booking/` and `apps/api/src/seats/`
+- [x] TASK-028 Hold several seats at once, or none, in `apps/api/src/booking/` and `apps/api/src/seats/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) changes in `POST /orders`, `CreateOrderRequest` and `CustomerOrder`; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) changes in `POST /orders`, `CreateOrderRequest` and `CustomerOrder`; then generate and build the types
 
   Tests, the one for the lock order first. It has to fail while `ORDER BY seats.id` is missing (plan, "Tests"):
-  - [ ] `apps/api/test/support/booking.ts`: the helpers that both files need, taken out of `hold-seat.int-spec.ts`
-  - [ ] `apps/api/test/booking/hold-several-seats.int-spec.ts`: AC-28.1 to AC-28.6, SC-001 and SC-003, as the plan lists them
-  - [ ] `apps/api/test/booking/hold-seat.int-spec.ts`: remove the row of AC-26.6 that refuses two seats, and use the new text for an empty list (spec, "What this replaces")
+  - [x] `apps/api/test/support/booking.ts`: the helpers that both files need, taken out of `hold-seat.int-spec.ts`
+  - [x] `apps/api/test/booking/hold-several-seats.int-spec.ts`: AC-28.1 to AC-28.6, SC-001 and SC-003, as the plan lists them
+  - [x] `apps/api/test/booking/hold-seat.int-spec.ts`: remove the row of AC-26.6 that refuses two seats, and use the new text for an empty list (spec, "What this replaces")
 
   Then build:
-  - [ ] `apps/api/src/common/validation/validation-messages.ts` and `apps/api/src/common/errors/error-messages.ts`: the texts for no seat, too many, one twice and an event that has started (FR-005, FR-009)
-  - [ ] `apps/api/src/booking/orders.schemas.ts`: 1 to 10 seats, none twice, whatever the case of the ID (FR-001, FR-005)
-  - [ ] `apps/api/src/seats/seats.repository.ts`: the locking query inside a `WITH`, with the order of the seat map around it (FR-003, FR-004, FR-007; plan, "The lock")
-  - [ ] `apps/api/src/booking/orders.repository.ts`: `hasPassed`, on the clock of the database (FR-006; plan, "The start of the event")
-  - [ ] `apps/api/src/booking/orders.service.ts`: the limit of the event, both checks of the start, and the log line after the commit (FR-001, FR-002, FR-006, FR-008)
+  - [x] `apps/api/src/common/validation/validation-messages.ts` and `apps/api/src/common/errors/error-messages.ts`: the texts for no seat, too many, one twice and an event that has started (FR-005, FR-009)
+  - [x] `apps/api/src/booking/orders.schemas.ts`: 1 to 10 seats, none twice, whatever the case of the ID (FR-001, FR-005)
+  - [x] `apps/api/src/seats/seats.repository.ts`: the locking query inside a `WITH`, with the order of the seat map around it (FR-003, FR-004, FR-007; plan, "The lock")
+  - [x] `apps/api/src/booking/orders.repository.ts`: `hasPassed`, on the clock of the database (FR-006; plan, "The start of the event")
+  - [x] `apps/api/src/booking/orders.service.ts`: the limit of the event, both checks of the start, and the log line after the commit (FR-001, FR-002, FR-006, FR-008)
 
   Finish:
-  - [ ] Measure SC-002 on the running API, also for 100 requests for one seat, and put the results into the pull request
-  - [ ] `README.md`: the status line says that customers can hold several seats at once
-  - [ ] `docs/tasks.md`: set TASK-028 to `done`
-  - [ ] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
-  - [ ] Do "Check it yourself" by hand
+  - [x] Measure SC-002 on the running API, also for 100 requests for one seat, and put the results into the pull request
+  - [x] `README.md`: the status line says that customers can hold several seats at once
+  - [x] `docs/tasks.md`: set TASK-028 to `done`
+  - [x] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
+  - [x] Do "Check it yourself" by hand

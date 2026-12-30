@@ -8,7 +8,10 @@ export const VALIDATION_MESSAGES = {
   postgresUrl: 'must be a postgresql:// URL with a host',
   plainTextLine: 'must be one line of plain text',
   inFuture: 'must be in the future',
-  oneSeat: 'must name exactly one seat',
+  atLeastOneSeat: 'must name at least one seat',
+  atMostSeats: (limit: number): string =>
+    `must not name more seats than the limit of ${String(limit)}`,
+  noSeatTwice: 'must not name a seat twice',
   notSoldBySeat: 'must not be used for an event that is sold by section',
   notAfterYear: (year: number): string => `must not be later than the year ${String(year)}`,
   requiredWith: (variable: string): string => `is required when ${variable} is set`,
