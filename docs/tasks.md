@@ -61,7 +61,7 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-027 | Publish an event | story | 1 | [027](../specs/027-publish-event/spec.md) | 025 | p1 | done |
 | TASK-028 | Hold several seats at once, or none | story | 1 | [028](../specs/028-hold-several-seats/spec.md) | 026 | p1 | done |
 | TASK-029 | Add a section of seats with a price | story | 1 | to write | 024, 027 | p1 | to do |
-| TASK-030 | See my orders | story | 1 | to write | 026 | p2 | to do |
+| TASK-030 | See my orders | story | 1 | [030](../specs/030-see-my-orders/spec.md) | 026, 028 | p2 | to do |
 | TASK-031 | Draw the layout of an event | story | 1 | to write | 029 | p2 | to do |
 | TASK-032 | Cancel an order and free its seats | story | 1 | to write | 026 | p2 | to do |
 | TASK-033 | Prove from the outside that one of 100 requests wins | story | 1 | to write | 011, 026, 027, 029 | p2 | to do |
