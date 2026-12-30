@@ -147,7 +147,7 @@ Publishing a published event changes nothing and returns it. A draft may be publ
 
 1. Check that the event is published and has not started.
 2. Open a transaction and lock the seats: `SELECT … FROM seats JOIN sections … WHERE seats.id IN (…) ORDER BY seats.id FOR UPDATE OF seats`.
-3. Then check what came back. If a seat does not exist in this event (`404`) or is not `available` (`409`), roll back. Nothing is stored and no seat is held.
+3. Then check what came back. If a seat does not exist in this event (`404`) or is not `available` (`409`), roll back. Nothing is stored and no seat is held. If a seat is taken and the event has started by now, the answer is that of step 5.
 4. Set the seats to `held`, and insert the order and its seats.
 5. Check the start time once more, then commit. If the event has started by now, roll back and answer `409 EVENT_ALREADY_STARTED`.
 
