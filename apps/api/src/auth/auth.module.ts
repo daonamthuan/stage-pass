@@ -11,6 +11,7 @@ import { AccessTokenGuard } from './access-token.guard.js';
 import { AuthController } from './auth.controller.js';
 import { InitialAdminSeeder } from './initial-admin.seeder.js';
 import { LoginService } from './login.service.js';
+import { LogoutService } from './logout.service.js';
 import { PasswordHasher } from './password-hasher.js';
 import { RefreshService } from './refresh.service.js';
 import { RegistrationService } from './registration.service.js';
@@ -34,6 +35,7 @@ import { AccessTokenService } from './tokens/access-token.service.js';
     RegistrationService,
     LoginService,
     RefreshService,
+    LogoutService,
     SessionsRepository,
     AccessTokenService,
     InitialAdminSeeder,

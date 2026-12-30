@@ -222,6 +222,36 @@ paths:
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
+  /auth/logout:
+    post:
+      operationId: logOut
+      summary: Log out
+      description: >-
+        Ends the session that the refresh token belongs to, also if the token was used before. No
+        refresh token of this session works afterwards. Other sessions of the account go on. An
+        access token that was issued already works until it expires, at most 15 minutes, so a
+        client forgets it. The answer is the same if there was no session to end, so a client can
+        repeat the request (AC-41.1 to AC-41.6).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '204':
+          description: No session goes on with this refresh token.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
   /users/me:
     get:
       operationId: getCurrentUser
@@ -773,6 +803,18 @@ components:
           description: >-
             The refresh token of the last login or refresh. A text that is no refresh token gets
             the 401 of one that does not work. Never logged.
+    LogoutRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: >-
+            Any refresh token of the session, normally the newest one. A text that is no refresh
+            token gets the same 204. Never logged.
     TokenPair:
       type: object
       additionalProperties: false

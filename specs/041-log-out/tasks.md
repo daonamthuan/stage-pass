@@ -40,26 +40,26 @@ The laptop still can: 200 with new tokens.
 @{ refreshToken = $laptop.refreshToken } | ConvertTo-Json -Compress | curl.exe -i -H "Content-Type: application/json" --data "@-" http://localhost:3000/auth/refresh
 ```
 
-- [ ] TASK-041 Log out, in `apps/api/src/auth/`
+- [x] TASK-041 Log out, in `apps/api/src/auth/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) adds, `POST /auth/logout` and `LogoutRequest`; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) adds, `POST /auth/logout` and `LogoutRequest`; then generate and build the types
 
   Tests (take them from `feature/002-impl` where they exist, and replace the old codes):
-  - [ ] `apps/api/test/support/accounts.ts`: log out with a token
-  - [ ] `apps/api/test/auth/logout.int-spec.ts`: AC-41.1 to AC-41.6 and SC-002, as the plan lists them, on a database whose default is `REPEATABLE READ`; the search of the log is its last test (FR-007)
-  - [ ] `apps/api/test/auth/public-operations.int-spec.ts`: AC-41.1, `POST /auth/logout` in the approved list (FR-002)
-  - [ ] `apps/api/test/auth/security-events-log-level.int-spec.ts`: AC-41.6 at `LOG_LEVEL=fatal`
-  - [ ] `apps/api/src/auth/auth.schemas.spec.ts`: AC-41.4 at the exact limits of the contract
+  - [x] `apps/api/test/support/accounts.ts`: log out with a token
+  - [x] `apps/api/test/auth/logout.int-spec.ts`: AC-41.1 to AC-41.6 and SC-002, as the plan lists them, on a database whose default is `REPEATABLE READ`; the search of the log is its last test (FR-007)
+  - [x] `apps/api/test/auth/public-operations.int-spec.ts`: AC-41.1, `POST /auth/logout` in the approved list (FR-002)
+  - [x] `apps/api/test/auth/security-events-log-level.int-spec.ts`: AC-41.6 at `LOG_LEVEL=fatal`
+  - [x] `apps/api/src/auth/auth.schemas.spec.ts`: AC-41.4 at the exact limits of the contract
 
   Then build:
-  - [ ] `apps/api/src/common/security-events/security-event.logger.ts`: `loggedOut` (FR-006; plan, "The security event")
-  - [ ] `apps/api/src/auth/sessions/sessions.repository.ts`: `endByToken`, and one function that ends a session for it and for the second use of a refresh token (FR-001, FR-003, FR-005; plan, "From a refresh token to an ended session")
-  - [ ] `apps/api/src/auth/logout.service.ts`: the event, only if a session ended (FR-004, FR-006)
-  - [ ] `apps/api/src/auth/auth.schemas.ts`, `auth.controller.ts` and `auth.module.ts`: the public operation with its 204 (FR-002, FR-004)
+  - [x] `apps/api/src/common/security-events/security-event.logger.ts`: `loggedOut` (FR-006; plan, "The security event")
+  - [x] `apps/api/src/auth/sessions/sessions.repository.ts`: `endByToken`, and one function that ends a session for it and for the second use of a refresh token (FR-001, FR-003, FR-005; plan, "From a refresh token to an ended session")
+  - [x] `apps/api/src/auth/logout.service.ts`: the event, only if a session ended (FR-004, FR-006)
+  - [x] `apps/api/src/auth/auth.schemas.ts`, `auth.controller.ts` and `auth.module.ts`: the public operation with its 204 (FR-002, FR-004)
 
   Finish:
-  - [ ] `README.md`: how to log out, logging out among the operations without an access token, and the status line (SC-001)
-  - [ ] `docs/tasks.md`: set TASK-041 to `done`
-  - [ ] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
-  - [ ] Do "Check it yourself" by hand
+  - [x] `README.md`: how to log out, logging out among the operations without an access token, and the status line (SC-001)
+  - [x] `docs/tasks.md`: set TASK-041 to `done`
+  - [x] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
+  - [x] Do "Check it yourself" by hand

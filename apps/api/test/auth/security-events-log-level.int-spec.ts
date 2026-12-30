@@ -3,7 +3,7 @@ import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import request, { type Response } from 'supertest';
 
-import { logInWithRole, refresh, registerAndLogIn } from '../support/accounts.js';
+import { logInWithRole, logOut, refresh, registerAndLogIn } from '../support/accounts.js';
 import { startApp } from '../support/app.js';
 import { startDatabase, type TestDatabase } from '../support/database.js';
 import type { LogCapture } from '../support/log-capture.js';
@@ -75,6 +75,19 @@ describe('security events at LOG_LEVEL=fatal (US-08, US-10, US-12)', () => {
 
     expect(logs.securityEventsOf(response)).toMatchObject([
       { event: 'auth.refresh.reuse_detected', userId: account.id },
+    ]);
+  });
+
+  it('AC-41.6: logging out is still written, with its correlation ID', async () => {
+    const { account, refreshToken } = await registerAndLogIn(app, {
+      ...CREDENTIALS,
+      email: 'dung@example.com',
+    });
+
+    const response = await logOut(app, refreshToken);
+
+    expect(logs.securityEventsOf(response)).toMatchObject([
+      { event: 'auth.logout.succeeded', userId: account.id },
     ]);
   });
 });

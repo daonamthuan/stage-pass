@@ -1,18 +1,26 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../../database/prisma.service.js';
-import type { Role, Session } from '../../generated/prisma/client.js';
+import type { Prisma, Role, Session } from '../../generated/prisma/client.js';
 import { digestRefreshToken, generateRefreshToken } from './refresh-token.js';
 
 const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** With `REPEATABLE READ`, a second use at the same time gets a 500 and the session stays open. */
-const REFRESH_ISOLATION = { isolationLevel: 'ReadCommitted' } as const;
+/**
+ * With `REPEATABLE READ`, requests for one session at the same time get a 500, and after a second
+ * use the session stays open.
+ */
+const SESSION_ISOLATION = { isolationLevel: 'ReadCommitted' } as const;
 
 export interface StartedSession {
   sessionId: string;
   expiresAt: Date;
   refreshToken: string;
+}
+
+export interface EndedSession {
+  userId: string;
+  sessionId: string;
 }
 
 export enum RefreshOutcome {
@@ -23,7 +31,7 @@ export enum RefreshOutcome {
 
 export type RefreshResult =
   | { outcome: RefreshOutcome.Refreshed; userId: string; role: Role; session: StartedSession }
-  | { outcome: RefreshOutcome.SessionEnded; userId: string; sessionId: string }
+  | ({ outcome: RefreshOutcome.SessionEnded } & EndedSession)
   | { outcome: RefreshOutcome.Refused };
 
 function isOpen({ revokedAt, expiresAt }: Session, now: Date): boolean {
@@ -75,13 +83,9 @@ export class SessionsRepository {
         data: { usedAt: now, updatedBy: userId },
       });
       if (marked === 0) {
-        const { count: ended } = await tx.session.updateMany({
-          where: { id: sessionId, revokedAt: null },
-          data: { revokedAt: now, updatedBy: userId },
-        });
-        return ended === 0
-          ? { outcome: RefreshOutcome.Refused }
-          : { outcome: RefreshOutcome.SessionEnded, userId, sessionId };
+        return (await this.end(tx, found.session, now))
+          ? { outcome: RefreshOutcome.SessionEnded, userId, sessionId }
+          : { outcome: RefreshOutcome.Refused };
       }
       const refreshToken = generateRefreshToken();
       await tx.refreshToken.create({
@@ -94,6 +98,36 @@ export class SessionsRepository {
       });
       const session = { sessionId, expiresAt, refreshToken };
       return { outcome: RefreshOutcome.Refreshed, userId, role: user.role, session };
-    }, REFRESH_ISOLATION);
+    }, SESSION_ISOLATION);
+  }
+
+  async endByToken(sentToken: string): Promise<EndedSession | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const found = await tx.refreshToken.findUnique({
+        where: { tokenDigest: digestRefreshToken(sentToken) },
+        include: { session: true },
+      });
+      if (found === null || !isOpen(found.session, now)) {
+        return null;
+      }
+      const hasEnded = await this.end(tx, found.session, now);
+      if (!hasEnded) {
+        return null;
+      }
+      return { userId: found.session.userId, sessionId: found.session.id };
+    }, SESSION_ISOLATION);
+  }
+
+  private async end(
+    tx: Prisma.TransactionClient,
+    { id, userId }: Session,
+    now: Date,
+  ): Promise<boolean> {
+    const { count } = await tx.session.updateMany({
+      where: { id, revokedAt: null },
+      data: { revokedAt: now, updatedBy: userId },
+    });
+    return count > 0;
   }
 }

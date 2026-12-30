@@ -16,6 +16,11 @@ export interface RefreshTokenReused {
   sessionId: string;
 }
 
+export interface LoggedOut {
+  userId: string;
+  sessionId: string;
+}
+
 export interface RoleChanged {
   adminId: string;
   userId: string;
@@ -48,6 +53,13 @@ export class SecurityEventLogger {
     this.write(
       { event: 'auth.refresh.reuse_detected', outcome: 'failure', userId, sessionId },
       'Refresh token used twice, session ended',
+    );
+  }
+
+  loggedOut({ userId, sessionId }: LoggedOut): void {
+    this.write(
+      { event: 'auth.logout.succeeded', outcome: 'success', userId, sessionId },
+      'Logged out',
     );
   }
 
