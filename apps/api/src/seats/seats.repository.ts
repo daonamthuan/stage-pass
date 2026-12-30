@@ -73,18 +73,25 @@ export class SeatsRepository {
     { eventId, seatIds }: SeatSelection,
   ): Promise<LockedSeat[]> {
     return tx.$queryRaw<LockedSeat[]>`
-      SELECT
-        seats.id,
-        seats.row,
-        seats.number,
-        seats.status,
-        sections.name AS "sectionName",
-        sections.price
-      FROM seats
-      JOIN sections ON sections.id = seats.section_id
-      WHERE seats.id = ANY(${seatIds}::uuid[]) AND sections.event_id = ${eventId}::uuid
-      ORDER BY seats.id
-      FOR UPDATE OF seats`;
+      WITH locked AS (
+        SELECT
+          seats.id,
+          seats.row,
+          seats.row_position,
+          seats.number,
+          seats.status,
+          sections.name,
+          sections.price
+        FROM seats
+        JOIN sections ON sections.id = seats.section_id
+        WHERE seats.id = ANY(${seatIds}::uuid[]) AND sections.event_id = ${eventId}::uuid
+        -- Order of the locks, against deadlocks. The outer one only sorts the answer.
+        ORDER BY seats.id
+        FOR UPDATE OF seats
+      )
+      SELECT id, row, number, status, name AS "sectionName", price
+      FROM locked
+      ORDER BY name, row_position, number`;
   }
 
   async setStatus(

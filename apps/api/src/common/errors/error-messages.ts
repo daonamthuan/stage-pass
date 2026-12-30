@@ -10,5 +10,6 @@ export const ERROR_MESSAGES = {
   invalidRefreshToken: 'The refresh token is not valid.',
   emailAlreadyRegistered: 'An account with this email already exists.',
   lastAdmin: 'The only admin must stay an admin.',
-  seatUnavailable: 'The seat is not available.',
+  seatUnavailable: 'At least one seat is not available.',
+  eventAlreadyStarted: 'The event has already started.',
 };

@@ -507,14 +507,17 @@ paths:
   /orders:
     post:
       operationId: createOrder
-      summary: Hold a seat
+      summary: Hold seats
       description: >-
-        Only for customers. Creates an order that holds one seat of a published event sold
-        `by_seat`. If several requests want the same seat, exactly one gets it. The others get a
-        409, also when the seat is in an order of the caller, so a repeated request does not hold
-        it twice. An event sold `by_section` gets a 400 for `seatIds`. A draft does not exist for
-        anyone, and a seat of another event does not exist in this one (AC-26.1 to AC-26.6). The
-        answer has no end time, because holds do not end by themselves yet.
+        Only for customers. Creates an order that holds every seat in the request, or none of them.
+        The seats belong to one published event sold `by_seat`, and there are at most as many as
+        its `maxSeatsPerOrder`. If several requests want the same seat, at most one gets it. A
+        request with a taken seat gets a 409, also when the seat is in an order of the caller, so
+        a repeated request does not hold it twice. More seats than the event allows, a seat that is named twice, and
+        an event sold `by_section` get a 400 for `seatIds`. Once the event has started, nobody can
+        hold a seat. A draft does not exist for anyone, and a seat of another event does not exist
+        in this one (AC-26.1 to AC-26.6, AC-28.1 to AC-28.6). The answer has no end time, because
+        holds do not end by themselves yet.
       tags: [orders]
       requestBody:
         required: true
@@ -524,10 +527,12 @@ paths:
               $ref: '#/components/schemas/CreateOrderRequest'
             example:
               eventId: 6f1f0c5e-0b1c-4c55-9b6e-2f3d1f0a7c11
-              seatIds: [0d9a3a52-7a41-4f0b-8a55-0a4f3f1f9d22]
+              seatIds:
+                - 0d9a3a52-7a41-4f0b-8a55-0a4f3f1f9d22
+                - 3b1c7f0e-52d6-4a8b-9c41-7e0f6a2d5b13
       responses:
         '201':
-          description: The order holds the seat.
+          description: The order holds all the seats.
           headers:
             X-Correlation-Id:
               $ref: '#/components/headers/XCorrelationId'
@@ -545,8 +550,9 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           description: >-
-            The seat is taken, and nothing was held. Clients load the seat map again. Code
-            SEAT_UNAVAILABLE.
+            Nothing was held. SEAT_UNAVAILABLE: at least one seat is taken. The answer does not say
+            which, so clients load the seat map again. EVENT_ALREADY_STARTED: the event has begun,
+            and its seats are no longer sold.
           headers:
             X-Correlation-Id:
               $ref: '#/components/headers/XCorrelationId'
@@ -1036,8 +1042,11 @@ components:
         seatIds:
           type: array
           minItems: 1
-          maxItems: 1
-          description: Seats of this event, from its seat map. Exactly one for now.
+          maxItems: 10
+          uniqueItems: true
+          description: >-
+            Seats of this event, from its seat map. At most as many as the `maxSeatsPerOrder` of
+            the event. An ID in upper case names the same seat as in lower case.
           items:
             type: string
             format: uuid
@@ -1069,6 +1078,9 @@ components:
           type: array
           minItems: 1
           maxItems: 10
+          description: >-
+            In the order of the seat map: by the name of the section, then from the front row on,
+            then by number.
           items:
             $ref: '#/components/schemas/CustomerOrderSeat'
     CustomerOrderSeat:
