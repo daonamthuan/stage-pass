@@ -7,7 +7,7 @@ import { VALIDATION_MESSAGES } from '../common/validation/validation-messages.js
 import { PrismaService } from '../database/prisma.service.js';
 import { EventsService } from '../events/events.service.js';
 import type { PublishedEvent } from '../events/published-event.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { type Prisma, SellingMode } from '../generated/prisma/client.js';
 import type { HeldSeat } from '../seats/seats.repository.js';
 import { type SeatHold, SeatsService } from '../seats/seats.service.js';
 import { type CustomerOrder, toCustomerOrder } from './customer-order.js';
@@ -24,7 +24,7 @@ function assertSeatsAllowed(
   { sellingMode, maxSeatsPerOrder }: PublishedEvent,
   seatIds: string[],
 ): void {
-  if (sellingMode !== 'by_seat') {
+  if (sellingMode !== SellingMode.by_seat) {
     throw new BadRequestException([
       { field: 'seatIds', message: VALIDATION_MESSAGES.notSoldBySeat },
     ]);
@@ -40,20 +40,20 @@ function assertSeatsAllowed(
 export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly events: EventsService,
-    private readonly seats: SeatsService,
-    private readonly orders: OrdersRepository,
+    private readonly eventsService: EventsService,
+    private readonly seatsService: SeatsService,
+    private readonly ordersRepo: OrdersRepository,
     private readonly logger: PinoLogger,
   ) {}
 
   async hold(customerId: string, { eventId, seatIds }: CreateOrderRequest): Promise<CustomerOrder> {
-    const event = await this.events.getPublished(eventId);
+    const event = await this.eventsService.getPublished(eventId);
     assertSeatsAllowed(event, seatIds);
     await this.assertNotStarted(this.prisma, event);
     // Use only `tx` in here: when 10 holds each wait for one more connection, all of them fail.
     const held = await this.prisma.$transaction(async (tx) => {
       const seats = await this.holdSeats(tx, event, { eventId, seatIds, customerId });
-      const order = await this.orders.createHeld(tx, { customerId, eventId, seats });
+      const order = await this.ordersRepo.createHeld(tx, { customerId, eventId, seats });
       // The event may have started while waiting for the seat.
       await this.assertNotStarted(tx, event);
       return toCustomerOrder(order, seats);
@@ -72,7 +72,7 @@ export class OrdersService {
     hold: SeatHold,
   ): Promise<HeldSeat[]> {
     try {
-      return await this.seats.hold(tx, hold);
+      return await this.seatsService.hold(tx, hold);
     } catch (error) {
       if (error instanceof ConflictException) {
         await this.assertNotStarted(tx, event);
@@ -85,7 +85,7 @@ export class OrdersService {
     client: Prisma.TransactionClient,
     { startsAt }: PublishedEvent,
   ): Promise<void> {
-    if (await this.orders.hasPassed(client, startsAt)) {
+    if (await this.ordersRepo.hasPassed(client, startsAt)) {
       throw new ConflictException(ERROR_MESSAGES.eventAlreadyStarted, 'EVENT_ALREADY_STARTED');
     }
   }

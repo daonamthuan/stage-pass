@@ -8,13 +8,13 @@ import { SeatsService } from './seats.service.js';
 
 @Controller('events/:eventId/seats')
 export class SeatsController {
-  constructor(private readonly seats: SeatsService) {}
+  constructor(private readonly seatsService: SeatsService) {}
 
   @Public()
   @Get()
   async getSeatMap(
     @Param(new ZodValidationPipe(SeatMapParamsSchema)) { eventId }: SeatMapParams,
   ): Promise<SeatMap> {
-    return this.seats.getSeatMap(eventId);
+    return this.seatsService.getSeatMap(eventId);
   }
 }

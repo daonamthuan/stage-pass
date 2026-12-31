@@ -12,7 +12,7 @@ const BEARER_CREDENTIALS = /^Bearer +(\S+)$/i;
 export class AccessTokenGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly accessTokens: AccessTokenService,
+    private readonly accessTokenService: AccessTokenService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -21,7 +21,7 @@ export class AccessTokenGuard implements CanActivate {
     }
     const request = context.switchToHttp().getRequest<MaybeAuthenticatedRequest>();
     const token = BEARER_CREDENTIALS.exec(request.headers.authorization ?? '')?.[1];
-    const user = token === undefined ? undefined : await this.accessTokens.verify(token);
+    const user = token === undefined ? undefined : await this.accessTokenService.verify(token);
     if (user === undefined) {
       throw new UnauthorizedException();
     }

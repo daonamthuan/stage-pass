@@ -1,7 +1,7 @@
-import type { SeatStatus } from '../generated/prisma/client.js';
+import { SeatStatus } from '../generated/prisma/client.js';
 
 const NEXT_STATUSES: Record<SeatStatus, readonly SeatStatus[]> = {
-  available: ['held'],
+  available: [SeatStatus.held],
   held: [],
 };
 

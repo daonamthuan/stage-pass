@@ -1,7 +1,7 @@
-import type { EventStatus } from '../generated/prisma/client.js';
+import { EventStatus } from '../generated/prisma/client.js';
 
 const ALLOWED_CHANGES: Record<EventStatus, readonly EventStatus[]> = {
-  draft: ['published'],
+  draft: [EventStatus.published],
   published: [],
 };
 

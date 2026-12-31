@@ -19,12 +19,12 @@ export class LivenessController {
 
 @Controller('health')
 export class ReadinessController {
-  constructor(private readonly database: DatabaseHealthIndicator) {}
+  constructor(private readonly databaseHealthIndicator: DatabaseHealthIndicator) {}
 
   @Public()
   @Get('ready')
   async ready(@Res({ passthrough: true }) response: Response): Promise<ReadinessResponse> {
-    const database = await this.database.check();
+    const database = await this.databaseHealthIndicator.check();
     if (database.status === 'up') {
       return { status: 'ready', checks: { database } };
     }

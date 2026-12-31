@@ -22,10 +22,10 @@ import type { TokenPair } from './tokens/token-pair.js';
 @Controller('auth')
 export class AuthController {
   constructor(
-    private readonly registration: RegistrationService,
-    private readonly login: LoginService,
-    private readonly refresh: RefreshService,
-    private readonly logout: LogoutService,
+    private readonly registrationService: RegistrationService,
+    private readonly loginService: LoginService,
+    private readonly refreshService: RefreshService,
+    private readonly logoutService: LogoutService,
   ) {}
 
   @Public()
@@ -33,7 +33,7 @@ export class AuthController {
   async register(
     @Body(new ZodValidationPipe(RegisterRequestSchema)) body: RegisterRequest,
   ): Promise<UserAccount> {
-    return this.registration.register(body);
+    return this.registrationService.register(body);
   }
 
   @Public()
@@ -43,7 +43,7 @@ export class AuthController {
   async logIn(
     @Body(new ZodValidationPipe(LoginRequestSchema)) body: LoginRequest,
   ): Promise<TokenPair> {
-    return this.login.logIn(body);
+    return this.loginService.logIn(body);
   }
 
   @Public()
@@ -53,7 +53,7 @@ export class AuthController {
   async refreshTokens(
     @Body(new ZodValidationPipe(RefreshRequestSchema)) body: RefreshRequest,
   ): Promise<TokenPair> {
-    return this.refresh.refreshTokens(body);
+    return this.refreshService.refreshTokens(body);
   }
 
   @Public()
@@ -62,6 +62,6 @@ export class AuthController {
   async logOut(
     @Body(new ZodValidationPipe(LogoutRequestSchema)) body: LogoutRequest,
   ): Promise<void> {
-    await this.logout.logOut(body);
+    await this.logoutService.logOut(body);
   }
 }
