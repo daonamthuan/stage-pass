@@ -14,6 +14,7 @@ import { ProblemDetailsFilter } from './problem-details.filter.js';
 const CORRELATION_ID = 'request-1';
 const SECRET = 'hunter2';
 const MESSAGE = 'seat.id = 42';
+const NO_CONNECTION = new Error('timeout exceeded when trying to connect');
 
 class FakeResponse {
   statusCode = 200;
@@ -51,13 +52,22 @@ class FakeResponse {
   }
 }
 
-function handle(exception: unknown, response = new FakeResponse()): jest.Mock {
+function handleWithLogs(
+  exception: unknown,
+  response: FakeResponse,
+): { logError: jest.Mock; logWarning: jest.Mock } {
   const logError = jest.fn();
+  const logWarning = jest.fn();
   const host = {
     switchToHttp: () => ({ getRequest: () => ({}), getResponse: () => response }),
   } as unknown as ArgumentsHost;
-  new ProblemDetailsFilter({ error: logError } as unknown as PinoLogger).catch(exception, host);
-  return logError;
+  const logger = { error: logError, warn: logWarning } as unknown as PinoLogger;
+  new ProblemDetailsFilter(logger).catch(exception, host);
+  return { logError, logWarning };
+}
+
+function handle(exception: unknown, response = new FakeResponse()): jest.Mock {
+  return handleWithLogs(exception, response).logError;
 }
 
 describe('ProblemDetailsFilter', () => {
@@ -82,6 +92,7 @@ describe('ProblemDetailsFilter', () => {
   it.each([
     ['an unexpected failure', new Error('failed halfway')],
     ['an error of the client', new NotFoundException()],
+    ['a missing connection', NO_CONNECTION],
   ])('AC-06.5: only logs %s and breaks off an answer that has started', (_case, thrown) => {
     const response = new FakeResponse(true);
 
@@ -125,6 +136,28 @@ describe('ProblemDetailsFilter', () => {
     handle(new UnauthorizedException('The login failed.', 'LOGIN_FAILED'), response);
 
     expect(response.headers.has('WWW-Authenticate')).toBe(false);
+  });
+
+  it('AC-46.1: tells the client to try again when there was no connection in time', () => {
+    const response = new FakeResponse();
+
+    handle(NO_CONNECTION, response);
+
+    expect(response.statusCode).toBe(503);
+    expect(response.headers.get('Retry-After')).toBe('2');
+    expect(response.body).toEqual({
+      status: 503,
+      title: expect.any(String) as string,
+      code: 'SERVICE_UNAVAILABLE',
+      correlationId: CORRELATION_ID,
+    });
+  });
+
+  it('AC-46.4: logs a missing connection once, as a warning', () => {
+    const { logError, logWarning } = handleWithLogs(NO_CONNECTION, new FakeResponse());
+
+    expect(logWarning.mock.calls).toEqual([[{ err: NO_CONNECTION }, expect.any(String)]]);
+    expect(logError).not.toHaveBeenCalled();
   });
 
   it('AC-06.5: does not log an error that the client caused', () => {

@@ -6,6 +6,7 @@ export const ERROR_MESSAGES = {
   payloadTooLarge: 'The request body is too large.',
   requestRejected: 'The request was rejected.',
   internalError: 'Something went wrong on our side.',
+  serviceUnavailable: 'StagePass is very busy. Please try again in a moment.',
   invalidCredentials: 'The email or the password is wrong.',
   invalidRefreshToken: 'The refresh token is not valid.',
   emailAlreadyRegistered: 'An account with this email already exists.',

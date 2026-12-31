@@ -48,7 +48,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         },
       },
     );
-    super({ adapter });
+    super({ adapter, transactionOptions: { maxWait: POOL_CONNECTION_TIMEOUT_MS } });
   }
 
   async onModuleInit(): Promise<void> {

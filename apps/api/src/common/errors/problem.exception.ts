@@ -3,6 +3,8 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 import { ERROR_MESSAGES } from './error-messages.js';
 import type { FieldError, Problem } from './problem.js';
 
+const RETRY_AFTER_SECONDS = 2;
+
 export type ProblemDetails = Omit<Problem, 'correlationId'>;
 
 export abstract class ProblemException extends HttpException {
@@ -91,6 +93,19 @@ export class InternalErrorException extends ProblemException {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       title: ERROR_MESSAGES.internalError,
       code: 'INTERNAL_ERROR',
+    });
+  }
+}
+
+/** Only for a request that changed nothing: its answer tells the client to send it again. */
+export class ServiceUnavailableException extends ProblemException {
+  override readonly headers = { 'Retry-After': String(RETRY_AFTER_SECONDS) };
+
+  constructor() {
+    super({
+      status: HttpStatus.SERVICE_UNAVAILABLE,
+      title: ERROR_MESSAGES.serviceUnavailable,
+      code: 'SERVICE_UNAVAILABLE',
     });
   }
 }

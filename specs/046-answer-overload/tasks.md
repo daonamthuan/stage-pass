@@ -33,23 +33,23 @@ docker compose unpause postgres
 - [ ] TASK-046 Answer 503 with `Retry-After` when no connection is free in time, in `apps/api/src/common/errors/` and `apps/api/src/database/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over the three descriptions of [contracts/openapi.yaml](contracts/openapi.yaml)
+  - [x] `packages/contracts/openapi.yaml`: take over the three descriptions of [contracts/openapi.yaml](contracts/openapi.yaml)
 
   Tests:
-  - [ ] `apps/api/test/overload.int-spec.ts`: AC-46.1 to AC-46.5, SC-001 and SC-002, as the plan lists them
-  - [ ] `apps/api/src/database/connection-timeout.spec.ts`: AC-46.5, the three texts and what looks like them
-  - [ ] `apps/api/src/common/errors/problem-details.filter.spec.ts`: AC-46.1 and AC-46.4, the answer with its header, and a warning instead of an error
+  - [x] `apps/api/test/overload.int-spec.ts`: AC-46.1 to AC-46.5, SC-001 and SC-002, as the plan lists them
+  - [x] `apps/api/src/database/connection-timeout.spec.ts`: AC-46.5, the three texts and what looks like them
+  - [x] `apps/api/src/common/errors/problem-details.filter.spec.ts`: AC-46.1 and AC-46.4, the answer with its header, and a warning instead of an error
 
   Then build:
-  - [ ] `apps/api/src/database/connection-timeout.ts`: `isConnectionTimeout` (FR-001, FR-005; plan, "Which errors mean 'no connection in time'")
-  - [ ] `apps/api/src/database/prisma.service.ts`: one constant for both limits (FR-006)
-  - [ ] `apps/api/src/common/errors/problem.exception.ts` and `error-messages.ts`: `ServiceUnavailableException` (FR-002)
-  - [ ] `apps/api/src/common/errors/to-problem-exception.ts` and `problem-details.filter.ts`: the new case and its warning (FR-001, FR-004)
-  - [ ] `eslint.config.mjs` and its copy in `docs/coding-standards.md`: forbid the exception of NestJS with the same name
+  - [x] `apps/api/src/database/connection-timeout.ts`: `isConnectionTimeout` (FR-001, FR-005; plan, "Which errors mean 'no connection in time'")
+  - [x] `apps/api/src/database/prisma.service.ts`: one constant for both limits (FR-006)
+  - [x] `apps/api/src/common/errors/problem.exception.ts` and `error-messages.ts`: `ServiceUnavailableException` (FR-002)
+  - [x] `apps/api/src/common/errors/to-problem-exception.ts` and `problem-details.filter.ts`: the new case and its warning (FR-001, FR-004)
+  - [x] `eslint.config.mjs` and its copy in `docs/coding-standards.md`: forbid the exception of NestJS with the same name
 
   Finish:
-  - [ ] Check that no operation changes something and then asks for another connection (FR-003)
-  - [ ] `docs/adr/0005-problem-details-error-format.md`: the new code (plan, "ADR 0005")
-  - [ ] `docs/tasks.md`: set TASK-046 to `done`
-  - [ ] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
+  - [x] Check that no operation changes something and then asks for another connection (FR-003)
+  - [x] `docs/adr/0005-problem-details-error-format.md`: the new code (plan, "ADR 0005")
+  - [x] `docs/tasks.md`: set TASK-046 to `done`
+  - [x] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
   - [ ] Do "Check it yourself" by hand

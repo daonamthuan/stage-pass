@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 
 import { CORRELATION_HEADER, genReqId } from '../../logging/correlation-id.js';
-import { InternalErrorException } from './problem.exception.js';
+import { InternalErrorException, ServiceUnavailableException } from './problem.exception.js';
 import { type Problem, PROBLEM_CONTENT_TYPE } from './problem.js';
 import { toProblemException } from './to-problem-exception.js';
 
@@ -24,6 +24,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     if (response.headersSent || answer instanceof InternalErrorException) {
       // Without its own text, Pino would copy the error's message past the serializer.
       this.logger.error({ err: exception }, 'Unexpected error while handling a request');
+    } else if (answer instanceof ServiceUnavailableException) {
+      this.logger.warn({ err: exception }, 'No database connection in time');
     }
     if (response.headersSent) {
       if (!response.writableEnded) {

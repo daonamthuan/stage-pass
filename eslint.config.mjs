@@ -114,6 +114,7 @@ export default tseslint.config(
             'NotFoundException',
             'ConflictException',
             'PayloadTooLargeException',
+            'ServiceUnavailableException',
           ],
           message: 'Import it from common/errors/problem.exception.js instead.',
         },

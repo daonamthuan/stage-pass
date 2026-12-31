@@ -112,7 +112,7 @@ With scripts against a throwaway Postgres 18, with the installed Prisma and `pg-
 
 ## Tests
 
-In the new file `test/overload.int-spec.ts`, on a real Postgres, unless another file is named. "Busy" means that the test locks one seat with a client of its own and sends 10 holds for it, until Postgres shows 10 waiting transactions, as in feature 026. Then no connection of the API is free.
+In the new file `test/overload.int-spec.ts`, on a real Postgres, unless another file is named. "Busy" means that the test opens 10 transactions with the `PrismaService` of the API and keeps them open. Then no connection of the API is free.
 
 | AC      | Test                                                                            | What it does                                                                                                                                                                                                                                                                                     |
 | ------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -122,8 +122,8 @@ In the new file `test/overload.int-spec.ts`, on a real Postgres, unless another 
 | AC-46.4 | `test/overload.int-spec.ts`, `src/common/errors/problem-details.filter.spec.ts` | The log of a request with the 503 has one line with the cause, at the level `warn`, and none at `error` (SC-002). Unit: `warn` is called once, `error` never                                                                                                                                     |
 | AC-46.5 | `test/overload.int-spec.ts`, `src/database/connection-timeout.spec.ts`          | A transaction that takes too long, and a refused connection: 500 without `Retry-After`, logged as an error. Unit: the three texts, a `P2028` with another text, and values that are no error                                                                                                     |
 
-- **The tests let go of the lock when the 503 that they wait for has arrived**, not after a fixed time. Postgres ends the 10 waiting transactions after 4 seconds, and that would be a 500. On a busy machine, a fixed time could pass this limit, and the test would fail by chance, like the one that led to this story.
-- **About 2 seconds stay as a reserve**: the 503 comes 2 seconds after its request was sent, and the requests are sent right after the 10 are waiting.
+- **The 10 transactions end when the test has its answer**, not after a fixed time. They switch off the limit of 4 seconds for themselves, so a slow machine cannot free a connection too early.
+- **The test of AC-46.3 needs real holds**, which keep that limit. It lets go of the lock on the seat when the first 503 arrives. The 503 comes 2 seconds after its request, so about 2 seconds stay as a reserve before Postgres ends the waiting holds, which would be a 500.
 - The test of AC-46.1 also checks that the 503 does not come before the 2 seconds are over (FR-006).
 - AC-12.5 already shows that a refresh that got its connection and waited too long for a lock gets a 500. Its test does not change.
 
