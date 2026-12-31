@@ -61,17 +61,17 @@ Everyone sees the seats A1, A2, A3, B1 and B2, all `available`.
   - [ ] `apps/api/src/common/validation/validation-messages.spec.ts`: the new texts (AC-29.4)
 
   Then build:
-  - [ ] `apps/api/src/common/validation/text-line.ts`: the rule for one line of plain text, with the length as a parameter, moved from `apps/api/src/events/events.schemas.ts`, which uses it (FR-003)
+  - [x] `apps/api/src/common/validation/text-line.ts`: the rule for one line of plain text, with the length as a parameter, moved from `apps/api/src/events/events.schemas.ts`, which uses it (FR-003)
   - [ ] `apps/api/src/common/validation/validation-messages.ts` and `apps/api/src/common/errors/error-messages.ts`: the texts of the three new rules and the two new codes
   - [ ] `apps/api/src/seats/sections.schemas.ts`: the two forms with their limits (FR-003 to FR-005; plan, "Checking the request")
-  - [ ] `apps/api/src/seats/row-label.ts`: the labels, moved from `apps/api/test/support/seats.ts`, which imports them (FR-006)
-  - [ ] `apps/api/src/seats/sections.repository.ts`: the lock of the event, its names and its number of seats, and the inserts, which name the user and return how many seats there are (FR-006, FR-009 to FR-011; plan, "The seats" and "One section at a time for each event")
-  - [ ] `apps/api/src/seats/sections.service.ts` and `organizer-section.ts`: `getOwn`, no standing section in an event sold by seat, one transaction with the isolation `ReadCommitted`, the name before the limits, and the answer (FR-001, FR-007 to FR-010)
-  - [ ] `apps/api/src/seats/sections.controller.ts` and `seats.module.ts`: the operation with `@Roles('organizer')` and the ID from `@CurrentUser()` (FR-001, FR-002)
+  - [x] `apps/api/src/seats/row-label.ts`: the labels, moved from `apps/api/test/support/seats.ts`, which imports them (FR-006)
+  - [x] `apps/api/src/seats/sections.repository.ts`: the lock of the event, its names and its number of seats, and the inserts, which name the user and return how many seats there are (FR-006, FR-009 to FR-011; plan, "The seats" and "One section at a time for each event")
+  - [x] `apps/api/src/seats/sections.service.ts` and `organizer-section.ts`: `getOwn`, no standing section in an event sold by seat, one transaction with the isolation `ReadCommitted`, the name before the limits, and the answer (FR-001, FR-007 to FR-010)
+  - [x] `apps/api/src/seats/sections.controller.ts` and `seats.module.ts`: the operation with `@Roles('organizer')` and the ID from `@CurrentUser()` (FR-001, FR-002)
 
   Finish:
   - [ ] Measure SC-002 on the finished code, 10 runs each for a seated and a standing section, and write the numbers into the PR
   - [ ] `README.md`: how to add a section, between "Create an event" and "Publish an event", with the warning that it cannot be changed, and the status line (SC-001)
-  - [ ] `docs/tasks.md`: set TASK-029 to `done`
+  - [x] `docs/tasks.md`: set TASK-029 to `done`
   - [ ] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
   - [ ] Do "Check it yourself" by hand

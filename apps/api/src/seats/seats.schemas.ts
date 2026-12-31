@@ -1,4 +1,4 @@
 import { z } from 'zod';
 
-export const SeatMapParamsSchema = z.object({ eventId: z.guid() }).strict();
-export type SeatMapParams = z.infer<typeof SeatMapParamsSchema>;
+export const EventParamsSchema = z.object({ eventId: z.guid() }).strict();
+export type EventParams = z.infer<typeof EventParamsSchema>;

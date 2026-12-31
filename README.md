@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events, with numbered seats and standing sections — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in, log out on one or all devices and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts and publish them, everyone can browse upcoming events and see the seat map of each one, and customers can hold several seats at once.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in, log out on one or all devices and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts, add sections of seats with a price and publish them, everyone can browse upcoming events and see the seat map of each one, and customers can hold several seats at once.
 
 ## Prerequisites
 
@@ -160,6 +160,16 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 ```
 
 The API answers 201 with the event. It is a draft until you publish it: nobody can find it, not even you, so keep the ID from this answer. The start time needs an offset from UTC, such as `+07:00` or `Z`, and `sellingMode` is `by_seat` or `by_section`. None of these details can be changed later.
+
+### Add a section of seats
+
+Check the name, the price and the rows first: a section cannot be changed or removed later. Only the organizer of the event can add one, before or after publishing it, with the ID from above. `rows` is the number of seats in each row, the front row first:
+
+```powershell
+'{"name":"Stalls","price":900000,"seatingType":"seated","rows":[20,20,22]}' | curl.exe -i -H "Content-Type: application/json" -H "Authorization: Bearer $($login.accessToken)" --data "@-" http://localhost:3000/events/<id>/sections
+```
+
+The API answers 201 with the section and its `seatCount`, here 62, and creates the seats A1 to C22. The price is in VND for each seat. In an event sold `by_section`, a section can also be standing, with a number of places instead of rows: `"seatingType":"standing","places":3000`. A section has at most 10,000 seats; more get 400 with `"code":"VALIDATION_FAILED"`. An event has at most 200 sections, and 5,000 seats if it is sold `by_seat` or 50,000 if it is sold `by_section`; a section that would pass one of these limits gets 409 with `"code":"EVENT_LIMIT_REACHED"`. The same request again gets 409 with `"code":"SECTION_NAME_TAKEN"`: the section exists, with all its seats.
 
 ### Publish an event
 

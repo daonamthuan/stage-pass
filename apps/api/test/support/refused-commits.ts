@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient } from '../../src/generated/prisma/client.js'
 
 export async function whileCommitsAreRefused(
   client: PrismaClient,
-  change: 'UPDATE ON users' | 'INSERT ON refresh_tokens' | 'UPDATE ON sessions',
+  change: 'UPDATE ON users' | 'INSERT ON refresh_tokens' | 'UPDATE ON sessions' | 'INSERT ON seats',
   run: () => Promise<void>,
 ): Promise<void> {
   await client.$executeRaw`
