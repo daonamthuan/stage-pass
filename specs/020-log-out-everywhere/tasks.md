@@ -34,24 +34,24 @@ The phone cannot refresh any more: 401 with `"code":"INVALID_REFRESH_TOKEN"`. Th
 @{ refreshToken = $phone.refreshToken } | ConvertTo-Json -Compress | curl.exe -i -H "Content-Type: application/json" --data "@-" http://localhost:3000/auth/refresh
 ```
 
-- [ ] TASK-020 Log out on all devices at once, in `apps/api/src/auth/`
+- [x] TASK-020 Log out on all devices at once, in `apps/api/src/auth/`
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) adds, `POST /auth/logout-all`; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) adds, `POST /auth/logout-all`; then generate and build the types
 
   Tests:
-  - [ ] `apps/api/test/support/accounts.ts`: log out everywhere with an access token
-  - [ ] `apps/api/test/auth/logout-all.int-spec.ts`: AC-20.1 to AC-20.6 and SC-002, as the plan lists them, on a database whose default is `REPEATABLE READ`; the search of the log is its last test
-  - [ ] `apps/api/test/auth/security-events-log-level.int-spec.ts`: AC-20.6 at `LOG_LEVEL=fatal`
+  - [x] `apps/api/test/support/accounts.ts`: log out everywhere with an access token
+  - [x] `apps/api/test/auth/logout-all.int-spec.ts`: AC-20.1 to AC-20.6 and SC-002, as the plan lists them, on a database whose default is `REPEATABLE READ`; the search of the log is its last test
+  - [x] `apps/api/test/auth/security-events-log-level.int-spec.ts`: AC-20.6 at `LOG_LEVEL=fatal`
 
   Then build:
-  - [ ] `apps/api/src/common/security-events/security-event.logger.ts`: `loggedOutEverywhere`, with a number among its fields (FR-007; plan, "The security event")
-  - [ ] `apps/api/src/auth/sessions/sessions.repository.ts`: `endAllOf`, one update (FR-001, FR-003, FR-005, FR-006; plan, "From an access token to ended sessions")
-  - [ ] `apps/api/src/auth/logout.service.ts`: `logOutEverywhere`, with the event only if a session ended (FR-004, FR-007)
-  - [ ] `apps/api/src/auth/auth.controller.ts`: the operation with its 204, for every role, with the account from `@CurrentUser()` (FR-001, FR-002)
+  - [x] `apps/api/src/common/security-events/security-event.logger.ts`: `loggedOutEverywhere`, with a number among its fields (FR-007; plan, "The security event")
+  - [x] `apps/api/src/auth/sessions/sessions.repository.ts`: `endAllOf`, one update (FR-001, FR-003, FR-005, FR-006; plan, "From an access token to ended sessions")
+  - [x] `apps/api/src/auth/logout.service.ts`: `logOutEverywhere`, with the event only if a session ended (FR-004, FR-007)
+  - [x] `apps/api/src/auth/auth.controller.ts`: the operation with its 204, for every role, with the account from `@CurrentUser()` (FR-001, FR-002)
 
   Finish:
-  - [ ] `README.md`: how to log out everywhere, next to logging out, and the status line (SC-001)
-  - [ ] `docs/tasks.md`: set TASK-020 to `done`
-  - [ ] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
-  - [ ] Do "Check it yourself" by hand
+  - [x] `README.md`: how to log out everywhere, next to logging out, and the status line (SC-001)
+  - [x] `docs/tasks.md`: set TASK-020 to `done`
+  - [x] Run the new and changed test files, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
+  - [x] Do "Check it yourself" by hand

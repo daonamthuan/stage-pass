@@ -1,5 +1,7 @@
 import { Body, Controller, Header, HttpCode, HttpStatus, Post } from '@nestjs/common';
 
+import type { AuthenticatedUser } from '../common/access/authenticated-user.js';
+import { CurrentUser } from '../common/access/current-user.decorator.js';
 import { Public } from '../common/access/public.decorator.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import type { UserAccount } from '../users/user-account.js';
@@ -63,5 +65,11 @@ export class AuthController {
     @Body(new ZodValidationPipe(LogoutRequestSchema)) body: LogoutRequest,
   ): Promise<void> {
     await this.logoutService.logOut(body);
+  }
+
+  @Post('logout-all')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async logOutEverywhere(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+    await this.logoutService.logOutEverywhere(user);
   }
 }

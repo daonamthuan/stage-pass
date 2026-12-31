@@ -228,9 +228,9 @@ paths:
       summary: Log out
       description: >-
         Ends the session that the refresh token belongs to, also if the token was used before. No
-        refresh token of this session works afterwards. Other sessions of the account go on. An
-        access token that was issued already works until it expires, at most 15 minutes, so a
-        client forgets it. The answer is the same if there was no session to end, so a client can
+        refresh token of this session works afterwards. Other sessions of the account go on:
+        `POST /auth/logout-all` ends all of them. An access token that was issued already works
+        until it expires, at most 15 minutes, so a client forgets it. The answer is the same if there was no session to end, so a client can
         repeat the request (AC-41.1 to AC-41.6).
       tags: [auth]
       security: []
@@ -252,6 +252,24 @@ paths:
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
+  /auth/logout-all:
+    post:
+      operationId: logOutEverywhere
+      summary: Log out on all devices at once
+      description: >-
+        Ends every open session of the account that the access token belongs to, also the one that
+        sends the request. No refresh token from before works afterwards. Access tokens that were
+        issued already work until they expire, at most 15 minutes, on every device. The answer is
+        the same if there was no session to end (AC-20.1 to AC-20.6).
+      tags: [auth]
+      responses:
+        '204':
+          description: No session from before this request goes on.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /users/me:
     get:
       operationId: getCurrentUser

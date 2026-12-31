@@ -69,3 +69,12 @@ export async function logOut(
 ): Promise<Response> {
   return request(app.getHttpServer()).post('/auth/logout').send({ refreshToken });
 }
+
+export async function logOutEverywhere(
+  app: INestApplication<Server>,
+  accessToken: string,
+): Promise<Response> {
+  return request(app.getHttpServer())
+    .post('/auth/logout-all')
+    .auth(accessToken, { type: 'bearer' });
+}
