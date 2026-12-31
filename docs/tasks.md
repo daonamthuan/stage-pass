@@ -51,7 +51,7 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-017 | Show which test broke in the repository checks | chore | 0 | – | – | p2 | done |
 | TASK-018 | Merge pull requests with a rebase | docs | – | – | 016 | p2 | done |
 | TASK-019 | Let an admin disable an account | story | 0 | to write | 020 | p2 | to do |
-| TASK-020 | Log out on all devices at once | story | 0 | [020](../specs/020-log-out-everywhere/spec.md) | 041 | p1 | to do |
+| TASK-020 | Log out on all devices at once | story | 0 | [020](../specs/020-log-out-everywhere/spec.md) | 041 | p1 | done |
 | TASK-021 | Let Postgres end a stalled transaction | bug | 0 | [007](../specs/007-register-account/spec.md) | 007 | p1 | done |
 | TASK-022 | Say what happens when someone finds a bug | docs | – | – | – | p2 | done |
 | TASK-023 | Browse upcoming events | story | 1 | [023](../specs/023-browse-events/spec.md) | 007 | p1 | done |

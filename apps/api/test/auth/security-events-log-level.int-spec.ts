@@ -3,14 +3,20 @@ import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import request, { type Response } from 'supertest';
 
-import { logInWithRole, logOut, refresh, registerAndLogIn } from '../support/accounts.js';
+import {
+  logInWithRole,
+  logOut,
+  logOutEverywhere,
+  refresh,
+  registerAndLogIn,
+} from '../support/accounts.js';
 import { startApp } from '../support/app.js';
 import { startDatabase, type TestDatabase } from '../support/database.js';
 import type { LogCapture } from '../support/log-capture.js';
 
 const CREDENTIALS = { email: 'ana@example.com', password: 'correct-horse-1' };
 
-describe('security events at LOG_LEVEL=fatal (US-08, US-10, US-12)', () => {
+describe('security events at LOG_LEVEL=fatal (US-08, US-10, US-12, US-20, US-41)', () => {
   let database: TestDatabase;
   let app: INestApplication<Server>;
   let logs: LogCapture;
@@ -88,6 +94,19 @@ describe('security events at LOG_LEVEL=fatal (US-08, US-10, US-12)', () => {
 
     expect(logs.securityEventsOf(response)).toMatchObject([
       { event: 'auth.logout.succeeded', userId: account.id },
+    ]);
+  });
+
+  it('AC-20.6: logging out everywhere is still written, with its correlation ID', async () => {
+    const { account, accessToken } = await registerAndLogIn(app, {
+      ...CREDENTIALS,
+      email: 'em@example.com',
+    });
+
+    const response = await logOutEverywhere(app, accessToken);
+
+    expect(logs.securityEventsOf(response)).toMatchObject([
+      { event: 'auth.logout_all.succeeded', userId: account.id, sessionCount: 1 },
     ]);
   });
 });

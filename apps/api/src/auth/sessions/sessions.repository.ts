@@ -119,6 +119,17 @@ export class SessionsRepository {
     }, SESSION_ISOLATION);
   }
 
+  async endAllOf(userId: string): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const { count } = await tx.session.updateMany({
+        where: { userId, revokedAt: null, expiresAt: { gt: now } },
+        data: { revokedAt: now, updatedBy: userId },
+      });
+      return count;
+    }, SESSION_ISOLATION);
+  }
+
   private async end(
     tx: Prisma.TransactionClient,
     { id, userId }: Session,

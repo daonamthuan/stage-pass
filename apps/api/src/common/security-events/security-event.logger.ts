@@ -21,6 +21,12 @@ export interface LoggedOut {
   sessionId: string;
 }
 
+export interface LoggedOutEverywhere {
+  userId: string;
+  sessionId: string;
+  sessionCount: number;
+}
+
 export interface RoleChanged {
   adminId: string;
   userId: string;
@@ -31,7 +37,7 @@ export interface RoleChanged {
 interface SecurityEventFields {
   event: `auth.${string}`;
   outcome: 'success' | 'failure';
-  [field: string]: string;
+  [field: string]: string | number;
 }
 
 @Injectable()
@@ -60,6 +66,19 @@ export class SecurityEventLogger {
     this.write(
       { event: 'auth.logout.succeeded', outcome: 'success', userId, sessionId },
       'Logged out',
+    );
+  }
+
+  loggedOutEverywhere({ userId, sessionId, sessionCount }: LoggedOutEverywhere): void {
+    this.write(
+      {
+        event: 'auth.logout_all.succeeded',
+        outcome: 'success',
+        userId,
+        sessionId,
+        sessionCount,
+      },
+      'Logged out on all devices',
     );
   }
 

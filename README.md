@@ -2,7 +2,7 @@
 
 Online ticketing platform for live events, with numbered seats and standing sections — fair, fast and trustworthy, even in the first minutes of a sold-out on-sale.
 
-> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in, log out and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts and publish them, everyone can browse upcoming events and see the seat map of each one, and customers can hold several seats at once.
+> Status: Phase 0 (foundation). The workspace, local infrastructure, API skeleton with health checks, and CI quality gates are in place. Visitors can register an account, log in, stay logged in, log out on one or all devices and see their own account, an operator can create the first admin, admins can change roles, organizers can create events as drafts and publish them, everyone can browse upcoming events and see the seat map of each one, and customers can hold several seats at once.
 
 ## Prerequisites
 
@@ -77,7 +77,7 @@ The API answers 200 with an access token for 15 minutes, a refresh token, and th
 
 ### See your own account
 
-Every operation except the health checks, registering, logging in, refreshing, logging out, browsing events and seeing their seat maps needs the access token, as `Authorization: Bearer <token>`. The first line logs in and keeps the answer:
+Every operation except the health checks, registering, logging in, refreshing, logging out on one device, browsing events and seeing their seat maps needs the access token, as `Authorization: Bearer <token>`. The first line logs in and keeps the answer:
 
 ```powershell
 $login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/login -ContentType application/json -Body '{"email":"ana@example.com","password":"correct-horse-1"}'
@@ -108,6 +108,16 @@ Logging out ends the session of the refresh token. With `$login` from above:
 ```
 
 The API answers 204, also if there is no session to end. After that, no refresh token of this session works, and other logins of the account go on. The access token works until it expires, so an app forgets it.
+
+### Log out on all devices
+
+This ends every session of the account, also the one that asks. It needs an access token, so log in again first with the `$login = …` line above:
+
+```powershell
+curl.exe -i -X POST -H "Authorization: Bearer $($login.accessToken)" http://localhost:3000/auth/logout-all
+```
+
+The API answers 204, also if there is no session to end. After that, no refresh token from before works, on any device. Access tokens work until they expire, at most 15 minutes.
 
 ### Create the first admin
 
