@@ -1,5 +1,6 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 
+import { isConnectionTimeout } from '../../database/connection-timeout.js';
 import { VALIDATION_MESSAGES } from '../validation/validation-messages.js';
 import {
   BadRequestException,
@@ -8,6 +9,7 @@ import {
   PayloadTooLargeException,
   ProblemException,
   RequestRejectedException,
+  ServiceUnavailableException,
 } from './problem.exception.js';
 
 const INVALID_JSON = 'entity.parse.failed';
@@ -28,7 +30,9 @@ export function toProblemException(exception: unknown): ProblemException {
     return exception;
   }
   if (!(exception instanceof HttpException)) {
-    return new InternalErrorException();
+    return isConnectionTimeout(exception)
+      ? new ServiceUnavailableException()
+      : new InternalErrorException();
   }
   if (isInvalidJson(exception)) {
     return new BadRequestException(VALIDATION_MESSAGES.jsonObjectOrList);

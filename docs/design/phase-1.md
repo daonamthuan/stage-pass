@@ -203,12 +203,13 @@ All locking is behind one function of `seats`. The optimistic variant of Phase 2
 - **Lists** take `limit` (20 by default, 100 at most) and `cursor`, and return `items` and `nextCursor`. Events come earliest start first, orders newest first, and the ID decides between equal times. The cursor keeps the full precision of the column, so no entry is skipped.
 - **Money** is a whole number in the smallest unit of the currency. **Times** are ISO 8601 in UTC.
 
-New error codes for holding seats. Everything else uses the existing ones ([ADR 0005](../adr/0005-problem-details-error-format.md)) or a code that its story designs.
+New error codes. Everything else uses the existing ones ([ADR 0005](../adr/0005-problem-details-error-format.md)) or a code that its story designs.
 
 | Code                    | Status | When                                                                                  | Story              |
 | ----------------------- | ------ | ------------------------------------------------------------------------------------- | ------------------ |
 | `SEAT_UNAVAILABLE`      | 409    | A seat is taken, or the section has fewer free seats than asked for; nothing was held | TASK-026, TASK-035 |
 | `EVENT_ALREADY_STARTED` | 409    | The event has begun, so its seats are no longer sold                                  | TASK-028           |
+| `SERVICE_UNAVAILABLE`   | 503    | No database connection was free in time; any operation can answer it                  | TASK-046           |
 
 `SEAT_UNAVAILABLE` does not say which seat or how many are left: the client reads the seat map again. Naming them would need a new field in the error format.
 
@@ -232,7 +233,7 @@ What later phases must respect to keep it unchanged:
 - `Idempotency-Key` stays optional.
 - Rate limits can be configured, because the test sends 100 registrations, 100 logins and 100 holds from one address.
 
-The API has 10 database connections, and a request waits at most 2 seconds for one. During the race, 10 requests queue for the row and 90 for a connection, so TASK-026 measures that all 100 are answered well within that time.
+The API has 10 database connections, and a request waits at most 2 seconds for one. During the race, 10 requests queue for the row and 90 for a connection, so TASK-026 measures that all 100 are answered well within that time. Whoever waits longer is told to try again (TASK-046).
 
 ## 7. Stories
 
@@ -254,6 +255,7 @@ The API has 10 database connections, and a request waits at most 2 seconds for o
 | TASK-034 | Check the contract as a customer and as an organizer (chore) | Two more logins in the contract check, and a published event with free seats to work on                                                                                          | –   | TASK-013, TASK-026, TASK-027, TASK-029 |
 | TASK-035 | Hold seats in a section                                      | A section, seated or standing, and a number; the API picks the seats, and 100 customers never get the same one. Adds an event with both to the contract check                    | 6   | TASK-028, TASK-034                     |
 | TASK-042 | Record who created and changed every row, and when           | An ID and four audit columns in every table; every write names its user; one schema file for each model; the API answers as before                                               | 7   | TASK-012, TASK-025                     |
+| TASK-046 | Tell clients to try again when StagePass is overloaded       | A 503 with `Retry-After` instead of a 500 for a request that gets no database connection in time                                                                                 | 5   | TASK-006, TASK-028                     |
 
 By module: `events` has TASK-023, TASK-025 and TASK-027; `seats` has TASK-024 and TASK-029; `layouts` has TASK-031; `booking` has TASK-026, TASK-028, TASK-030, TASK-032 and TASK-035. The booking stories except TASK-030 also change `seats`, where the lock is. TASK-042 changes every module that has a table.
 
@@ -284,6 +286,7 @@ The rule is **one open story per module**. A row is a round: everything in it ca
 - **Drawing the layout (TASK-031) has a module of its own**, so it can be open next to TASK-032. It only reads which sections and seats exist, which TASK-024 already offers.
 - **TASK-029 is in the same round as TASK-030 on purpose**, the only booking story that leaves `seats` alone.
 - **TASK-029 needs TASK-027** because both use the check "this event is mine", which TASK-027 adds.
+- **TASK-046 can be open next to any story.** It was added on 2026-12-31, after a race on a busy machine ended with a 500. It changes how errors are answered, and no module that has a table.
 - **TASK-042 needs a round of its own.** It was added on 2026-12-28. It changes every table and moves every model into a schema file of its own, so no story that writes rows should be open next to it. The owner decided to merge it before TASK-026 and TASK-027, which are written already and adapt afterwards.
 
 Stories in one round share no table. They do share files, always as additions that a rebase solves. `openapi.yaml`, `app.module.ts`, the file with the errors (`problem.exception.ts`) and `docs/tasks.md` need no more than that. Two need a rule:

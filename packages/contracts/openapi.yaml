@@ -4,8 +4,11 @@ info:
   version: 0.1.0
   description: >-
     StagePass public REST API. Every 4xx and 5xx response, except the readiness check's 503,
-    is a `Problem` (ADR 0005). Any operation can also answer 500 INTERNAL_ERROR. No operation
-    lists it, because the contract check accepts every status that is listed (ADR 0001).
+    is a `Problem` (ADR 0005). Any operation can also answer 500 INTERNAL_ERROR, or
+    503 SERVICE_UNAVAILABLE when the API is too busy. After a SERVICE_UNAVAILABLE, nothing was
+    changed, and the header Retry-After says after how many seconds to send the same request
+    again (AC-46.1). No operation lists the two, because the contract check accepts every status
+    that is listed (ADR 0001).
     packages/contracts/openapi.yaml is the source of truth for the running API. A story's
     specs/NNN-*/contracts/openapi.yaml is its approved proposal.
 servers:
@@ -724,12 +727,13 @@ components:
           description: >-
             Stable code that clients act on. Used by any operation: VALIDATION_FAILED (400),
             NOT_FOUND (404), PAYLOAD_TOO_LARGE (413), REQUEST_REJECTED (any other 4xx the
-            framework raises), INTERNAL_ERROR (500). An operation documents its own codes.
+            framework raises), INTERNAL_ERROR (500), SERVICE_UNAVAILABLE (503). An operation
+            documents its own codes.
         detail:
           type: string
           description: >-
             Explanation for a person. Never contains secrets, and is never sent with
-            INTERNAL_ERROR.
+            INTERNAL_ERROR or SERVICE_UNAVAILABLE.
         correlationId:
           type: string
           minLength: 1
