@@ -2,17 +2,27 @@ import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 
 import { ERROR_MESSAGES } from '../common/errors/error-messages.js';
-import { BadRequestException, ConflictException } from '../common/errors/problem.exception.js';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '../common/errors/problem.exception.js';
+import { cutPage } from '../common/paging/page.js';
 import { VALIDATION_MESSAGES } from '../common/validation/validation-messages.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { EventsService } from '../events/events.service.js';
 import type { PublishedEvent } from '../events/published-event.js';
 import { type Prisma, SellingMode } from '../generated/prisma/client.js';
-import type { HeldSeat } from '../seats/seats.repository.js';
+import type { HeldSeat, SeatLocation } from '../seats/seats.repository.js';
 import { type SeatHold, SeatsService } from '../seats/seats.service.js';
-import { type CustomerOrder, toCustomerOrder } from './customer-order.js';
-import { OrdersRepository } from './orders.repository.js';
-import type { CreateOrderRequest } from './orders.schemas.js';
+import {
+  type CustomerOrder,
+  type OrderPage,
+  toCustomerOrder,
+  withPrices,
+} from './customer-order.js';
+import { OrdersRepository, type OrderWithSeats } from './orders.repository.js';
+import type { CreateOrderRequest, ListOrdersQuery } from './orders.schemas.js';
 
 /**
  * Set here because a database can have another default: with `REPEATABLE READ`, everyone who waited
@@ -63,6 +73,31 @@ export class OrdersService {
       'Order changed',
     );
     return held;
+  }
+
+  async listOwn(customerId: string, { limit, cursor }: ListOrdersQuery): Promise<OrderPage> {
+    const found = await this.ordersRepo.findOwnPage(customerId, limit + 1, cursor);
+    const { items, nextCursor } = cutPage(found, limit, ({ createdAt }) => createdAt);
+    const locations = await this.findLocations(items);
+    return {
+      items: items.map((order) => toCustomerOrder(order, withPrices(locations, order.seats))),
+      nextCursor,
+    };
+  }
+
+  async getOwn(customerId: string, orderId: string): Promise<CustomerOrder> {
+    const order = await this.ordersRepo.findOwn(customerId, orderId);
+    if (order === null) {
+      throw new NotFoundException();
+    }
+    const locations = await this.findLocations([order]);
+    return toCustomerOrder(order, withPrices(locations, order.seats));
+  }
+
+  private async findLocations(orders: OrderWithSeats[]): Promise<SeatLocation[]> {
+    return this.seatsService.findLocations(
+      orders.flatMap(({ seats }) => seats.map(({ seatId }) => seatId)),
+    );
   }
 
   /** Seat taken and event already started: report the start. */

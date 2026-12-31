@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
+import type { PageCursor } from '../common/paging/page-cursor.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { type Event, EventStatus, type Prisma } from '../generated/prisma/client.js';
-import type { EventCursor } from './event-cursor.js';
 import { assertStatusChange } from './event-status.js';
 
 export type NewEvent = Pick<
@@ -10,15 +10,15 @@ export type NewEvent = Pick<
   'organizerId' | 'name' | 'venue' | 'startsAt' | 'sellingMode' | 'maxSeatsPerOrder'
 >;
 
-function startingAfter(cursor: EventCursor | undefined): Prisma.EventWhereInput {
+function startingAfter(cursor: PageCursor | undefined): Prisma.EventWhereInput {
   const now = new Date();
-  if (cursor === undefined || cursor.startsAt <= now) {
+  if (cursor === undefined || cursor.time <= now) {
     return { startsAt: { gt: now } };
   }
-  const { startsAt, id } = cursor;
+  const { time, id } = cursor;
   return {
-    startsAt: { gte: startsAt },
-    OR: [{ startsAt: { gt: startsAt } }, { id: { gt: id } }],
+    startsAt: { gte: time },
+    OR: [{ startsAt: { gt: time } }, { id: { gt: id } }],
   };
 }
 
@@ -33,7 +33,7 @@ export class EventsRepository {
     });
   }
 
-  async findUpcoming(count: number, cursor?: EventCursor): Promise<Event[]> {
+  async findUpcoming(count: number, cursor?: PageCursor): Promise<Event[]> {
     return this.prisma.event.findMany({
       where: { status: EventStatus.published, ...startingAfter(cursor) },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],

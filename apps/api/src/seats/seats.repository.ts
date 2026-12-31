@@ -15,9 +15,11 @@ export interface SeatStatusChange {
   updatedBy: string;
 }
 
-export interface HeldSeat extends Pick<Seat, 'id' | 'row' | 'number'>, Pick<Section, 'price'> {
+export interface SeatLocation extends Pick<Seat, 'id' | 'row' | 'number'> {
   sectionName: string;
 }
+
+export interface HeldSeat extends SeatLocation, Pick<Section, 'price'> {}
 
 export interface LockedSeat extends HeldSeat {
   status: SeatStatus;
@@ -62,6 +64,20 @@ export class SeatsRepository {
       FROM sections
       WHERE event_id = ${eventId}::uuid
       ORDER BY name`;
+  }
+
+  async findLocations(seatIds: string[]): Promise<SeatLocation[]> {
+    const seats = await this.prisma.seat.findMany({
+      where: { id: { in: seatIds } },
+      orderBy: [
+        { section: { name: 'asc' } },
+        { rowPosition: 'asc' },
+        { number: 'asc' },
+        { id: 'asc' },
+      ],
+      select: { id: true, row: true, number: true, section: { select: { name: true } } },
+    });
+    return seats.map(({ section, ...seat }) => ({ ...seat, sectionName: section.name }));
   }
 
   /**

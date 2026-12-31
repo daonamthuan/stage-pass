@@ -57,26 +57,26 @@ curl.exe -i -H "Authorization: $($dan.Authorization)" "http://localhost:3000/ord
 - [ ] TASK-030 See my orders, in `apps/api/src/booking/`
 
   Before anything else:
-  - [ ] TASK-028 is on `main`, this branch is rebased onto it, and the comparison in the plan ("When the code starts") changes nothing in the spec, or the owner has approved the change
+  - [x] TASK-028 is on `main`, this branch is rebased onto it, and the comparison in the plan ("When the code starts") changes nothing in the spec, or the owner has approved the change
 
   Contract first:
-  - [ ] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) adds, `GET /orders`, `GET /orders/{orderId}`, `OrderPage` and the sentence in `CustomerOrder.seats`; then generate and build the types
+  - [x] `packages/contracts/openapi.yaml`: take over what [contracts/openapi.yaml](contracts/openapi.yaml) adds, `GET /orders`, `GET /orders/{orderId}`, `OrderPage` and the sentence in `CustomerOrder.seats`; then generate and build the types
 
   Tests:
-  - [ ] `apps/api/test/support/booking.ts`: put an order with a chosen customer, time, status and price into the database
-  - [ ] `apps/api/test/booking/see-orders.int-spec.ts`: AC-30.1 to AC-30.5, SC-001 and SC-002, as the plan lists them under "Tests"
-  - [ ] `apps/api/src/common/paging/page-query.spec.ts` and `page-cursor.spec.ts`: AC-30.2 and AC-30.3, next to the cases of AC-23.3 and AC-23.4 that move here from `apps/api/src/events/`
+  - [x] `apps/api/test/support/booking.ts`: put an order with a chosen customer, time, status and price into the database
+  - [x] `apps/api/test/booking/see-orders.int-spec.ts`: AC-30.1 to AC-30.5, SC-001 and SC-002, as the plan lists them under "Tests"
+  - [x] `apps/api/src/common/paging/page-query.spec.ts` and `page-cursor.spec.ts`: AC-30.2 and AC-30.3, next to the cases of AC-23.3 and AC-23.4 that move here from `apps/api/src/events/`
 
   Then build:
-  - [ ] `apps/api/src/common/paging/`: `page-cursor.ts`, `page-query.ts` and `page.ts`, moved out of `apps/api/src/events/`, which uses them from there (FR-007, FR-008; plan, "Pages")
-  - [ ] `apps/api/src/seats/seats.repository.ts` and `seats.service.ts`: `findLocations`, sorted and without a price (FR-003, FR-004; plan, "Where the seats are")
-  - [ ] `apps/api/src/booking/orders.repository.ts`: the orders of a customer after a cursor, and one of them, both with the customer in the query (FR-002, FR-005, FR-006)
-  - [ ] `apps/api/src/booking/orders.service.ts` and `customer-order.ts`: the page, the seats of each order with the price that the order keeps, and the 404 (FR-001, FR-003, FR-004, FR-007)
-  - [ ] `apps/api/src/booking/orders.schemas.ts` and `orders.controller.ts`: both operations, for every role; a cursor with the year 0 is refused (FR-001, FR-002, FR-008)
+  - [x] `apps/api/src/common/paging/`: `page-cursor.ts`, `page-query.ts` and `page.ts`, moved out of `apps/api/src/events/`, which uses them from there (FR-007, FR-008; plan, "Pages")
+  - [x] `apps/api/src/seats/seats.repository.ts` and `seats.service.ts`: `findLocations`, sorted and without a price (FR-003, FR-004; plan, "Where the seats are")
+  - [x] `apps/api/src/booking/orders.repository.ts`: the orders of a customer after a cursor, and one of them, both with the customer in the query (FR-002, FR-005, FR-006)
+  - [x] `apps/api/src/booking/orders.service.ts` and `customer-order.ts`: the page, the seats of each order with the price that the order keeps, and the 404 (FR-001, FR-003, FR-004, FR-007)
+  - [x] `apps/api/src/booking/orders.schemas.ts` and `orders.controller.ts`: both operations, for every role; a cursor with the year 0 is refused (FR-001, FR-002, FR-008)
 
   Finish:
-  - [ ] Measure SC-003 on the running API, and put the result into the pull request
-  - [ ] `README.md`: the status line says that customers can see their orders
-  - [ ] `docs/tasks.md`: set TASK-030 to `done`
-  - [ ] Run the new, moved and changed test files, `browse-events.int-spec.ts`, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
+  - [x] Measure SC-003 on the running API, and put the result into the pull request
+  - [x] `README.md`: the status line says that customers can see their orders
+  - [x] `docs/tasks.md`: set TASK-030 to `done`
+  - [x] Run the new, moved and changed test files, `browse-events.int-spec.ts`, `pnpm lint`, `pnpm format:check` and `pnpm typecheck` here, and leave the whole suite and the contract check to CI
   - [ ] Do "Check it yourself" by hand

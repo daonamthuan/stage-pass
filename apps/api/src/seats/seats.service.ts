@@ -12,7 +12,12 @@ import {
   toSectionWithSeats,
 } from './seat-map.js';
 import { canChangeSeatStatus } from './seat-status.js';
-import { type HeldSeat, type SeatSelection, SeatsRepository } from './seats.repository.js';
+import {
+  type HeldSeat,
+  type SeatLocation,
+  type SeatSelection,
+  SeatsRepository,
+} from './seats.repository.js';
 
 export interface SeatHold extends SeatSelection {
   customerId: string;
@@ -40,6 +45,10 @@ export class SeatsService {
     }
     const sections = await this.seatsRepo.findSectionsWithAvailability(id);
     return sections.map(toSectionWithoutSeats);
+  }
+
+  async findLocations(seatIds: string[]): Promise<SeatLocation[]> {
+    return this.seatsRepo.findLocations(seatIds);
   }
 
   async hold(
