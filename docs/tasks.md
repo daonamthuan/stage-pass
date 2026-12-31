@@ -76,5 +76,6 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-042 | Record who created and changed every row, and when | story | 1 | [042](../specs/042-audit-columns/spec.md) | 012, 025 | p1 | done |
 | TASK-044 | Apply the comment rule to the repository checks and the contract script | chore | 0 | – | 039 | p2 | done |
 | TASK-045 | Name injected dependencies after their class, and use the Prisma enums instead of strings | chore | – | – | 028 | p2 | done |
+| TASK-046 | Tell clients to try again when StagePass is overloaded | story | 1 | to write | 006, 028 | p2 | to do |
 
 <!-- prettier-ignore-end -->

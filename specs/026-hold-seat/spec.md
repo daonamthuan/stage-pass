@@ -44,7 +44,7 @@ As a customer, I want to hold a seat that I picked on the seat map, so that nobo
 - **The API or the database stops while a seat is being held**: either the order and the hold are both stored, or neither is.
 - **Two customers want two different seats of the same section**: neither waits for the other.
 - **A visitor loads the seat map while a seat is being held**: they do not wait. They see the seat as free until the order is stored, and as held after that.
-- **More requests at once than the API can work through**: whoever waits longer than 2 seconds for a turn gets status 500 with code `INTERNAL_ERROR`. No seat is held for them, and they can ask again.
+- **More requests at once than the API can work through**: whoever waits longer than 2 seconds for a turn gets status 503 with code `SERVICE_UNAVAILABLE` (AC-46.1 of [feature 046](../046-answer-overload/spec.md); a 500 until then). No seat is held for them, and they can ask again.
 - **The event has started already**: superseded by AC-28.5, which refuses the hold.
 - **The same customer asks for one seat after the other**: each request makes an order of its own. The most seats that an organizer sets counts for one order, not for one customer.
 - **Someone has just become an organizer or an admin**: their old access token can still hold seats until it expires, at most 15 minutes after it was issued (AC-10.3). The order stays theirs.
