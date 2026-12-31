@@ -24,11 +24,11 @@ export interface AccessToken {
 
 @Injectable()
 export class AccessTokenService {
-  constructor(private readonly jwt: JwtService) {}
+  constructor(private readonly jwtService: JwtService) {}
 
   async sign({ userId, role, sessionId }: AuthenticatedUser): Promise<AccessToken> {
     const issuedAt = Math.floor(Date.now() / 1000);
-    const token = await this.jwt.signAsync(
+    const token = await this.jwtService.signAsync(
       { sub: userId, role, sid: sessionId, iat: issuedAt },
       {
         algorithm: ALGORITHM,
@@ -51,7 +51,7 @@ export class AccessTokenService {
 
   private async verifiedPayload(token: string): Promise<unknown> {
     try {
-      return await this.jwt.verifyAsync(token, {
+      return await this.jwtService.verifyAsync(token, {
         algorithms: [ALGORITHM],
         issuer: ISSUER,
         audience: AUDIENCE,

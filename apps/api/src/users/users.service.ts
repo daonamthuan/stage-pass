@@ -8,12 +8,12 @@ import { type RoleChange, UsersRepository } from './users.repository.js';
 @Injectable()
 export class UsersService {
   constructor(
-    private readonly users: UsersRepository,
-    private readonly events: SecurityEventLogger,
+    private readonly usersRepo: UsersRepository,
+    private readonly securityEventLogger: SecurityEventLogger,
   ) {}
 
   async getCurrentUser(userId: string): Promise<UserAccount> {
-    const user = await this.users.findById(userId);
+    const user = await this.usersRepo.findById(userId);
     if (user === null) {
       throw new UnauthorizedException();
     }
@@ -21,9 +21,9 @@ export class UsersService {
   }
 
   async changeRole(change: RoleChange): Promise<UserAccount> {
-    const { user, oldRole } = await this.users.changeRole(change);
+    const { user, oldRole } = await this.usersRepo.changeRole(change);
     if (user.role !== oldRole) {
-      this.events.roleChanged({
+      this.securityEventLogger.roleChanged({
         adminId: change.adminId,
         userId: user.id,
         oldRole,

@@ -1,7 +1,7 @@
 import type { components } from '@stagepass/contracts';
 
 import { toMoney } from '../common/money.js';
-import type { Seat, Section } from '../generated/prisma/client.js';
+import { type Seat, SeatStatus, type Section } from '../generated/prisma/client.js';
 
 export type SeatMap = components['schemas']['SeatMap'];
 export type SeatMapSection = components['schemas']['SeatMapSection'];
@@ -24,7 +24,7 @@ export function toSectionWithoutSeats(section: SectionWithAvailability): SeatMap
 }
 
 export function toSectionWithSeats(section: SectionWithSeats): SeatMapSection {
-  const hasFreeSeat = section.seats.some(({ status }) => status === 'available');
+  const hasFreeSeat = section.seats.some(({ status }) => status === SeatStatus.available);
   return {
     ...toSectionWithoutSeats({ ...section, available: hasFreeSeat }),
     seats: section.seats.map(toSeat),

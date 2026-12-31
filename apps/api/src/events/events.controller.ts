@@ -5,6 +5,7 @@ import { CurrentUser } from '../common/access/current-user.decorator.js';
 import { Public } from '../common/access/public.decorator.js';
 import { Roles } from '../common/access/roles.decorator.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
+import { Role } from '../generated/prisma/client.js';
 import {
   type CreateEventRequest,
   CreateEventRequestSchema,
@@ -19,25 +20,25 @@ import type { EventPage, PublishedEvent } from './published-event.js';
 
 @Controller('events')
 export class EventsController {
-  constructor(private readonly events: EventsService) {}
+  constructor(private readonly eventsService: EventsService) {}
 
-  @Roles('organizer')
+  @Roles(Role.organizer)
   @Post()
   async create(
     @CurrentUser() { userId }: AuthenticatedUser,
     @Body(new ZodValidationPipe(CreateEventRequestSchema)) details: CreateEventRequest,
   ): Promise<OrganizerEvent> {
-    return this.events.createDraft(userId, details);
+    return this.eventsService.createDraft(userId, details);
   }
 
-  @Roles('organizer')
+  @Roles(Role.organizer)
   @Post(':eventId/publish')
   @HttpCode(HttpStatus.OK)
   async publish(
     @CurrentUser() { userId }: AuthenticatedUser,
     @Param(new ZodValidationPipe(EventParamsSchema)) { eventId }: EventParams,
   ): Promise<OrganizerEvent> {
-    return this.events.publish(userId, eventId);
+    return this.eventsService.publish(userId, eventId);
   }
 
   @Public()
@@ -45,7 +46,7 @@ export class EventsController {
   async list(
     @Query(new ZodValidationPipe(ListEventsQuerySchema)) query: ListEventsQuery,
   ): Promise<EventPage> {
-    return this.events.listUpcoming(query);
+    return this.eventsService.listUpcoming(query);
   }
 
   @Public()
@@ -53,6 +54,6 @@ export class EventsController {
   async getOne(
     @Param(new ZodValidationPipe(EventParamsSchema)) { eventId }: EventParams,
   ): Promise<PublishedEvent> {
-    return this.events.getPublished(eventId);
+    return this.eventsService.getPublished(eventId);
   }
 }

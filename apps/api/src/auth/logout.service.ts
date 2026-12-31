@@ -7,14 +7,14 @@ import { SessionsRepository } from './sessions/sessions.repository.js';
 @Injectable()
 export class LogoutService {
   constructor(
-    private readonly sessions: SessionsRepository,
-    private readonly events: SecurityEventLogger,
+    private readonly sessionsRepo: SessionsRepository,
+    private readonly securityEventLogger: SecurityEventLogger,
   ) {}
 
   async logOut({ refreshToken }: LogoutRequest): Promise<void> {
-    const ended = await this.sessions.endByToken(refreshToken);
+    const ended = await this.sessionsRepo.endByToken(refreshToken);
     if (ended !== null) {
-      this.events.loggedOut(ended);
+      this.securityEventLogger.loggedOut(ended);
     }
   }
 }

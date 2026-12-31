@@ -9,7 +9,7 @@ import {
   NotFoundException,
 } from '../common/errors/problem.exception.js';
 import { PrismaService } from '../database/prisma.service.js';
-import { Prisma, type Role, type User } from '../generated/prisma/client.js';
+import { Prisma, Role, type User } from '../generated/prisma/client.js';
 
 const UNIQUE_VIOLATION = 'P2002';
 
@@ -86,7 +86,7 @@ export class UsersRepository {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ROLE_CHANGE_LOCK})`;
       const admin = await tx.user.findUnique({ where: { id: adminId } });
       // The guard knows only the role in the token, which a former admin has for up to 15 minutes.
-      if (admin?.role !== 'admin') {
+      if (admin?.role !== Role.admin) {
         throw new ForbiddenException();
       }
       const user = await tx.user.findUnique({ where: { id: userId } });
@@ -98,8 +98,8 @@ export class UsersRepository {
         return { user, oldRole };
       }
       const isOnlyAdmin =
-        oldRole === 'admin' &&
-        (await tx.user.count({ where: { role: 'admin', id: { not: id } } })) === 0;
+        oldRole === Role.admin &&
+        (await tx.user.count({ where: { role: Role.admin, id: { not: id } } })) === 0;
       if (isOnlyAdmin) {
         throw new ConflictException(ERROR_MESSAGES.lastAdmin, 'LAST_ADMIN');
       }

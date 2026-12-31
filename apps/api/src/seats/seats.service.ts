@@ -4,7 +4,7 @@ import { ERROR_MESSAGES } from '../common/errors/error-messages.js';
 import { ConflictException, NotFoundException } from '../common/errors/problem.exception.js';
 import { EventsService } from '../events/events.service.js';
 import type { PublishedEvent } from '../events/published-event.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { type Prisma, SeatStatus, SellingMode } from '../generated/prisma/client.js';
 import {
   type SeatMap,
   type SeatMapSection,
@@ -21,12 +21,12 @@ export interface SeatHold extends SeatSelection {
 @Injectable()
 export class SeatsService {
   constructor(
-    private readonly events: EventsService,
-    private readonly seats: SeatsRepository,
+    private readonly eventsService: EventsService,
+    private readonly seatsRepo: SeatsRepository,
   ) {}
 
   async getSeatMap(eventId: string): Promise<SeatMap> {
-    const event = await this.events.getPublished(eventId);
+    const event = await this.eventsService.getPublished(eventId);
     return { sections: await this.listSections(event) };
   }
 
@@ -34,11 +34,11 @@ export class SeatsService {
     id,
     sellingMode,
   }: Pick<PublishedEvent, 'id' | 'sellingMode'>): Promise<SeatMapSection[]> {
-    if (sellingMode === 'by_seat') {
-      const sections = await this.seats.findSectionsWithSeats(id);
+    if (sellingMode === SellingMode.by_seat) {
+      const sections = await this.seatsRepo.findSectionsWithSeats(id);
       return sections.map(toSectionWithSeats);
     }
-    const sections = await this.seats.findSectionsWithAvailability(id);
+    const sections = await this.seatsRepo.findSectionsWithAvailability(id);
     return sections.map(toSectionWithoutSeats);
   }
 
@@ -46,16 +46,16 @@ export class SeatsService {
     tx: Prisma.TransactionClient,
     { eventId, seatIds, customerId }: SeatHold,
   ): Promise<HeldSeat[]> {
-    const seats = await this.seats.lockSeats(tx, { eventId, seatIds });
+    const seats = await this.seatsRepo.lockSeats(tx, { eventId, seatIds });
     if (seats.length !== seatIds.length) {
       throw new NotFoundException();
     }
-    if (!seats.every(({ status }) => canChangeSeatStatus(status, 'held'))) {
+    if (!seats.every(({ status }) => canChangeSeatStatus(status, SeatStatus.held))) {
       throw new ConflictException(ERROR_MESSAGES.seatUnavailable, 'SEAT_UNAVAILABLE');
     }
-    await this.seats.setStatus(tx, {
+    await this.seatsRepo.setStatus(tx, {
       seatIds: seats.map(({ id }) => id),
-      status: 'held',
+      status: SeatStatus.held,
       updatedBy: customerId,
     });
     return seats;

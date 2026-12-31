@@ -14,29 +14,29 @@ import { type TokenPair, toTokenPair } from './tokens/token-pair.js';
 @Injectable()
 export class LoginService {
   constructor(
-    private readonly users: UsersRepository,
-    private readonly passwords: PasswordHasher,
-    private readonly sessions: SessionsRepository,
-    private readonly accessTokens: AccessTokenService,
-    private readonly events: SecurityEventLogger,
+    private readonly usersRepo: UsersRepository,
+    private readonly passwordHasher: PasswordHasher,
+    private readonly sessionsRepo: SessionsRepository,
+    private readonly accessTokenService: AccessTokenService,
+    private readonly securityEventLogger: SecurityEventLogger,
   ) {}
 
   async logIn(credentials: LoginRequest): Promise<TokenPair> {
     const { id: userId, role } = await this.authenticate(credentials);
-    const session = await this.sessions.start(userId);
+    const session = await this.sessionsRepo.start(userId);
     const { sessionId } = session;
-    const accessToken = await this.accessTokens.sign({ userId, role, sessionId });
-    this.events.loginSucceeded({ userId, sessionId });
+    const accessToken = await this.accessTokenService.sign({ userId, role, sessionId });
+    this.securityEventLogger.loginSucceeded({ userId, sessionId });
     return toTokenPair(accessToken, session);
   }
 
   private async authenticate({ email, password }: LoginRequest): Promise<User> {
-    const user = await this.users.findByEmail(email);
-    const isCorrect = await this.passwords.verify(user?.password, password);
+    const user = await this.usersRepo.findByEmail(email);
+    const isCorrect = await this.passwordHasher.verify(user?.password, password);
     if (user !== null && isCorrect) {
       return user;
     }
-    this.events.loginFailed(
+    this.securityEventLogger.loginFailed(
       user === null ? { reason: 'unknown_email' } : { reason: 'wrong_password', userId: user.id },
     );
     throw new UnauthorizedException(ERROR_MESSAGES.invalidCredentials, 'INVALID_CREDENTIALS');

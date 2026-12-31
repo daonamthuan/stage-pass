@@ -124,7 +124,7 @@ export default tseslint.config(
       'complexity': ['warn', 10],
       'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
 
-      // CLEAN-PARAMS, SEC-DB-001 and DB-WRITE-001
+      // CLEAN-PARAMS, SEC-DB-001, DB-WRITE-001 and TS-NAMING-012
       'no-restricted-syntax': [
         'error',
         {
@@ -139,6 +139,16 @@ export default tseslint.config(
           // Prisma makes updatedBy optional in a change, so the compiler accepts one without it.
           selector: `${changeWithoutUser}, ${shortChangeWithoutUser}`,
           message: 'Name the user who changes the row in updatedBy (DB-WRITE-001).',
+        },
+        {
+          selector:
+            'TSParameterProperty > Identifier[typeAnnotation.typeAnnotation.typeName.name=/Repository$/]:not([name=/Repo$/])',
+          message: 'Name an injected repository after its class, ending in Repo (TS-NAMING-012).',
+        },
+        {
+          selector:
+            'TSParameterProperty > Identifier[typeAnnotation.typeAnnotation.typeName.name=/^(?!Prisma).*Service$/]:not([name=/Service$/])',
+          message: 'Name an injected service after its class, ending in Service (TS-NAMING-012).',
         },
       ],
     },

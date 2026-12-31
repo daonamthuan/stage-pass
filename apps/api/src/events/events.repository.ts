@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../database/prisma.service.js';
-import type { Event, EventStatus, Prisma } from '../generated/prisma/client.js';
+import { type Event, EventStatus, type Prisma } from '../generated/prisma/client.js';
 import type { EventCursor } from './event-cursor.js';
 import { assertStatusChange } from './event-status.js';
 
@@ -29,20 +29,20 @@ export class EventsRepository {
   async createDraft(event: NewEvent): Promise<Event> {
     const { organizerId } = event;
     return this.prisma.event.create({
-      data: { ...event, status: 'draft', createdBy: organizerId, updatedBy: organizerId },
+      data: { ...event, status: EventStatus.draft, createdBy: organizerId, updatedBy: organizerId },
     });
   }
 
   async findUpcoming(count: number, cursor?: EventCursor): Promise<Event[]> {
     return this.prisma.event.findMany({
-      where: { status: 'published', ...startingAfter(cursor) },
+      where: { status: EventStatus.published, ...startingAfter(cursor) },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
       take: count,
     });
   }
 
   async findPublished(id: string): Promise<Event | null> {
-    return this.prisma.event.findUnique({ where: { id, status: 'published' } });
+    return this.prisma.event.findUnique({ where: { id, status: EventStatus.published } });
   }
 
   async findOwn(organizerId: string, id: string): Promise<Event | null> {

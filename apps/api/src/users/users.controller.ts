@@ -4,6 +4,7 @@ import type { AuthenticatedUser } from '../common/access/authenticated-user.js';
 import { CurrentUser } from '../common/access/current-user.decorator.js';
 import { Roles } from '../common/access/roles.decorator.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
+import { Role } from '../generated/prisma/client.js';
 import type { UserAccount } from './user-account.js';
 import {
   type ChangeRoleParams,
@@ -15,20 +16,20 @@ import { UsersService } from './users.service.js';
 
 @Controller('users')
 export class UsersController {
-  constructor(private readonly users: UsersService) {}
+  constructor(private readonly usersService: UsersService) {}
 
   @Get('me')
   async me(@CurrentUser() { userId }: AuthenticatedUser): Promise<UserAccount> {
-    return this.users.getCurrentUser(userId);
+    return this.usersService.getCurrentUser(userId);
   }
 
-  @Roles('admin')
+  @Roles(Role.admin)
   @Put(':userId/role')
   async changeRole(
     @CurrentUser() { userId: adminId }: AuthenticatedUser,
     @Param(new ZodValidationPipe(ChangeRoleParamsSchema)) { userId }: ChangeRoleParams,
     @Body(new ZodValidationPipe(ChangeRoleRequestSchema)) { role }: ChangeRoleRequest,
   ): Promise<UserAccount> {
-    return this.users.changeRole({ adminId, userId, role });
+    return this.usersService.changeRole({ adminId, userId, role });
   }
 }

@@ -3,6 +3,7 @@ import { PinoLogger } from 'nestjs-pino';
 
 import { APP_CONFIG } from '../config/config.module.js';
 import type { AppConfig, InitialAdmin } from '../config/env.schema.js';
+import { Role } from '../generated/prisma/client.js';
 import { UsersRepository } from '../users/users.repository.js';
 import { PasswordHasher } from './password-hasher.js';
 
@@ -10,8 +11,8 @@ import { PasswordHasher } from './password-hasher.js';
 export class InitialAdminSeeder implements OnApplicationBootstrap {
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
-    private readonly users: UsersRepository,
-    private readonly passwords: PasswordHasher,
+    private readonly usersRepo: UsersRepository,
+    private readonly passwordHasher: PasswordHasher,
     private readonly logger: PinoLogger,
   ) {}
 
@@ -31,13 +32,13 @@ export class InitialAdminSeeder implements OnApplicationBootstrap {
   }
 
   private async seed({ email, password }: InitialAdmin): Promise<void> {
-    const hash = await this.passwords.hash(password);
-    if (await this.users.createIfAbsent({ email, password: hash, role: 'admin' })) {
+    const hash = await this.passwordHasher.hash(password);
+    if (await this.usersRepo.createIfAbsent({ email, password: hash, role: Role.admin })) {
       this.logger.info('Initial admin created');
       return;
     }
-    const account = await this.users.findByEmail(email);
-    if (account?.role !== 'admin') {
+    const account = await this.usersRepo.findByEmail(email);
+    if (account?.role !== Role.admin) {
       this.logger.warn('The account of the initial admin is not an admin and was not changed');
     }
   }

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import type { Order, Prisma } from '../generated/prisma/client.js';
+import { type Order, OrderStatus, type Prisma } from '../generated/prisma/client.js';
 import type { HeldSeat } from '../seats/seats.repository.js';
 
 export interface NewOrder {
@@ -26,7 +26,7 @@ export class OrdersRepository {
       data: {
         customerId,
         eventId,
-        status: 'held',
+        status: OrderStatus.held,
         createdBy: customerId,
         updatedBy: customerId,
         seats: {
