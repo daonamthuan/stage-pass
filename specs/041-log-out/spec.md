@@ -37,7 +37,7 @@ As a logged-in user, I want to log out on the device I am using, so that nobody 
 
 ### Edge Cases
 
-- **The access token of the session** works until it expires, at most 15 minutes after it was issued, as ADR 0004 accepts. The app forgets it when it logs out.
+- **The access token of the session** works until it expires, at most 15 minutes after it was issued, as ADR 0004 accepts. _Since [feature 048](../048-refuse-ended-session/spec.md) only for reading._ The app forgets it when it logs out.
 - **The answer gets lost**: the app sends the request again and gets the same 204.
 - **Someone who stole a refresh token logs out with it**: the user has to log in again. The thief could do the same by using the token a second time (AC-12.3), and gains nothing.
 - **A used refresh token is sent to log out**: this is not the second use of AC-12.3. The session ends either way, but the event says that somebody logged out.

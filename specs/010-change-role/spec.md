@@ -42,7 +42,7 @@ As an admin, I want to change the role of an account, so that organizers can sta
 
 - **An admin steps down while another admin remains**: allowed. Their old token cannot change roles any more (AC-10.5).
 - **A caller who may not change roles sends an invalid role or an unknown account**: 403, not 400 or 404, so they learn nothing about accounts. This also holds for a former admin who names an unknown account.
-- **An admin's token whose account does not exist any more**: 403, like a former admin. Nothing in StagePass deletes accounts yet.
+- **An admin's token whose account does not exist any more**: 403, like a former admin (_superseded by [feature 048](../048-refuse-ended-session/spec.md): 401, because its session is gone too_). Nothing in StagePass deletes accounts yet.
 - **An operation that names no role** is open to every logged-in user, as seeing your own account is.
 - **The ID in upper case** names the same account.
 - **An invalid ID and an invalid body in one request**: one error with status 400, which names the ID or the invalid fields of the body, not both.

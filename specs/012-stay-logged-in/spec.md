@@ -40,7 +40,7 @@ As a logged-in user, I want new tokens without typing my password again, so that
 
 - **The answer gets lost on the way**, for example in a tunnel, and the app sends the same refresh token again: this counts as the second use, and the user has to log in again. The server cannot tell the user from a thief. The rule is strict on purpose (ADR 0004).
 - **Two tabs of one browser refresh with the same token**: the same. An app has to send one refresh at a time and share its result.
-- **The session has ended, but an access token of it is left**: it works until it expires, at most 15 minutes after it was issued, as ADR 0004 accepts.
+- **The session has ended, but an access token of it is left**: it works until it expires, at most 15 minutes after it was issued, as ADR 0004 accepts. _Since [feature 048](../048-refuse-ended-session/spec.md) only for reading._
 - **A refresh in the last minutes of the session** gives an access token for the full 15 minutes, so it can outlive the session by at most that long.
 - **A refresh while the old access token still works** is allowed. The old one keeps working until it expires.
 - **An expired or wrong access token sent along** does not matter. Clients refresh exactly when theirs has expired.

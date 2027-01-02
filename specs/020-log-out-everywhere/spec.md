@@ -37,7 +37,7 @@ As a user who lost a device, I want to log out everywhere at once, so that nobod
 
 ### Edge Cases
 
-- **The access tokens of all devices** work until they expire, at most 15 minutes after they were issued, as ADR 0004 accepts. So a thief can act for the user for that long, for example hold a seat. The app forgets its own token.
+- **The access tokens of all devices** work until they expire, at most 15 minutes after they were issued, as ADR 0004 accepts. So a thief can act for the user for that long, for example hold a seat (_superseded by [feature 048](../048-refuse-ended-session/spec.md): they can only read_). The app forgets its own token.
 - **The access token has expired**: the app refreshes first, as for every other operation. If the session has ended too, the user logs in again.
 - **An access token of a session that has ended already** still ends the other sessions until it expires. Whoever has it can make the user log in again, and gains nothing.
 - **A login at the same moment**: it counts as before or after. If it counts as after, its session goes on.
