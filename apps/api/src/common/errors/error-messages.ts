@@ -12,4 +12,8 @@ export const ERROR_MESSAGES = {
   lastAdmin: 'The only admin must stay an admin.',
   seatUnavailable: 'At least one seat is not available.',
   eventAlreadyStarted: 'The event has already started.',
+  sectionNameTaken: 'The event already has a section with this name.',
+  eventLimitReached: 'The event has no room for this section.',
+  atMostSections: (limit: number): string => `An event can have at most ${String(limit)} sections.`,
+  atMostSeats: (limit: number): string => `This event can have at most ${String(limit)} seats.`,
 };

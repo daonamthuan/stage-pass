@@ -12,6 +12,9 @@ export const VALIDATION_MESSAGES = {
   atMostSeats: (limit: number): string =>
     `must not name more seats than the limit of ${String(limit)}`,
   noSeatTwice: 'must not name a seat twice',
+  atMostSeatsTogether: (limit: number): string =>
+    `must not have more than ${String(limit)} seats together`,
+  notStanding: 'must be seated in an event that is sold by seat',
   notSoldBySeat: 'must not be used for an event that is sold by section',
   notAfterYear: (year: number): string => `must not be later than the year ${String(year)}`,
   requiredWith: (variable: string): string => `is required when ${variable} is set`,
@@ -35,6 +38,7 @@ const LIMIT_UNITS: Partial<Record<string, string>> = {
   string: ' characters long',
   number: '',
   int: '',
+  array: ' entries long',
 };
 
 function limitMessage(
@@ -45,12 +49,16 @@ function limitMessage(
   return unit === undefined || inclusive !== true ? undefined : `must be ${limit}${unit}`;
 }
 
+function oneOf(values: readonly unknown[]): string {
+  return `must be one of ${values.map(String).join(', ')}`;
+}
+
 function minimumMessage(issue: {
   origin: string;
   inclusive?: boolean | undefined;
   minimum: number | bigint;
 }): string | undefined {
-  return issue.origin === 'string' && issue.minimum === 1
+  return ['string', 'array'].includes(issue.origin) && issue.minimum === 1
     ? VALIDATION_MESSAGES.notEmpty
     : limitMessage(issue, `at least ${String(issue.minimum)}`);
 }
@@ -66,7 +74,10 @@ export function validationMessage(issue: z.core.$ZodRawIssue): string | undefine
     return limitMessage(issue, `at most ${String(issue.maximum)}`);
   }
   if (issue.code === 'invalid_value') {
-    return `must be one of ${issue.values.map(String).join(', ')}`;
+    return oneOf(issue.values);
+  }
+  if (issue.code === 'invalid_union' && Array.isArray(issue.options)) {
+    return oneOf(issue.options);
   }
   if (issue.code === 'invalid_format') {
     return FORMAT_MESSAGES[issue.format];

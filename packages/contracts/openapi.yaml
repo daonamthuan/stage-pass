@@ -23,7 +23,8 @@ tags:
   - name: events
     description: Everyone sees published events, and organizers create and publish them.
   - name: seats
-    description: The sections of an event, their prices and what is still free.
+    description: >-
+      The sections of an event, their prices and what is still free. Organizers add them.
   - name: orders
     description: What a customer holds of an event.
 paths:
@@ -489,6 +490,91 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /events/{eventId}/sections:
+    post:
+      operationId: createSection
+      summary: Add a section of seats with a price
+      description: >-
+        Only for the organizer of the event, a draft or published. Creates the section together
+        with all its seats, which are free from then on. A `seated` section names the number of
+        seats in each row, a `standing` one the number of places. An event sold `by_seat` gets a
+        400 for a standing section. A section cannot be changed afterwards. An event of another
+        organizer gets the same 404 as one that does not exist (AC-29.1 to AC-29.6).
+      tags: [seats]
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSectionRequest'
+            examples:
+              seated:
+                summary: 62 seats in three rows, A1 to C22
+                value:
+                  name: Stalls
+                  price: 900000
+                  seatingType: seated
+                  rows: [20, 20, 22]
+              standing:
+                summary: 3,000 places without a number
+                value:
+                  name: Front of stage
+                  price: 700000
+                  seatingType: standing
+                  places: 3000
+      responses:
+        '201':
+          description: The section and all its seats were created.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerSection'
+        '400':
+          description: >-
+            VALIDATION_FAILED: the ID or the body breaks a rule, or the body is not valid JSON.
+            `errors` names what is invalid. REQUEST_REJECTED: a compressed body cannot be
+            unpacked.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            Nothing was created. SECTION_NAME_TAKEN: the event has a section with this name, also
+            when the first of two equal requests was answered but the answer got lost.
+            EVENT_LIMIT_REACHED: with this section the event would have more than 200 sections, or
+            more than 5,000 seats if it is sold `by_seat` and 50,000 if it is sold `by_section`.
+            `detail` names the limit.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
   /events/{eventId}/seats:
     get:
       operationId: getSeatMap
@@ -989,6 +1075,87 @@ components:
         number. Only an event sold `by_section` has standing sections.
       type: string
       enum: [seated, standing]
+    CreateSectionRequest:
+      description: '`seatingType` decides between the two forms.'
+      oneOf:
+        - $ref: '#/components/schemas/CreateSeatedSectionRequest'
+        - $ref: '#/components/schemas/CreateStandingSectionRequest'
+    CreateSeatedSectionRequest:
+      type: object
+      additionalProperties: false
+      required: [name, price, seatingType, rows]
+      properties:
+        name:
+          $ref: '#/components/schemas/NewSectionName'
+        price:
+          $ref: '#/components/schemas/NewSectionPrice'
+        seatingType:
+          type: string
+          enum: [seated]
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 200
+          description: >-
+            The number of seats in each row, the front row first. Rows get the labels `A` to `Z`,
+            `AA`, `AB` and so on, and the seats of each row the numbers from 1. All rows together
+            have at most 10,000 seats.
+          items:
+            type: integer
+            minimum: 1
+            maximum: 10000
+    CreateStandingSectionRequest:
+      type: object
+      additionalProperties: false
+      required: [name, price, seatingType, places]
+      properties:
+        name:
+          $ref: '#/components/schemas/NewSectionName'
+        price:
+          $ref: '#/components/schemas/NewSectionPrice'
+        seatingType:
+          type: string
+          enum: [standing]
+        places:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          description: How many people the section takes.
+    NewSectionName:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: >-
+        One line of plain text. White space around it is removed, and something must be left. Line
+        breaks and other control characters are refused. No other section of the event may have
+        exactly this name; `VIP` and `vip` are two names.
+    NewSectionPrice:
+      type: integer
+      minimum: 1
+      maximum: 100000000
+      description: Of every single seat in the section, in VND.
+    OrganizerSection:
+      description: A section as the organizer of its event sees it.
+      type: object
+      additionalProperties: false
+      required: [id, name, price, seatingType, seatCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Plain text, as in SeatMapSection.
+        price:
+          $ref: '#/components/schemas/Money'
+          description: Of every single seat in the section.
+        seatingType:
+          $ref: '#/components/schemas/SeatingType'
+        seatCount:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          description: All seats, or places, that were created. Customers never see this number.
     SeatStatus:
       description: >-
         `held`: an order has the seat. Clients treat every value except `available` as taken,

@@ -7,7 +7,7 @@ const NON_EMPTY = /./;
 
 export function expectProblem(
   response: Response,
-  { status, code }: Pick<Problem, 'status' | 'code'>,
+  { status, code, detail }: Pick<Problem, 'status' | 'code' | 'detail'>,
 ): Problem {
   const problem = response.body as Problem;
   const hasErrors = code === 'VALIDATION_FAILED';
@@ -20,6 +20,7 @@ export function expectProblem(
     title: expect.stringMatching(NON_EMPTY) as string,
     code,
     correlationId: response.headers[CORRELATION_HEADER],
+    ...(detail !== undefined && { detail }),
     ...(hasErrors && { errors: expect.any(Array) as unknown[] }),
   });
 

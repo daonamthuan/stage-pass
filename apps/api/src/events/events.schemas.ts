@@ -1,6 +1,7 @@
 import type { components } from '@stagepass/contracts';
 import { z } from 'zod';
 
+import { textLine } from '../common/validation/text-line.js';
 import { VALIDATION_MESSAGES } from '../common/validation/validation-messages.js';
 import { SellingMode } from '../generated/prisma/client.js';
 import { EventCursorSchema } from './event-cursor.js';
@@ -11,7 +12,6 @@ const MAX_PAGE_SIZE = 100;
 const MAX_TEXT_LENGTH = 200;
 const MAX_SEATS_PER_ORDER = 10;
 const LAST_YEAR = 9999;
-const PLAIN_TEXT_LINE = /^[^\p{Cc}\p{Cs}\p{Zl}\p{Zp}]*$/u;
 
 const PageSizeSchema = z
   .string(VALIDATION_MESSAGES.wholeNumber)
@@ -30,12 +30,7 @@ export type ListEventsQuery = z.infer<typeof ListEventsQuerySchema>;
 export const EventParamsSchema = z.object({ eventId: z.guid() }).strict();
 export type EventParams = z.infer<typeof EventParamsSchema>;
 
-const TextLineSchema = z
-  .string()
-  .max(MAX_TEXT_LENGTH)
-  .trim()
-  .min(1)
-  .regex(PLAIN_TEXT_LINE, VALIDATION_MESSAGES.plainTextLine);
+const TextLineSchema = textLine(MAX_TEXT_LENGTH);
 
 const StartsAtSchema = z.iso
   .datetime({ offset: true })
