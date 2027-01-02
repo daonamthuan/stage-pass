@@ -50,7 +50,7 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-016 | Let the owner approve a spec in the chat | docs | – | – | 003 | p2 | done |
 | TASK-017 | Show which test broke in the repository checks | chore | 0 | – | – | p2 | done |
 | TASK-018 | Merge pull requests with a rebase | docs | – | – | 016 | p2 | done |
-| TASK-019 | Let an admin disable an account | story | 0 | to write | 020 | p2 | to do |
+| TASK-019 | Let an admin disable an account | story | 0 | to write | 020, 032, 048 | p2 | to do |
 | TASK-020 | Log out on all devices at once | story | 0 | [020](../specs/020-log-out-everywhere/spec.md) | 041 | p1 | done |
 | TASK-021 | Let Postgres end a stalled transaction | bug | 0 | [007](../specs/007-register-account/spec.md) | 007 | p1 | done |
 | TASK-022 | Say what happens when someone finds a bug | docs | – | – | – | p2 | done |
@@ -76,5 +76,6 @@ Don't fix a bug from `main` inside another task. If that task cannot go on witho
 | TASK-042 | Record who created and changed every row, and when | story | 1 | [042](../specs/042-audit-columns/spec.md) | 012, 025 | p1 | done |
 | TASK-044 | Apply the comment rule to the repository checks and the contract script | chore | 0 | – | 039 | p2 | done |
 | TASK-045 | Name injected dependencies after their class, and use the Prisma enums instead of strings | chore | – | – | 028 | p2 | done |
+| TASK-048 | Refuse changes once the session has ended | story | 0 | [048](../specs/048-refuse-ended-session/spec.md) | 020 | p1 | to do |
 
 <!-- prettier-ignore-end -->
