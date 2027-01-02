@@ -1,6 +1,6 @@
 # Phase 1 design: booking on a monolith
 
-- **Status**: Approved by the owner in the chat on 2026-12-24, with the decisions in [§8](#8-decisions). Changed by TASK-024: sections are seated or standing ([ADR 0010](../adr/0010-standing-and-seated-sections.md)), and by TASK-042: every table has an ID and four audit columns ([ADR 0011](../adr/0011-id-and-audit-columns-in-every-table.md))
+- **Status**: Approved by the owner in the chat on 2026-12-24, with the decisions in [§8](#8-decisions). Changed by TASK-024: sections are seated or standing ([ADR 0010](../adr/0010-standing-and-seated-sections.md)), and by TASK-042: every table has an ID and four audit columns ([ADR 0011](../adr/0011-id-and-audit-columns-in-every-table.md)), and by TASK-030: it adds one read to `seats` (§7)
 - **Date**: 2026-12-24
 - **Roadmap**: [Phase 1](../../specs/roadmap.md#phase-1--booking-on-a-monolith--v020)
 
@@ -247,7 +247,7 @@ The API has 10 database connections, and a request waits at most 2 seconds for o
 | TASK-027 | Publish an event                                             | The event appears in the list; the check "this event is mine"                                                                                                                    | 5   | TASK-025                               |
 | TASK-028 | Hold several seats at once, or none                          | As many as the event allows, no deadlock, refused once the event has started, the log line per change                                                                            | 6   | TASK-026                               |
 | TASK-029 | Add a section of seats with a price                          | Creates the seats row by row, or the places of a standing section; limits and unique names; no standing section in an event sold by seat                                         | 6   | TASK-024, TASK-027                     |
-| TASK-030 | See my orders                                                | The list, in pages, and one order                                                                                                                                                | 4   | TASK-026                               |
+| TASK-030 | See my orders                                                | The list, in pages, and one order; `seats` says where its seats are                                                                                                              | 5   | TASK-026, TASK-028                     |
 | TASK-031 | Draw the layout of an event                                  | Save it, draw it again, read it; every section and seat exactly once; a larger request limit for this endpoint only                                                              | 6   | TASK-029                               |
 | TASK-032 | Cancel an order and free its seats                           | The seats can be held again, also when both happen at once                                                                                                                       | 5   | TASK-026                               |
 | TASK-033 | Prove from the outside that one of 100 requests wins         | The test of §6                                                                                                                                                                   | 3   | TASK-011, TASK-026, TASK-027, TASK-029 |
@@ -255,7 +255,7 @@ The API has 10 database connections, and a request waits at most 2 seconds for o
 | TASK-035 | Hold seats in a section                                      | A section, seated or standing, and a number; the API picks the seats, and 100 customers never get the same one. Adds an event with both to the contract check                    | 6   | TASK-028, TASK-034                     |
 | TASK-042 | Record who created and changed every row, and when           | An ID and four audit columns in every table; every write names its user; one schema file for each model; the API answers as before                                               | 7   | TASK-012, TASK-025                     |
 
-By module: `events` has TASK-023, TASK-025 and TASK-027; `seats` has TASK-024 and TASK-029; `layouts` has TASK-031; `booking` has TASK-026, TASK-028, TASK-030, TASK-032 and TASK-035. The booking stories except TASK-030 also change `seats`, where the lock is. TASK-042 changes every module that has a table.
+By module: `events` has TASK-023, TASK-025 and TASK-027; `seats` has TASK-024 and TASK-029; `layouts` has TASK-031; `booking` has TASK-026, TASK-028, TASK-030, TASK-032 and TASK-035. The booking stories also change `seats`, where the lock is. TASK-030 only adds a read there: an order has the IDs of its seats, and `seats` knows their section, row and number. TASK-042 changes every module that has a table.
 
 - **Reading comes before writing.** TASK-023 and TASK-024 create the tables and only read them; their tests insert the rows. That lets `booking` start without waiting for the organizer's stories. The price: until TASK-027 and TASK-029 are merged, trying TASK-023 and TASK-024 by hand needs a row inserted with SQL.
 - **Until TASK-035 is merged**, an event sold by section can be created, published and seen, but not booked.
@@ -282,7 +282,7 @@ The rule is **one open story per module**. A row is a round: everything in it ca
 - **Rounds 3 and 4 have one task each.** Creating events and holding seats both check a role, and that check arrives with TASK-010. This is a real dependency, not a matter of planning.
 - **Disabling an account (TASK-019)** is a story of Phase 0, but its spec has to say what happens to the orders that account holds, because holds do not expire in Phase 1.
 - **Drawing the layout (TASK-031) has a module of its own**, so it can be open next to TASK-032. It only reads which sections and seats exist, which TASK-024 already offers.
-- **TASK-029 is in the same round as TASK-030 on purpose**, the only booking story that leaves `seats` alone.
+- **TASK-029 is in the same round as TASK-030 on purpose**, the only booking story that does not touch the lock. Both add to `seats`, one read and one write that do not affect each other, so this is an exception to one open story per module.
 - **TASK-029 needs TASK-027** because both use the check "this event is mine", which TASK-027 adds.
 - **TASK-042 needs a round of its own.** It was added on 2026-12-28. It changes every table and moves every model into a schema file of its own, so no story that writes rows should be open next to it. The owner decided to merge it before TASK-026 and TASK-027, which are written already and adapt afterwards.
 

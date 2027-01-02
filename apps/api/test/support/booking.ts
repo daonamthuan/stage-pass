@@ -28,10 +28,39 @@ export async function createCaller(
       updatedBy: TEST_USER_ID,
     },
   });
+  return callerWithRole(app, userId, role);
+}
+
+export async function callerWithRole(
+  app: INestApplication<Server>,
+  userId: string,
+  role: Role,
+): Promise<Caller> {
   const { token } = await app
     .get(AccessTokenService, { strict: false })
     .sign({ userId, role, sessionId: randomUUID() });
   return { userId, accessToken: token };
+}
+
+type OrderInput = Pick<Order, 'customerId' | 'eventId'> &
+  Partial<Pick<Order, 'id' | 'status' | 'createdAt'>> & {
+    seats: Pick<OrderSeat, 'seatId' | 'price'>[];
+  };
+
+export async function createOrder(
+  prisma: PrismaService,
+  { seats, status = 'held', ...order }: OrderInput,
+): Promise<Order> {
+  const users = { createdBy: TEST_USER_ID, updatedBy: TEST_USER_ID };
+  const releasedAt = status === 'cancelled' ? new Date() : null;
+  return prisma.order.create({
+    data: {
+      ...order,
+      ...users,
+      status,
+      seats: { create: seats.map((seat) => ({ ...seat, ...users, releasedAt })) },
+    },
+  });
 }
 
 export async function sendOrder(

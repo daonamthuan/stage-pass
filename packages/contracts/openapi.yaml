@@ -523,6 +523,32 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
   /orders:
+    get:
+      operationId: listOrders
+      summary: See your orders
+      description: >-
+        The orders that the caller made, the newest first, whatever their status and whether their
+        event has started. Orders of the same moment are ordered by ID, the highest first. Every
+        role may use it, because an account keeps its orders when its role changes. A parameter
+        that is not listed here gets a 400 (AC-30.1 to AC-30.3, AC-30.5).
+      tags: [orders]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of orders. It is empty when there are none.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400':
+          $ref: '#/components/responses/InvalidParameters'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       operationId: createOrder
       summary: Hold seats
@@ -582,6 +608,38 @@ paths:
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: See one of your orders
+      description: >-
+        An order that the caller made, as in the list. An order of someone else gets the same 404
+        as one that does not exist, also for an admin and for the organizer of the event
+        (AC-30.3 to AC-30.5).
+      tags: [orders]
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The order.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrder'
+        '400':
+          $ref: '#/components/responses/InvalidParameters'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -1098,9 +1156,22 @@ components:
           maxItems: 10
           description: >-
             In the order of the seat map: by the name of the section, then from the front row on,
-            then by number.
+            then by number. A cancelled order still lists the seats that it had.
           items:
             $ref: '#/components/schemas/CustomerOrderSeat'
+    OrderPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/CustomerOrder'
+        nextCursor:
+          type: [string, 'null']
+          description: Asks for the page after this one. Null on the last page.
     CustomerOrderSeat:
       type: object
       additionalProperties: false

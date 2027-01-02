@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
 import { NotFoundException } from '../common/errors/problem.exception.js';
+import { cutPage } from '../common/paging/page.js';
+import type { PageQuery } from '../common/paging/page-query.js';
 import { EventStatus } from '../generated/prisma/client.js';
-import { encodeEventCursor } from './event-cursor.js';
 import { EventsRepository } from './events.repository.js';
-import type { CreateEventRequest, ListEventsQuery } from './events.schemas.js';
+import type { CreateEventRequest } from './events.schemas.js';
 import { type OrganizerEvent, toOrganizerEvent } from './organizer-event.js';
 import { type EventPage, type PublishedEvent, toPublishedEvent } from './published-event.js';
 
@@ -33,15 +34,10 @@ export class EventsService {
     return { ...event, status: EventStatus.published };
   }
 
-  async listUpcoming({ limit, cursor }: ListEventsQuery): Promise<EventPage> {
+  async listUpcoming({ limit, cursor }: PageQuery): Promise<EventPage> {
     const found = await this.eventsRepo.findUpcoming(limit + 1, cursor);
-    const page = found.slice(0, limit);
-    const last = page.at(-1);
-    const hasNextPage = found.length > limit && last !== undefined;
-    return {
-      items: page.map(toPublishedEvent),
-      nextCursor: hasNextPage ? encodeEventCursor(last) : null,
-    };
+    const { items, nextCursor } = cutPage(found, limit, ({ startsAt }) => startsAt);
+    return { items: items.map(toPublishedEvent), nextCursor };
   }
 
   async getPublished(eventId: string): Promise<PublishedEvent> {

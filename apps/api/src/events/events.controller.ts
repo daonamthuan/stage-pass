@@ -4,6 +4,7 @@ import type { AuthenticatedUser } from '../common/access/authenticated-user.js';
 import { CurrentUser } from '../common/access/current-user.decorator.js';
 import { Public } from '../common/access/public.decorator.js';
 import { Roles } from '../common/access/roles.decorator.js';
+import { type PageQuery, PageQuerySchema } from '../common/paging/page-query.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { Role } from '../generated/prisma/client.js';
 import {
@@ -11,8 +12,6 @@ import {
   CreateEventRequestSchema,
   type EventParams,
   EventParamsSchema,
-  type ListEventsQuery,
-  ListEventsQuerySchema,
 } from './events.schemas.js';
 import { EventsService } from './events.service.js';
 import type { OrganizerEvent } from './organizer-event.js';
@@ -43,9 +42,7 @@ export class EventsController {
 
   @Public()
   @Get()
-  async list(
-    @Query(new ZodValidationPipe(ListEventsQuerySchema)) query: ListEventsQuery,
-  ): Promise<EventPage> {
+  async list(@Query(new ZodValidationPipe(PageQuerySchema)) query: PageQuery): Promise<EventPage> {
     return this.eventsService.listUpcoming(query);
   }
 
